@@ -77,13 +77,13 @@ PR: 2 (2a, #7: `python/`, o job `python`, o Dependabot do `uv`, os pares do nív
 Bloqueada por: Etapa 2.
 PR: 1 de 1.
 
-- [ ] Ruleset `proteger-main`: `python` como check exigido, depois do merge da Etapa 2. — ADR-5
-- [ ] `public/js/logica/disfarce.js` com `test/disfarce.test.js`: Base64, hexadecimal, inversão, os bits de três letras em grupos de 8 e de 6, e o atacante que combina até três passos e para no texto legível. — RF-06
-- [ ] `python/codigos/nivel_2/`: `erro.py` (Base64) e `correcao.py` (AES-GCM), cobertos pelo `test_codigos.py`. — RF-04
-- [ ] `public/nivel-2.html` e `public/js/paginas/nivel-2.js`: "Abrir o cofre" nos dois modos, "Disfarçar e deixar atacar" e "Como três letras viram quatro". — RF-06, RF-02, RF-04
-- [ ] `e2e/nivel-2.spec.js`: testar senhas resiste sem chave; desfazer abre; cada disfarce é desfeito; cada palavra mostra os 24 bits. — RF-06
-- [ ] `nivel-2.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
-- [ ] Portão.
+- [x] Ruleset `proteger-main`: `python` como check exigido, depois do merge da Etapa 2. — ADR-5
+- [x] `public/js/logica/disfarce.js` com `test/disfarce.test.js`: Base64, hexadecimal, inversão, os bits de três letras em grupos de 8 e de 6, e o atacante que combina até três passos e para no texto legível. — RF-06
+- [x] `python/codigos/nivel_2/`: `erro.py` (Base64) e `correcao.py` (AES-GCM), cobertos pelo `test_codigos.py`. — RF-04
+- [x] `public/nivel-2.html` e `public/js/paginas/nivel-2.js`: "Abrir o cofre" nos dois modos, "Disfarçar e deixar atacar" e "Como três letras viram quatro". — RF-06, RF-02, RF-04
+- [x] `e2e/nivel-2.spec.js`: testar senhas resiste sem chave; desfazer abre; cada disfarce é desfeito; cada palavra mostra os 24 bits. — RF-06
+- [x] `nivel-2.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 241 testes no `node:test`; 73 no navegador (Chromium local; os três motores no CI); 33 no `pytest`.
 
 ## Etapa 4 — Nível 3
 

@@ -306,6 +306,20 @@ const camposDeTexto = (html) =>
   });
 
 /**
+ * Acha o `aria-current` que aponta para outra página. O teste do cabeçalho e do rodapé ignora o
+ * `aria-current`, e uma página copiada de outra levaria a marca errada sem este detector.
+ *
+ * @param {string} html O HTML da página.
+ * @param {string} endereco O endereço da própria página, como `/nivel-2.html` ou `/`.
+ * @returns {string[]} O `href` de cada link marcado como atual que aponta para outro lugar.
+ */
+const atuaisDeOutraPagina = (html, endereco) =>
+  marcas(html)
+    .filter((m) => m.atributos.has("aria-current"))
+    .map((m) => m.atributos.get("href") ?? `<${m.nome}> sem href`)
+    .filter((href) => href !== endereco);
+
+/**
  * Recorta um bloco do HTML, sem comentários, sem o `aria-current` e sem a classe `aqui`, que só
  * marcam a página atual (a classe destaca o "Níveis" do menu nas páginas de nível).
  *
@@ -450,6 +464,10 @@ for (const [nome, html] of HTML) {
         assert.ok(aqui, `${nome} não tem o bloco ${bloco.source.slice(0, 20)}`);
         assert.equal(aqui, recortar(primeira, bloco));
       }
+    });
+
+    it("marca como atual só o link da própria página (ADR-3)", () => {
+      assert.deepEqual(atuaisDeOutraPagina(html, nome === "index.html" ? "/" : `/${nome}`), []);
     });
 
     it("mostra cada trecho de código igual ao arquivo Python que ele aponta (RF-04)", () => {
@@ -601,6 +619,16 @@ describe("detectores das páginas", () => {
     assert.equal(recortar(atual, CABECALHO), recortar(base, CABECALHO));
     const outro = base.replace("Início", "Começo");
     assert.notEqual(recortar(outro, CABECALHO), recortar(base, CABECALHO));
+  });
+
+  it("acham o aria-current que aponta para outra página, mas aceitam o da própria", () => {
+    const pagina = `<a href="/nivel-2.html" aria-current="page">Base64</a><a href="/">Início</a>`;
+    assert.deepEqual(atuaisDeOutraPagina(pagina, "/nivel-2.html"), []);
+    const copiada = pagina.replace('href="/"', 'href="/" aria-current="page"');
+    assert.deepEqual(atuaisDeOutraPagina(copiada, "/nivel-2.html"), ["/"]);
+    assert.deepEqual(atuaisDeOutraPagina(`<span aria-current="step">x</span>`, "/"), [
+      "<span> sem href",
+    ]);
   });
 
   it("aceitam a classe aqui do nível atual, mas não outra classe", () => {

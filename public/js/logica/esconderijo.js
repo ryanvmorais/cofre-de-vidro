@@ -11,7 +11,7 @@
 
 // @ts-check
 
-import { ARQUIVOS, CONTAS_DA_DORA } from "../dados/arquivos.js";
+import { ARQUIVOS, TEXTO_DAS_CONTAS } from "../dados/arquivos.js";
 
 /**
  * @typedef {object} Escolhas O que a pessoa marcou para esconder o arquivo das contas.
@@ -32,11 +32,6 @@ import { ARQUIVOS, CONTAS_DA_DORA } from "../dados/arquivos.js";
 // ---------------------------------------------------------------------------
 // OS ARQUIVOS
 // ---------------------------------------------------------------------------
-
-// O arquivo das contas, uma conta por linha, com a palavra que a busca procura.
-const SEGREDO = CONTAS_DA_DORA.map(
-  ([servico, usuario, senha]) => `${servico}; usuário: ${usuario}; senha: ${senha}`,
-).join("\n");
 
 // O conteúdo dos arquivos comuns: os outros três da pasta, que não têm senha, em rodízio.
 const COMUNS = [ARQUIVOS.mercado, ARQUIVOS.bolo, ARQUIVOS.viagem].map((linhas) =>
@@ -81,7 +76,7 @@ export const montarPilha = (escolhas, sortear = () => Math.random()) => {
     nome: escolhas.nome ? "bolo.txt" : "contas.txt",
     pasta: escolhas.pastas ? PASTA_FUNDA : "",
     oculto: Boolean(escolhas.oculto),
-    texto: SEGREDO,
+    texto: TEXTO_DAS_CONTAS,
   };
   arquivos.splice(Math.floor(total * (0.55 + sortear() * 0.4)), 0, alvo);
   return arquivos;
