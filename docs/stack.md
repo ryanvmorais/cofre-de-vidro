@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, e a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial e a página de erro), com os testes no navegador.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial e a página de erro), com os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -123,11 +123,35 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 ---
 
+## Os pares Python
+
+### Python 3.15, uv, ruff e pytest
+
+Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e outro com a correção. Os trechos são arquivos de `python/codigos/` (`nivel_1/erro.py`, `nivel_1/correcao.py`…), iguais caractere por caractere ao que a página mostra. O `python/test_codigos.py` roda cada um com `runpy`, numa pasta temporária, e confere o que ele gravou: o erro deixa a senha legível, a correção não. O `python/test_fontes.py` lê o mapa de caracteres das duas fontes de `public/fontes/` e confere que todo caractere do texto das páginas tem glifo. O `uv` instala o Python de `python/.python-version` e as dependências do `python/uv.lock`; o `ruff` faz o lint e a formatação. Nada de Python vai ao navegador: tudo roda no job `python` do CI.
+
+**Por que este:** um trecho errado na tela é o defeito mais caro de um site que ensina; executado no CI, ele não fica errado em silêncio. A conferência mora no teste e não no trecho, porque um `assert` no código da página seria ruído na lição. Alternativas descartadas: um passo no job `qualidade`, que obrigaria quem só mexe no JavaScript a instalar Python, e trechos sem execução. Trade-off: dois ecossistemas no Dependabot e um check a mais. Sem mypy: anotação de tipo nos trechos atrapalharia a lição. O `exclude-newer` do `pyproject.toml` dá ao `uv lock` a mesma espera de uma semana do pnpm.
+
+**Estudar:** `runpy.run_path` com `init_globals`, `tmp_path` e `monkeypatch.chdir` do pytest, `uv sync --locked`, `exclude-newer`.
+
+**Docs:** [uv](https://docs.astral.sh/uv/), [ruff](https://docs.astral.sh/ruff/), [pytest](https://docs.pytest.org/).
+
+### `cryptography`
+
+A biblioteca que os trechos corrigidos importam: o AES-GCM do nível 1 vem do `AESGCM` dela. Ela não vai ao navegador; o site cifra pela Web Crypto.
+
+**Por que este:** é a biblioteca de criptografia de referência do Python, mantida pela PyCA, e o projeto nunca escreve um algoritmo próprio. Alternativa descartada: PyCryptodome, menos usada e com uma API mais baixa.
+
+**Estudar:** AES-GCM (o IV de 12 bytes que nunca se repete com a mesma chave e a etiqueta que recusa o arquivo adulterado), `os.urandom`.
+
+**Docs:** [cryptography](https://cryptography.io/en/latest/hazmat/primitives/aead/).
+
+---
+
 ## Automação e segurança
 
 ### GitHub Actions
 
-O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova) e o job `navegador` (os testes do Playwright nos três motores). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade`, `seguranca` e `navegador` são checks exigidos para o merge na `main`.
+O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova), o job `navegador` (os testes do Playwright nos três motores) e o job `python` (ruff e pytest em `python/`). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade`, `seguranca` e `navegador` são checks exigidos para o merge na `main`.
 
 **Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
 
@@ -147,7 +171,7 @@ O CodeQL analisa o JavaScript e os próprios workflows em busca de padrões de v
 
 ### Dependabot
 
-Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependências de desenvolvimento e outro para as Actions, com as atualizações minor e patch agrupadas. Versão nova espera sete dias antes de ser proposta; major vem em PR separado.
+Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependências do pnpm, outro para as do `uv` em `python/` e outro para as Actions, com as atualizações minor e patch agrupadas. Versão nova espera sete dias antes de ser proposta; major vem em PR separado.
 
 **Por que este:** os SHAs fixados das Actions envelhecem sozinhos; sem o Dependabot ninguém os atualiza. A espera dá tempo de uma versão quebrada ou comprometida ser retirada.
 
@@ -159,16 +183,16 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 
 ## Peças menores
 
-| Peça             | Para quê                                                                                                                                                 |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                                          |
-| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                              |
-| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                         |
-| `fonttools`      | O `pyftsubset` que reduz as fontes ao latim; roda uma vez, pelo `uv`, e não fica no projeto ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)). |
-| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                    |
-| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                  |
-| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                                       |
-| `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.  |
+| Peça             | Para quê                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                                                     |
+| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                                         |
+| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                                    |
+| `fonttools`      | O `pyftsubset` que reduz as fontes ao latim ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)); em `python/`, lê o mapa de caracteres no `test_fontes.py`. |
+| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                               |
+| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                             |
+| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                                                  |
+| `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.             |
 
 ---
 

@@ -34,6 +34,29 @@ updates:
           - "minor"
           - "patch"
 
+  # Os pares Python das páginas (spec 002, ADR-5): as diretas vêm de python/pyproject.toml, e o
+  # grafo fica travado em python/uv.lock. Nada daqui vai ao navegador.
+  - package-ecosystem: "uv"
+    directory: "/python"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    labels:
+      - "dependencies"
+    cooldown:
+      default-days: 7
+    groups:
+      uv-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   # Actions fixadas por SHA em .github/workflows/. Sem este bloco os SHAs envelhecem em silêncio.
   - package-ecosystem: "github-actions"
     directory: "/"

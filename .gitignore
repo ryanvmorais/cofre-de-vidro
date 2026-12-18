@@ -1,11 +1,16 @@
 # --- 1. DEPENDÊNCIAS ---
 # Recriável com `pnpm install`; o pnpm-lock.yaml é versionado (instalação reprodutível).
 node_modules/
+# Ambiente dos pares Python, recriável com `uv sync` em python/; o uv.lock é versionado.
+python/.venv/
 
 # --- 2. CACHES DE FERRAMENTA ---
 # Efêmeros: cada ferramenta os recria na próxima execução.
 .eslintcache
 *.tsbuildinfo
+__pycache__/
+.pytest_cache/
+.ruff_cache/
 
 # --- 3. SAÍDA DE TESTE ---
 # Relatório de cobertura, recriável com `pnpm test:coverage`.

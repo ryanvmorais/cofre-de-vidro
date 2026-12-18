@@ -1,12 +1,15 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-# Pipeline de CI (GitHub Actions). Três jobs independentes, para a falha de um não esconder a
+# Pipeline de CI (GitHub Actions). Quatro jobs independentes, para a falha de um não esconder a
 # dos outros:
 #   qualidade  espelha o pre-commit local (.githooks/pre-commit): prettier, eslint, tsc e os
 #              testes. Verde aqui significa o mesmo que verde num clone limpo
 #   seguranca  `pnpm audit --audit-level high` sobre o lockfile
 #   navegador  as páginas de public/ no Chromium, no Firefox e no WebKit, pelo Playwright
 #              (`pnpm test:navegador`; spec 002, ADR-7)
-# O Node é o 26, o piso do `engines` do package.json; o pnpm sai do campo `packageManager`.
+#   python     os pares de código Python das páginas e a cobertura das fontes, em python/, com
+#              ruff e pytest (spec 002, ADR-5)
+# O Node é o 26, o piso do `engines` do package.json; o pnpm sai do campo `packageManager`. O
+# Python sai de python/.python-version.
 name: CI
 
 on:
@@ -121,3 +124,39 @@ jobs:
       - name: Testes no navegador
         # Com CI definido, o playwright.config.mjs roda os três motores e recusa `test.only`.
         run: pnpm test:navegador
+
+  python:
+    name: python
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nenhum passo seguinte precisa do token do GitHub; ele não fica no disco.
+          persist-credentials: false
+
+      - name: Instalar o uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # O uv mais novo entre os que esta versão da Action traz com checksum: ele sobe junto
+          # com o SHA acima, depois da mesma espera de 7 dias do Dependabot.
+          version: latest-known
+          # A Action procura o .python-version e o uv.lock na raiz; aqui eles ficam em python/.
+          working-directory: python
+          enable-cache: true
+
+      - name: Instalar as dependências
+        run: uv sync --locked
+
+      - name: Ruff (lint)
+        run: uv run ruff check
+
+      - name: Ruff (formatação)
+        run: uv run ruff format --check
+
+      - name: Pytest
+        run: uv run pytest
