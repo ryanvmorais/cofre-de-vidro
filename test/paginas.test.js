@@ -7,8 +7,10 @@
  * descrição, cartão social e ícones (RF-13), repete o cabeçalho e o rodapé da primeira página a
  * menos do `aria-current` (ADR-3) e não tem campo de texto, `<textarea>` nem envio de arquivo
  * (RNF-02). Cada trecho de código com `data-codigo` é igual ao arquivo Python que ele aponta, e
- * cada página de nível mostra o erro e a correção do seu nível (RF-04). As folhas de
- * `public/css/` também não buscam nada de fora.
+ * cada página de nível mostra o erro e a correção do seu nível (RF-04). Na página de licenças,
+ * cada licença com `data-licenca` é igual ao arquivo que o site serve, com o número de linhas
+ * certo, e a versão da hash-wasm é a do `package.json` (RF-13). As folhas de `public/css/`
+ * também não buscam nada de fora.
  *
  * Cada detector devolve a lista do que achou: vazia nas páginas do site, e não vazia numa página
  * ruim escrita no próprio teste, o controle positivo de que o detector enxerga o que procura.
@@ -355,10 +357,46 @@ const trechos = (html) =>
   [...semComentarios(html).matchAll(TRECHO)].map(([, chave = "", nivel, nome, texto = ""]) => ({
     chave,
     arquivo: `nivel_${nivel}/${nome}.py`,
-    texto: texto.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, nomeDaEntidade) => {
-      return ENTIDADES[nomeDaEntidade] ?? "";
-    }),
+    texto: desfazerEntidades(texto),
   }));
+
+/**
+ * Desfaz as entidades de um texto de `<code>`, como o navegador o mostra.
+ *
+ * @param {string} texto O texto, com entidades.
+ * @returns {string} O texto sem elas.
+ */
+const desfazerEntidades = (texto) =>
+  texto.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, nomeDaEntidade) => {
+    return ENTIDADES[nomeDaEntidade] ?? "";
+  });
+
+// Uma licença ligada ao arquivo que o site serve: o resumo diz quantas linhas ela tem, e o
+// `data-licenca="/fontes/martian-mono/OFL.txt"` aponta o arquivo (RF-13).
+const LICENCA =
+  /<summary>Licença completa \([^,]+, (\d+) linhas, em inglês\)<\/summary>\s*<pre[^>]*><code\s+data-licenca="([^"]+)">([\s\S]*?)<\/code>/g;
+
+/**
+ * Compara cada licença de uma página com o arquivo que ela aponta, e o número de linhas do resumo
+ * com o do arquivo (RF-13: a licença completa, como foi publicada).
+ *
+ * @param {string} html O HTML da página.
+ * @param {(caminho: string) => string | undefined} ler Lê um arquivo de `public/` pelo endereço;
+ *   `undefined` se ele não existe.
+ * @returns {string[]} Um problema por licença diferente, sem arquivo ou com a conta errada.
+ */
+const licencasDiferentes = (html, ler) =>
+  [...semComentarios(html).matchAll(LICENCA)].flatMap(([, linhas, caminho = "", texto = ""]) => {
+    const esperado = ler(caminho);
+    if (esperado === undefined) return [`${caminho} não existe`];
+    const problemas = [];
+    if (`${desfazerEntidades(texto)}\n` !== esperado) problemas.push(`${caminho}: texto diferente`);
+    const total = esperado.split("\n").length - 1;
+    if (Number(linhas) !== total) {
+      problemas.push(`${caminho}: o resumo diz ${linhas} linhas, e o arquivo tem ${total}`);
+    }
+    return problemas;
+  });
 
 /**
  * Compara cada trecho de código de uma página com o arquivo Python que ele aponta (RF-04).
@@ -414,6 +452,17 @@ const existeEmPublico = (caminho) =>
  */
 const lerCodigo = (arquivo) => {
   const url = new URL(arquivo, CODIGOS);
+  return existsSync(url) ? readFileSync(url, "utf8") : undefined;
+};
+
+/**
+ * Lê um arquivo de `public/` pelo endereço.
+ *
+ * @param {string} caminho O endereço, como `/fontes/martian-mono/OFL.txt`.
+ * @returns {string | undefined} O conteúdo, ou `undefined` se o arquivo não existe.
+ */
+const lerDePublico = (caminho) => {
+  const url = new URL(`.${caminho}`, PUBLICO);
   return existsSync(url) ? readFileSync(url, "utf8") : undefined;
 };
 
@@ -486,6 +535,31 @@ for (const [nome, html] of HTML) {
     }
   });
 }
+
+describe("página licencas.html (RF-13)", () => {
+  const html = HTML.get("licencas.html") ?? "";
+
+  it("liga a licença da hash-wasm e as das duas fontes aos arquivos que o site serve", () => {
+    assert.deepEqual(
+      [...html.matchAll(LICENCA)].map(([, , caminho]) => caminho),
+      [
+        "/vendor/hash-wasm/LICENSE",
+        "/fontes/familjen-grotesk/OFL.txt",
+        "/fontes/martian-mono/OFL.txt",
+      ],
+    );
+  });
+
+  it("mostra cada licença igual ao arquivo, com o número de linhas certo no resumo", () => {
+    assert.deepEqual(licencasDiferentes(html, lerDePublico), []);
+  });
+
+  it("diz a versão da hash-wasm que o package.json instala", () => {
+    const pacote = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    const versao = pacote.dependencies["hash-wasm"];
+    assert.match(html, new RegExp(`<dd>versão ${versao.replaceAll(".", "\\.")}, só o arquivo`));
+  });
+});
 
 describe("páginas: título e descrição próprios (RF-13)", () => {
   it("nenhuma página repete o título ou a descrição de outra", () => {
@@ -655,5 +729,23 @@ describe("detectores das páginas", () => {
     assert.deepEqual(trechosDiferentes(pagina, ler), [
       "nivel-7/correcao: difere de python/codigos/nivel_7/correcao.py",
     ]);
+  });
+
+  it("acham a licença diferente do arquivo, a conta de linhas errada e o arquivo que não existe", () => {
+    const pagina = `<summary>Licença completa (MIT, 2 linhas, em inglês)</summary>
+<pre tabindex="0"><code data-licenca="/a/LICENSE">Copyright &lt;x&gt;
+Use à vontade.</code></pre>
+<summary>Licença completa (MIT, 1 linhas, em inglês)</summary><pre><code data-licenca="/b/LICENSE">b</code></pre>`;
+    /** @type {Record<string, string>} */
+    const arquivos = { "/a/LICENSE": "Copyright <x>\nUse à vontade.\n" };
+    const ler = (/** @type {string} */ caminho) => arquivos[caminho];
+    assert.deepEqual(licencasDiferentes(pagina, ler), ["/b/LICENSE não existe"]);
+    arquivos["/b/LICENSE"] = "b\nc\n";
+    assert.deepEqual(licencasDiferentes(pagina, ler), [
+      "/b/LICENSE: texto diferente",
+      "/b/LICENSE: o resumo diz 1 linhas, e o arquivo tem 2",
+    ]);
+    arquivos["/b/LICENSE"] = "b\n";
+    assert.deepEqual(licencasDiferentes(pagina, ler), []);
   });
 });
