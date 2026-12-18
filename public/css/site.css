@@ -1,0 +1,589 @@
+/* O que todas as páginas do Cofre de Vidro têm em comum: fontes, cores, textos, cabeçalho, menu,
+   sala do cofre e rodapé (spec 002, RNF-06 e RNF-09). Os valores vêm do desenho de referência
+   registrado no design da spec; mudar um deles é mudar o desenho.
+
+   Ideia: a sala do cofre ocupa o topo inteiro; abaixo dela, a página é clara e quieta. Cor: verde
+   de vidro; o coral aparece num lugar só, no cofre que caiu. O tema segue o do sistema, pelo
+   `light-dark()` dos tokens: não há botão nem preferência guardada.
+
+   Estrutura do arquivo:
+     1. Fontes
+     2. Tokens
+     3. Base
+     4. Botões
+     5. Cabeçalho e menu
+     6. A sala do cofre
+     7. A página abaixo da sala e o rodapé
+     8. Tela média e celular
+     9. Movimento reduzido e alto contraste */
+
+/* 1. Fontes
+   Servidas pelo próprio site, reduzidas ao latim (ADR-4; o comando está em
+   scripts/reduzir-fontes.md). Cada arquivo é variável: um só cobre todos os pesos e larguras. */
+
+/* Familjen Grotesk: o texto corrido, do 400 ao 700. */
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("/fontes/familjen-grotesk/FamiljenGrotesk-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Martian Mono: senhas, código e papéis; os dados usam a largura de 75%. */
+@font-face {
+  font-family: "Martian Mono";
+  src: url("/fontes/martian-mono/MartianMono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. Tokens
+   Cada cor tem o par claro e escuro num `light-dark()`; o `color-scheme` da raiz escolhe o lado
+   pelo tema do sistema. */
+:root {
+  color-scheme: light dark;
+  /* Tamanhos de texto: cartaz, título da página, seção, bloco, corpo e apoio */
+  --fs-cartaz: 52px;
+  --fs-pagina: 40px;
+  --fs-secao: 32px;
+  --fs-bloco: 22px;
+  --fs-corpo: 16px;
+  --fs-apoio: 14px;
+  --corpo: "Familjen Grotesk", system-ui, sans-serif;
+  --dado: "Martian Mono", monospace;
+  /* Cores da página abaixo da sala */
+  --fundo: light-dark(#fff, #061c1e);
+  --texto: light-dark(#0a2b2c, #dff3ee);
+  --linha: light-dark(#9fc9c0, #2b6664);
+  --vidro: light-dark(#d8f3ec, #0d3537);
+  --codigo: light-dark(#e6f3ef, #0c2c2e);
+  --caiu: light-dark(#ffe0d3, #57291c);
+  --botao: light-dark(#0b4a4b, #eafaf5);
+  --no-botao: light-dark(#eafaf5, #073b3c);
+  --foco: light-dark(#0b7a6b, #6fe3cf);
+  --margem: max(40px, calc(50vw - 600px));
+  --topo: 72px;
+  /* O cofre: largura, altura, fundo, espessura do vidro e da porta, giros, disco e posição.
+     O cofre.css lê estes valores; a tela média e o celular os trocam na seção 8. */
+  --w: 584px;
+  --h: 412px;
+  --d: 270px;
+  --t: 22px;
+  --p: 20px;
+  --giro: -19deg;
+  --queda: -9deg;
+  --abre: -83deg;
+  --disco: 180px;
+  --topo-cofre: 58px;
+  --direita: 80px;
+  /* As ripas da parede da sala */
+  --veio: repeating-linear-gradient(90deg, #0000 0 88px, #021f2166 88px 90px, #4fb3a51f 90px 92px);
+}
+
+/* 3. Base */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: var(--fs-corpo) / 1.6 var(--corpo);
+  overflow-x: clip;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset,
+pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.12;
+  text-wrap: pretty;
+}
+h1 {
+  font-size: var(--fs-pagina);
+}
+h2 {
+  font-size: var(--fs-secao);
+}
+h3 {
+  font-size: var(--fs-bloco);
+  line-height: 1.25;
+}
+h3 + p {
+  margin-top: 8px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+/* Texto só para leitor de tela, como o "(abre em nova aba)" dos links externos */
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+/* 4. Botões */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+  min-height: 52px;
+  min-width: 196px;
+  padding: 10px 24px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--botao);
+  color: var(--no-botao);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.botao.vazado {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
+}
+.botao:active {
+  transform: scale(0.97);
+}
+.botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .botao:not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+/* 5. Cabeçalho e menu
+   A sala e o cabeçalho usam sempre as cores escuras. No celular, o menu é um popover nativo:
+   abre, fecha e responde ao Esc sem JavaScript. */
+.sala,
+.topo {
+  color-scheme: dark;
+  color: #eafaf5;
+  --foco: #8ff0de;
+  --linha: #4fa396;
+  --botao: #eafaf5;
+  --no-botao: #073b3c;
+}
+.pular {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 9;
+  padding: 10px 16px;
+  background: #eafaf5;
+  color: #073b3c;
+}
+.pular:not(:focus) {
+  clip-path: inset(50%);
+}
+.topo {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--topo);
+  padding: 0 var(--margem);
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: var(--fs-bloco);
+  text-decoration: none;
+}
+.marca svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.abrir-menu {
+  display: none;
+}
+#menu {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+#menu > ul {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+#menu a,
+#menu summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  border-block: 3px solid transparent;
+}
+#menu [aria-current],
+#menu .aqui > summary {
+  font-weight: 700;
+  border-bottom-color: #8ff0de;
+}
+@media (hover: hover) {
+  #menu a:hover,
+  #menu summary:hover {
+    text-decoration: underline;
+  }
+}
+.niveis {
+  position: relative;
+}
+.niveis summary {
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.niveis summary::-webkit-details-marker {
+  display: none;
+}
+.niveis summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.niveis[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.niveis ol {
+  position: absolute;
+  top: 100%;
+  left: -20px;
+  width: 280px;
+  padding: 8px 20px 8px 40px;
+  background: #062c2e;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+}
+#menu .niveis a {
+  border: 0;
+  display: inline-flex;
+}
+#menu .niveis [aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: #8ff0de;
+}
+
+/* 6. A sala do cofre
+   Parede de ripas, rodapé e chão, vistos através do vidro. O palco é o espaço 3D do cofre; o
+   cofre.css desenha o cofre dentro dele. */
+.sala {
+  position: relative;
+  overflow: clip;
+  padding-top: var(--topo);
+  background: var(--veio), radial-gradient(60% 74% at 68% 40%, #2b8580, #115153 52%, #07383a);
+}
+.chao {
+  position: absolute;
+  inset: var(--rodape, 496px) 0 0;
+  background: radial-gradient(52% 92% at 68% 16%, #1f6c69, #0d4648 58%, #062c2e);
+  border-top: 10px solid #0a3f41;
+  box-shadow: inset 0 2px #57b9ab66;
+}
+.bancada {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 40px 40px;
+  min-height: 640px;
+}
+.palco {
+  position: absolute;
+  inset: -72px 0 auto;
+  height: 712px;
+  perspective: 2400px;
+  perspective-origin: 50% 40%;
+  pointer-events: none;
+}
+.cofre {
+  position: absolute;
+  left: calc(100% - var(--w) - var(--direita));
+  top: calc(72px + var(--topo-cofre));
+}
+
+/* 7. A página abaixo da sala e o rodapé */
+.texto {
+  padding: 72px var(--margem) 0;
+  display: grid;
+  gap: 72px;
+}
+.texto > section {
+  display: grid;
+  gap: 20px;
+}
+.dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.texto > .faixa {
+  justify-items: start;
+  background: var(--vidro);
+  margin-inline: calc(-1 * var(--margem));
+  padding: 48px var(--margem);
+}
+footer {
+  padding: 48px var(--margem) 40px;
+}
+.ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.ficha .marca {
+  margin-bottom: 8px;
+}
+.ficha div p {
+  max-width: 44ch;
+}
+.ficha h2 {
+  font-size: var(--fs-corpo);
+  line-height: 44px;
+}
+.ficha li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--linha);
+}
+.licenca {
+  margin-left: auto;
+}
+
+/* 8. Tela média e celular
+   Abaixo de 1250 px o cofre fica em pé; abaixo de 900 px, o menu vira o botão de três traços e
+   a sala empilha o texto sobre o cofre. */
+@media (max-width: 1249px) {
+  :root {
+    --w: 316px;
+    --h: 404px;
+    --d: 140px;
+    --t: 15px;
+    --p: 15px;
+    --giro: -13deg;
+    --queda: -8deg;
+    --abre: -100deg;
+    --disco: 132px;
+    --prat: 224px;
+    --direita: 64px;
+    --topo-cofre: 40px;
+    --rodape: 420px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --fs-cartaz: 36px;
+    --fs-pagina: 30px;
+    --fs-secao: 25px;
+    --fs-bloco: 20px;
+    --margem: 20px;
+    --topo: 60px;
+    --rodape: 474px;
+    --topo-cofre: 0px;
+    --abre: -80deg;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  /* Três traços que viram um X com o menu aberto. São bordas, e não fundos, para não sumirem no
+     alto contraste. */
+  .abrir-menu {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .abrir-menu span {
+    width: 24px;
+    border-top: 2px solid;
+    transition:
+      transform 0.3s,
+      opacity 0.3s;
+  }
+  .topo:has(#menu:popover-open) .abrir-menu span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+  .topo:has(#menu:popover-open) .abrir-menu span:nth-child(2) {
+    opacity: 0;
+  }
+  .topo:has(#menu:popover-open) .abrir-menu span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+
+  #menu {
+    position: absolute;
+    inset: 60px 0 auto;
+    background: #062c2e;
+    border-block: 1px solid var(--linha);
+    padding: 8px 20px 16px;
+  }
+  #menu:not(:popover-open) {
+    display: none;
+  }
+  #menu > ul {
+    display: grid;
+    gap: 0;
+  }
+  #menu > ul > li + li {
+    border-top: 1px solid #4fa39666;
+  }
+  #menu a,
+  #menu summary {
+    min-height: 52px;
+    border-block: 0;
+  }
+  #menu [aria-current],
+  #menu .aqui > summary {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: #8ff0de;
+  }
+  .niveis summary {
+    justify-content: space-between;
+  }
+  .niveis ol {
+    position: static;
+    width: auto;
+    border: 0;
+    padding: 0 0 8px 24px;
+    background: none;
+  }
+  #menu .niveis a {
+    min-height: 44px;
+  }
+  .bancada {
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .palco {
+    position: relative;
+    inset: auto;
+    height: 480px;
+    margin: 0 -20px;
+    scroll-margin-top: 8px;
+  }
+  .cofre {
+    left: calc(50% - var(--w) / 2 + 4px);
+    top: 24px;
+  }
+  .texto {
+    padding-top: 48px;
+    gap: 48px;
+  }
+  .dupla {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .texto > .faixa {
+    padding-block: 36px;
+  }
+  .botoes {
+    width: 100%;
+  }
+  .botoes .botao {
+    width: 100%;
+  }
+  footer {
+    padding-block: 36px;
+  }
+  .ficha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* 9. Movimento reduzido e alto contraste
+   No alto contraste, o item da página atual perde a cor da borda; o Highlight a devolve. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  #menu [aria-current],
+  #menu .aqui > summary {
+    border-bottom-color: Highlight;
+  }
+}

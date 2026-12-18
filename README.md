@@ -12,13 +12,14 @@ Quem estuda como guardar senhas lê que codificar não é criptografar e que uma
 
 Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
 
-> **Status:** em construção. A página ainda não está no ar: o que existe hoje é a fundação (o portão de qualidade, as guardas do navegador, o CI e a marca). O andamento de cada parte está no [roadmap das specs](specs/README.md#roadmap).
+> **Status:** em construção. O site ainda não está no ar: o que existe hoje é a fundação (o portão de qualidade, as guardas do navegador, o CI e a marca) e a estrutura comum das páginas, com a página de erro. O andamento de cada parte está no [roadmap das specs](specs/README.md#roadmap).
 
 ## O que ele garante
 
-Cada garantia abaixo é uma regra de lint sobre o código do site, em `public/`, e cada regra tem teste.
+Cada garantia abaixo tem teste: as regras de lint valem para o código do site, em `public/`, e os testes no navegador conferem cada página.
 
-- **Nada sai do navegador.** O código do site não abre conexão de rede: o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` e o `import` de um endereço externo.
+- **Nada sai do navegador.** O código do site não abre conexão de rede: o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` e o `import` de um endereço externo. Cada página declara uma política de segurança de conteúdo (CSP) que só aceita a própria origem, e o teste no navegador reprova qualquer pedido para fora.
+- **Nada fica guardado.** O lint recusa `localStorage`, `sessionStorage`, IndexedDB e `document.cookie`: o que a página mostra some ao fechá-la.
 - **Texto vira texto, não marcação.** O lint recusa montar HTML a partir de texto (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) e executar código montado de texto (`eval`, `new Function`).
 
 ## Desenvolvimento
@@ -35,6 +36,9 @@ pnpm install
 
 # Ative o hook de pre-commit (uma vez por clone)
 git config core.hooksPath .githooks
+
+# Instale o Chromium dos testes no navegador
+pnpm exec playwright install chromium
 
 # Rode os testes
 pnpm test
@@ -64,7 +68,15 @@ pnpm format
 
 # Testes com cobertura
 pnpm test:coverage
+
+# Testes no navegador (Chromium; com NAVEGADORES=todos, também Firefox e WebKit)
+pnpm test:navegador
+
+# Sirva public/ em http://127.0.0.1:4173/
+node e2e/servidor.mjs
 ```
+
+Os testes no navegador ficam fora do hook de pre-commit, que seria lento com eles; no CI, rodam num job próprio, nos três navegadores.
 
 O código, os commits e a documentação técnica do repositório são em português; este README tem uma versão em inglês, o [README.en.md](README.en.md). Contribuições são bem-vindas: veja o [CONTRIBUTING.md](CONTRIBUTING.md). A stack está em [docs/stack.md](docs/stack.md), as specs em [specs/](specs/) e o guia para quem usa o Claude Code em [CLAUDE.md](CLAUDE.md). Para relatar uma vulnerabilidade, veja o [SECURITY.md](SECURITY.md), nunca uma issue pública.
 

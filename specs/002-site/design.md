@@ -1,6 +1,6 @@
 ---
 feature: O site, com a página inicial, os cinco cofres, o guia do gerenciador, as licenças e a página de erro
-status: aprovado
+status: em andamento
 date: 2026-12-18
 related:
   - 002-site/requirements.md
@@ -273,3 +273,17 @@ Pontos de encaixe:
   - "a senha do Caio não está na lista": a da Dora está, na posição 237.
 - **Visto falhando:** cada guarda é sabotada uma vez antes de entrar (um byte a mais na cópia do vendor, um espaço a mais num trecho Python, uma `<link>` para outra origem, um botão sem rótulo, a regra do nível 5 invertida), e o PR registra a sabotagem e o resultado.
 - **Comparação com o desenho de referência:** em cada etapa, a página nova é comparada estado por estado, a 390 e 1280 px, nos dois temas, até não restar diferença; o resultado vai no PR da etapa.
+
+## Desvios
+
+1. **ADR-3, RNF-09: o `inicio.css`, o `cofre.css` e o `paginas.css` inteiro entram na Etapa 0.** A página de erro usa a apresentação da página inicial e o cofre aberto, então as duas folhas vêm do desenho de referência já na primeira etapa, inteiras, e o `paginas.css` traz também as regras do gerenciador e das licenças. As Etapas 1, 2, 5 e 7 usam essas folhas sem criá-las.
+2. **RF-13: a imagem social tem 1280 × 640 px, não 1200 × 630.** É a imagem do desenho de referência, na proporção 2:1 do cartão grande; o `og:image:width` e o `og:image:height` declaram o tamanho real.
+
+## Notas de implementação
+
+- **Fontes:** os TTF vêm do commit `f8656d9` do google/fonts (Familjen Grotesk 2.002, Martian Mono 1.000), reduzidos pelo `fonttools` 4.69.1 com os eixos variáveis inteiros: 17.764 e 36.652 bytes. O comando de `scripts/reduzir-fontes.md`, rodado de novo, gera arquivos idênticos byte a byte.
+- **Comparação com o desenho de referência:** o `404.html` ficou igual em 6 pares (390, 1024 e 1280 px, temas claro e escuro), elemento por elemento. Os controles positivos reprovaram: um parágrafo deslocado 3 px e a borda do chão com outra cor. O comparador recusa página com status 404 e por isso mede o `/404.html`; o endereço fundo inexistente fica com o `e2e/erro.spec.js`, que confere o estilo e as duas fontes carregadas.
+- **"Código no GitHub"** leva ao repositório, em nova aba, com "(abre em nova aba)" só para leitor de tela, como os links de "Outras ferramentas". A página de erro declara `robots: noindex`.
+- **Servidor dos testes:** enquanto não há `index.html`, o Playwright espera o servidor pelo `/404.html`.
+- **Vistos falhando:** sem a CSP no `404.html`, o `test/paginas.test.js` acusou a CSP fora do lugar; sem as regras de armazenamento no `eslint.config.mjs`, os 8 casos do `test/guardas-lint.test.js` falharam; com um `<link>` para outra origem, o CSS por caminho relativo e o "Pular" apontando para uma âncora inexistente, o `e2e/` reprovou a CSP, o estilo e as fontes, e o salto ao conteúdo.
+- **Resultado da Etapa 0:** 134 testes no `node:test` e 13 no navegador (Chromium local; os três motores no CI).

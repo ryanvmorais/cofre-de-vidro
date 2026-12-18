@@ -1,6 +1,6 @@
 ---
 feature: O site, com a página inicial, os cinco cofres, o guia do gerenciador, as licenças e a página de erro
-status: aprovado
+status: em andamento
 date: 2026-12-18
 related:
   - 002-site/requirements.md
@@ -27,20 +27,20 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 ## Etapa 0 — Estrutura comum e a página de erro
 
 Bloqueada por: nenhuma.
-PR: 1 de 1.
+PR: 1 de 1 (#5).
 
-- [ ] `public/fontes/`: as duas fontes em woff2 reduzidas ao latim, com o `OFL.txt` de cada uma; `scripts/reduzir-fontes.md` com o comando do `fonttools` e a origem dos TTF. — RNF-01, ADR-4
-- [ ] `public/css/site.css`: cores, tipos, `@font-face` locais, cabeçalho, menu, sala do cofre e rodapé, transpostos do desenho de referência sem o tema forçado por atributo (o tema segue o sistema). — RNF-06, RNF-09
-- [ ] `public/404.html` e `public/css/paginas.css`: a página de erro com cabeçalho, rodapé, CSP por `<meta>`, título, descrição, `og:*`, ícones e caminhos a partir da raiz; `favicon.svg`, `apple-touch-icon.png` e `social.png` em `public/`. — RF-01, RF-13, ADR-3, ADR-8, ADR-10
-- [ ] `test/paginas.test.js`: para cada HTML de `public/`, CSP como primeiro elemento depois do `charset`, nenhum recurso de outra origem, `lang="pt-BR"`, metadados do RF-13 e cabeçalho e rodapé iguais aos da primeira página (a menos do `aria-current`), nenhum campo de texto, `<textarea>` ou envio de arquivo; controle positivo com uma página de exemplo que carrega script de outra origem; visto falhando com a CSP retirada do `404.html`. — RNF-01, RNF-02, RF-13, ADR-3
-- [ ] `eslint.config.mjs`: em `public/**`, recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie`; `test/guardas-lint.test.js` com um trecho que falha e um que passa para cada um; visto falhando com a regra retirada. — RNF-01
-- [ ] `playwright.config.mjs`, `e2e/servidor.mjs` (serve `public/` e devolve o `404.html` a endereço desconhecido) e o script `test:navegador`; `@playwright/test` e `@axe-core/playwright` em `devDependencies`. — ADR-7
-- [ ] `e2e/geral.spec.js`, sobre toda página de `public/`: nenhuma violação de CSP, nenhum pedido a outra origem, axe sem violação nos temas claro e escuro, sem rolagem horizontal a 360 px, foco visível, a página sem JavaScript; controles positivos com páginas de exemplo (script inline, recurso externo, imagem sem `alt`); visto falhando com um `<link>` para outra origem. — RNF-01, RNF-05, RNF-06, RNF-07, RF-02
-- [ ] `e2e/erro.spec.js`: endereço inexistente devolve a página de erro com os dois links; "Pular para o conteúdo" leva ao conteúdo. — RF-01, RF-13
-- [ ] `.github/workflows/ci.yml`: job `navegador` (Chromium, Firefox e WebKit), Actions fixadas por SHA, `runs-on: ubuntu-26.04`, `persist-credentials: false`; `.gitignore` com a saída do Playwright; `tsconfig.json` com `e2e/` e `scripts/`. — ADR-7
-- [ ] `404.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-09
-- [ ] `CLAUDE.md`, `docs/stack.md`, `CONTRIBUTING.md` e os dois README: as páginas em `public/`, o Playwright e o comando `pnpm test:navegador`. — ADR-7
-- [ ] Portão.
+- [x] `public/fontes/`: as duas fontes em woff2 reduzidas ao latim, com o `OFL.txt` de cada uma; `scripts/reduzir-fontes.md` com o comando do `fonttools` e a origem dos TTF. — RNF-01, ADR-4
+- [x] `public/css/site.css`: cores, tipos, `@font-face` locais, cabeçalho, menu, sala do cofre e rodapé, transpostos do desenho de referência sem o tema forçado por atributo (o tema segue o sistema). — RNF-06, RNF-09
+- [x] `public/404.html` e `public/css/paginas.css`: a página de erro com cabeçalho, rodapé, CSP por `<meta>`, título, descrição, `og:*`, ícones e caminhos a partir da raiz; `favicon.svg`, `apple-touch-icon.png` e `social.png` em `public/`. — RF-01, RF-13, ADR-3, ADR-8, ADR-10
+- [x] `test/paginas.test.js`: para cada HTML de `public/`, CSP como primeiro elemento depois do `charset`, nenhum recurso de outra origem, `lang="pt-BR"`, metadados do RF-13 e cabeçalho e rodapé iguais aos da primeira página (a menos do `aria-current`), nenhum campo de texto, `<textarea>` ou envio de arquivo; controle positivo com uma página de exemplo que carrega script de outra origem; visto falhando com a CSP retirada do `404.html`. — RNF-01, RNF-02, RF-13, ADR-3
+- [x] `eslint.config.mjs`: em `public/**`, recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie`; `test/guardas-lint.test.js` com um trecho que falha e um que passa para cada um; visto falhando com a regra retirada. — RNF-01
+- [x] `playwright.config.mjs`, `e2e/servidor.mjs` (serve `public/` e devolve o `404.html` a endereço desconhecido) e o script `test:navegador`; `@playwright/test` e `@axe-core/playwright` em `devDependencies`. — ADR-7
+- [x] `e2e/geral.spec.js`, sobre toda página de `public/`: nenhuma violação de CSP, nenhum pedido a outra origem, axe sem violação nos temas claro e escuro, sem rolagem horizontal a 360 px, foco visível, a página sem JavaScript; controles positivos com páginas de exemplo (script inline, recurso externo, imagem sem `alt`); visto falhando com um `<link>` para outra origem. — RNF-01, RNF-05, RNF-06, RNF-07, RF-02
+- [x] `e2e/erro.spec.js`: endereço inexistente devolve a página de erro com os dois links; "Pular para o conteúdo" leva ao conteúdo. — RF-01, RF-13
+- [x] `.github/workflows/ci.yml`: job `navegador` (Chromium, Firefox e WebKit), Actions fixadas por SHA, `runs-on: ubuntu-26.04`, `persist-credentials: false`; `.gitignore` com a saída do Playwright; `tsconfig.json` com `e2e/` e `scripts/`. — ADR-7
+- [x] `404.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-09
+- [x] `CLAUDE.md`, `docs/stack.md`, `CONTRIBUTING.md` e os dois README: as páginas em `public/`, o Playwright e o comando `pnpm test:navegador`. — ADR-7
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 134 testes no `node:test`; 13 no navegador (Chromium local; os três motores no CI).
 
 ## Etapa 1 — Página inicial e menu
 

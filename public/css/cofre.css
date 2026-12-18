@@ -1,0 +1,671 @@
+/* O cofre de vidro em 3D, só com CSS sobre HTML, sem imagem (spec 002, RNF-09). As medidas
+   (--w, --h, --d…) vêm dos tokens do site.css, que as trocam na tela média e no celular. A fase
+   da página, em `body[data-fase]`, decide o que se vê: a porta, os pinos, a barra, o visor e o
+   papel. Os valores vêm do desenho de referência; mudar um deles é mudar o desenho.
+
+   Estrutura do arquivo:
+     1. A caixa de vidro: faces de fora, de dentro e a boca
+     2. O papel guardado
+     3. A porta e o reflexo
+     4. O aço: dobradiças, trincos, guias, blocos, pés, disco e visor
+     5. As fases: aberto e resistiu
+     6. A sombra e a luz no chão
+     7. Tela média: o cofre em pé */
+.cofre {
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--queda)) rotateY(var(--giro));
+}
+.cofre * {
+  position: absolute;
+}
+/* A borda transparente suaviza o serrilhado das faces inclinadas */
+.cofre div,
+.cofre i,
+.cofre ul {
+  outline: 1px solid transparent;
+}
+.f {
+  inset: 0;
+}
+/* 1. A caixa de vidro
+   As faces de dentro repetem as de fora, recuadas pela espessura. */
+.tras {
+  transform: translateZ(calc(-1 * var(--d)));
+  border: var(--t) solid;
+  border-color: #8ff5dc66 #2fae9a80 #1f8d7d99 #54cdb866;
+  background:
+    linear-gradient(
+      #0000 calc(63% - 5px),
+      #8ff5dc80 calc(63% - 5px) calc(63% - 2px),
+      #0c4a4c99 calc(63% - 2px) calc(63% + 8px),
+      #2d837e80 calc(63% + 8px)
+    ),
+    repeating-linear-gradient(90deg, #0000 0 78px, #042c2e80 78px 81px, #a8fbe840 81px 84px) 30px 0,
+    #5fc7b52e;
+}
+.esq,
+.dir {
+  width: var(--d);
+  height: 100%;
+  top: 0;
+  transform-origin: 0 0;
+  transform: rotateY(90deg);
+}
+.dir {
+  left: 100%;
+}
+.esq {
+  left: 0;
+}
+.cima,
+.baixo {
+  height: var(--d);
+  width: 100%;
+  left: 0;
+  transform-origin: 0 0;
+  transform: rotateX(-90deg);
+}
+.cima {
+  top: 0;
+}
+.baixo {
+  top: 100%;
+}
+.esq {
+  background: #6fdcc81f;
+  box-shadow: inset 0 0 0 1px #baffef66;
+}
+.dir {
+  background: linear-gradient(100deg, #37b29f80, #8ff5dc33 30%, #d9fff526 46%, #3fb9a666);
+  box-shadow: inset 0 0 0 1px #d4fff4b3;
+}
+.dir::after {
+  content: "";
+  inset: 0 auto 0 34%;
+  width: 16%;
+  background: linear-gradient(#ffffff6b, #ffffff14 70%);
+  transform: skewX(-9deg);
+}
+.cima {
+  background: linear-gradient(#b8ffee66, #62d3bf40 50%, #e3fff85c);
+  box-shadow: inset 0 0 0 1px #e3fff8cc;
+}
+.baixo {
+  background: linear-gradient(#1f8d7d99, #0f5f5b99);
+  box-shadow: inset 0 0 0 1px #7fe8d399;
+}
+.dentro {
+  inset: var(--t);
+  transform-style: preserve-3d;
+}
+.dentro > .parede {
+  width: calc(var(--d) - var(--t));
+  height: 100%;
+  top: 0;
+  transform-origin: 0 0;
+  transform: rotateY(90deg);
+  border: 1px solid #d4fff44d;
+  background: #8ff5dc12;
+}
+.dentro > .parede + .parede {
+  left: 100%;
+}
+.dentro > .piso {
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: calc(var(--d) - var(--t));
+  transform-origin: 0 0;
+  transform: rotateX(-90deg);
+  background:
+    radial-gradient(34% 16% at 30% 50%, #021516a6, #02151600), linear-gradient(#9ff7e02e, #c9fff147);
+  border: 1px solid #d4fff480;
+}
+.prateleira {
+  display: none;
+  left: 0;
+  top: var(--prat, 50%);
+  width: 100%;
+  height: calc(var(--d) - var(--t));
+  transform-origin: 0 0;
+  transform: rotateX(-90deg);
+  background: #b8ffee3d;
+  border: 1px solid #d4fff4b3;
+  border-top-width: 3px;
+}
+/* Boca da caixa: o topo do vidro cortado, onde o verde é mais forte */
+.boca {
+  border: var(--t) solid;
+  border-color: #a5f5e1d9 #2aa893e6 #187a6df2 #4ac7b1d9;
+  box-shadow:
+    0 0 0 1px #e3fff8b3,
+    inset 0 0 0 1px #e3fff899;
+}
+
+/* 2. O papel guardado */
+.folha {
+  left: 8px;
+  bottom: 0;
+  width: 282px;
+  height: 290px;
+  transform: translateZ(calc(var(--d) * -0.5)) rotateX(3deg);
+  transform-origin: 50% 100%;
+  background: #f7fbf8;
+  color: #0a2b2c;
+  padding: 14px 14px 0;
+  box-shadow: 0 0 0 1px #0a2b2c1f;
+}
+.folha.resto {
+  transform: translateZ(calc(var(--d) * -0.62)) rotateX(3deg) rotateZ(2.4deg);
+  background: #d3e5de;
+}
+.folha * {
+  position: static;
+}
+.folha li {
+  display: grid;
+  grid-template-columns: 134px 1fr;
+  gap: 0 10px;
+  padding: 9px 0 10px;
+  border-top: 1px solid #0a2b2c40;
+  font: 500 var(--fs-apoio)/1.55 var(--dado);
+  font-stretch: 75%;
+  white-space: nowrap;
+}
+.folha li:first-child {
+  border: 0;
+}
+.folha b {
+  grid-column: 1/-1;
+  font-weight: 600;
+}
+
+/* 3. A porta e o reflexo
+   A porta é uma placa com espessura, presa pela esquerda. */
+.porta {
+  inset: 7px;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+  transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1) 0.28s;
+}
+.porta .verso {
+  inset: 0;
+  background: #8ff5dc0f;
+  box-shadow: inset 0 0 0 1px #d4fff480;
+}
+.porta .canto {
+  background: linear-gradient(90deg, #d2fff4e6, #35b39ee6 35%, #13776be6);
+}
+.canto.l,
+.canto.r {
+  top: 0;
+  width: var(--p);
+  height: 100%;
+  transform-origin: 0 0;
+  transform: rotateY(-90deg);
+}
+.canto.l {
+  left: 0;
+}
+.canto.r {
+  left: 100%;
+}
+.canto.c,
+.canto.b {
+  left: 0;
+  width: 100%;
+  height: var(--p);
+  transform-origin: 0 0;
+  transform: rotateX(90deg);
+  background: linear-gradient(#c6fff0e6, #43bfaae6);
+}
+.canto.c {
+  top: 0;
+}
+.canto.b {
+  top: 100%;
+  background: #146f64e6;
+}
+.face {
+  inset: 0;
+  transform: translateZ(var(--p));
+  transform-style: preserve-3d;
+  background: linear-gradient(118deg, #d9fff52b, #8ff5dc12 40%, #8ff5dc1f);
+  border: 12px solid;
+  border-color: #e9fffa80 #58cdb873 #2c9f8e8c #a5f5e180;
+  box-shadow:
+    0 0 0 1px #f1fffcd9,
+    inset 0 0 0 1px #f1fffc66;
+}
+/* Reflexo de janela: faixas que cruzam a porta toda e por cima do que está dentro */
+.brilho {
+  inset: 0;
+  background: linear-gradient(172deg, #ffffff75, #ffffff1c 62%, #ffffff05);
+  clip-path: polygon(
+    17% 0,
+    33% 0,
+    9% 100%,
+    -7% 100%,
+    17% 0,
+    37% 0,
+    41% 0,
+    17% 100%,
+    13% 100%,
+    37% 0
+  );
+}
+
+/* 4. O aço: dobradiças, trincos, guias, blocos, pés, disco e visor */
+/* Dobradiça de barril, em três segmentos, e a chapa parafusada na porta */
+.dobra {
+  left: -12px;
+  width: 18px;
+  height: 78px;
+  border-radius: 9px/4px;
+  transform: translateZ(calc(var(--p) + 2px));
+  background:
+    linear-gradient(#0000 0 32%, #2b3739 32% 34%, #0000 34% 66%, #2b3739 66% 68%, #0000 68%),
+    linear-gradient(90deg, #4a585b, #eef3f3 35%, #9eabac 60%, #3c4a4e);
+  box-shadow:
+    0 3px 6px #02151680,
+    inset 0 3px 0 -1px #f3f7f7,
+    inset 0 -3px 0 -1px #39474b;
+}
+.dobra.um {
+  top: 15%;
+}
+.dobra.dois {
+  bottom: 15%;
+}
+.aba-dobra {
+  left: 2px;
+  width: 30px;
+  height: 62px;
+  border-radius: 3px;
+  transform: translateZ(calc(var(--p) + 1px));
+  background:
+    radial-gradient(circle at 19px 13px, #eef3f3 0 1.5px, #56656a 2.2px 3px, #0000 3.4px),
+    radial-gradient(circle at 19px 49px, #eef3f3 0 1.5px, #56656a 2.2px 3px, #0000 3.4px),
+    linear-gradient(90deg, #8c999b, #dfe6e6 40%, #a7b3b4);
+  box-shadow:
+    0 0 0 1px #39474b66,
+    0 2px 4px #02151666;
+}
+.aba-dobra.um {
+  top: calc(15% + 8px);
+}
+.aba-dobra.dois {
+  bottom: calc(15% + 8px);
+}
+/* Os trincos: pinos de aço redondos (o brilho corre ao longo, a ponta escurece), presos por
+   guias na porta. Uma barra, vista pelo vidro, liga os três; fechados, eles entram nos blocos da
+   lateral do cofre */
+.trinco {
+  right: -30px;
+  width: 96px;
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(#4f5d61, #f4f8f8 32%, #b4bfc0 52%, #6c7a7e 78%, #3a474b);
+  box-shadow: inset -7px 0 6px -4px #1c2b2ecc;
+  transform: translateZ(9px);
+  transition: transform 0.26s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.trinco.um {
+  top: 18%;
+}
+.trinco.dois {
+  top: calc(50% - 9px);
+}
+.trinco.tres {
+  bottom: 18%;
+}
+.barra-mec {
+  right: 58px;
+  width: 9px;
+  top: calc(18% - 4px);
+  bottom: calc(18% - 4px);
+  border-radius: 4px;
+  transform: translateZ(8px);
+  background: linear-gradient(90deg, #5f6d71, #eef3f3 45%, #8c999b);
+  box-shadow:
+    0 0 0 1px #39474b80,
+    0 3px 6px #02151666;
+  transition: transform 0.26s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.guia {
+  right: 8px;
+  width: 22px;
+  height: 34px;
+  border-radius: 3px;
+  transform: translateZ(13px);
+  background:
+    radial-gradient(circle at 50% 5px, #eef3f3 0 1.3px, #4a585b 2px 2.6px, #0000 3px),
+    radial-gradient(circle at 50% calc(100% - 5px), #eef3f3 0 1.3px, #4a585b 2px 2.6px, #0000 3px),
+    linear-gradient(90deg, #7d8a8c, #eef3f3 45%, #8c999b);
+  box-shadow: 0 2px 4px #02151666;
+}
+.guia.um {
+  top: calc(18% - 8px);
+}
+.guia.dois {
+  top: calc(50% - 17px);
+}
+.guia.tres {
+  bottom: calc(18% - 8px);
+}
+/* O bloco que recebe o pino, preso na lateral do cofre: a frente parafusada e o lado */
+.encaixe {
+  left: calc(var(--w) - 2px);
+  width: 30px;
+  height: 34px;
+  border-radius: 2px 5px 5px 2px;
+  transform: translateZ(17px);
+  background:
+    radial-gradient(circle at 21px 7px, #eef3f3 0 1.3px, #4a585b 2px 2.6px, #0000 3px),
+    radial-gradient(circle at 21px 27px, #eef3f3 0 1.3px, #4a585b 2px 2.6px, #0000 3px),
+    linear-gradient(#f2f6f6, #a9b5b6 50%, #5f6d71);
+  box-shadow:
+    inset 5px 0 5px -2px #1c2b2eb3,
+    0 4px 8px #02151680;
+}
+.encaixe-lado {
+  left: calc(var(--w) + 28px);
+  width: 17px;
+  height: 34px;
+  transform-origin: 0 0;
+  transform: translateZ(17px) rotateY(90deg);
+  background: linear-gradient(#c3cccd, #56656a);
+}
+:is(.encaixe, .encaixe-lado).um {
+  top: calc(7px + (var(--h) - 14px) * 0.18 - 8px);
+}
+:is(.encaixe, .encaixe-lado).dois {
+  top: calc(7px + (var(--h) - 14px) / 2 - 17px);
+}
+:is(.encaixe, .encaixe-lado).tres {
+  bottom: calc(7px + (var(--h) - 14px) * 0.18 - 8px);
+}
+.pe {
+  top: 100%;
+  width: 54px;
+  height: 18px;
+  background: linear-gradient(90deg, #39474b, #b9c4c5 45%, #39474b);
+  border-radius: 0 0 5px 5px;
+}
+.pe.um {
+  left: 34px;
+  transform: translateZ(-12px);
+}
+.pe.dois {
+  right: 34px;
+  transform: translateZ(-12px);
+}
+.disco {
+  right: 22px;
+  top: 26px;
+  width: var(--disco);
+  height: var(--disco);
+  border-radius: 50%;
+  transform: translateZ(6px);
+  background: conic-gradient(
+    from 20deg,
+    #f8fbfb,
+    #93a0a2 12%,
+    #e8eeee 24%,
+    #748285 38%,
+    #f3f7f7 50%,
+    #8c999b 63%,
+    #e4eaea 76%,
+    #6d7b7e 88%,
+    #f8fbfb
+  );
+  box-shadow:
+    0 12px 22px #02151699,
+    0 0 0 1px #39474b;
+}
+.disco svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.aro {
+  transition: transform 0.13s linear;
+}
+.volante {
+  transition: transform 0.3s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.visor {
+  right: 22px;
+  top: calc(26px + var(--disco) + 24px);
+  width: var(--disco);
+  height: 62px;
+  display: grid;
+  place-items: center;
+  transform: translateZ(6px);
+  border-radius: 8px;
+  background: #071f21;
+  border: 5px solid #aab6b7;
+  border-color: #e8eeee #8c999b #66757a #c3cccd;
+  box-shadow: 0 8px 16px #02151680;
+  font: 500 19px/1 var(--dado);
+  font-stretch: 75%;
+  color: #c9fff1;
+}
+.visor * {
+  position: static;
+  font: inherit;
+  font-stretch: inherit;
+}
+/* Os quatro parafusos do visor, nos cantos da moldura */
+.visor::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 8px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 5px 5px, #f3f7f7 0 1.1px, #4a585b 1.7px 2.3px, #0000 2.7px),
+    radial-gradient(
+      circle at calc(100% - 5px) 5px,
+      #f3f7f7 0 1.1px,
+      #4a585b 1.7px 2.3px,
+      #0000 2.7px
+    ),
+    radial-gradient(
+      circle at 5px calc(100% - 5px),
+      #f3f7f7 0 1.1px,
+      #4a585b 1.7px 2.3px,
+      #0000 2.7px
+    ),
+    radial-gradient(
+      circle at calc(100% - 5px) calc(100% - 5px),
+      #f3f7f7 0 1.1px,
+      #4a585b 1.7px 2.3px,
+      #0000 2.7px
+    );
+}
+
+/* 5. As fases
+   Ao abrir, a barra e os pinos recuam juntos, saem dos blocos, e só então a porta gira. */
+[data-fase="aberto"] .trinco {
+  transform: translateZ(9px) translateX(-40px);
+}
+[data-fase="aberto"] .barra-mec {
+  transform: translateZ(8px) translateX(-40px);
+}
+[data-fase="aberto"] .volante {
+  transform: rotate(120deg);
+}
+[data-fase="aberto"] .porta {
+  transform: rotateY(var(--abre));
+}
+[data-fase="resistiu"] .visor {
+  color: #ffc4ad;
+}
+
+/* 6. A sombra e a luz no chão
+   A sombra e a luz que o vidro joga ficam no plano do chão, sob os pés. */
+.sombra,
+.luz {
+  left: 0;
+  top: calc(100% + 17px);
+  width: 100%;
+  height: var(--d);
+  transform-origin: 0 0;
+  transform: rotateX(-90deg);
+}
+.sombra {
+  background: #021516b3;
+  box-shadow: 0 0 34px 22px #021516b3;
+}
+.luz {
+  left: 62%;
+  width: 74%;
+  top: calc(100% + 16px);
+  background: radial-gradient(closest-side, #a9ffe799, #a9ffe733 55%, #a9ffe700);
+}
+
+/* 7. Tela média: o cofre em pé, com a prateleira e o papel menores */
+@media (max-width: 1249px) {
+  .prateleira {
+    display: block;
+  }
+  .dentro > .piso {
+    background: linear-gradient(#9ff7e02e, #c9fff147);
+  }
+  .folha {
+    left: -5px;
+    bottom: auto;
+    top: 8px;
+    width: 264px;
+    height: 216px;
+    padding: 8px 6px 0;
+  }
+  .folha li {
+    padding: 3px 0 4px;
+    gap: 0 8px;
+  }
+  .face {
+    border-width: 8px;
+  }
+  .disco {
+    right: auto;
+    left: 7px;
+    top: auto;
+    bottom: 7px;
+  }
+  .visor {
+    right: 5px;
+    top: auto;
+    bottom: 46px;
+    width: 134px;
+    height: 54px;
+    font-size: 14px;
+    border-width: 4px;
+  }
+  .visor::before {
+    inset: -4px;
+  }
+  .pe {
+    width: 36px;
+    height: 13px;
+  }
+  .dobra {
+    width: 15px;
+    height: 56px;
+    left: -9px;
+  }
+  .aba-dobra {
+    left: 1px;
+    width: 22px;
+    height: 44px;
+    background:
+      radial-gradient(circle at 14px 9px, #eef3f3 0 1.2px, #56656a 1.8px 2.4px, #0000 2.8px),
+      radial-gradient(circle at 14px 35px, #eef3f3 0 1.2px, #56656a 1.8px 2.4px, #0000 2.8px),
+      linear-gradient(90deg, #8c999b, #dfe6e6 40%, #a7b3b4);
+  }
+  .aba-dobra.um {
+    top: calc(15% + 6px);
+  }
+  .aba-dobra.dois {
+    bottom: calc(15% + 6px);
+  }
+  .trinco {
+    right: -20px;
+    width: 52px;
+    height: 12px;
+    border-radius: 6px;
+  }
+  .trinco.dois {
+    top: calc(50% - 6px);
+  }
+  /* A barra fica sobre a margem do papel, depois do texto: a 36 px ela cobria a última letra de
+     cada linha */
+  .barra-mec {
+    right: 26px;
+    width: 7px;
+    top: calc(18% - 3px);
+    bottom: calc(18% - 3px);
+  }
+  .guia {
+    right: 5px;
+    width: 14px;
+    height: 24px;
+    transform: translateZ(11px);
+    background:
+      radial-gradient(circle at 50% 4px, #eef3f3 0 1px, #4a585b 1.6px 2.1px, #0000 2.5px),
+      radial-gradient(
+        circle at 50% calc(100% - 4px),
+        #eef3f3 0 1px,
+        #4a585b 1.6px 2.1px,
+        #0000 2.5px
+      ),
+      linear-gradient(90deg, #7d8a8c, #eef3f3 45%, #8c999b);
+  }
+  .guia.um {
+    top: calc(18% - 6px);
+  }
+  .guia.dois {
+    top: calc(50% - 12px);
+  }
+  .guia.tres {
+    bottom: calc(18% - 6px);
+  }
+  .encaixe {
+    width: 20px;
+    height: 24px;
+    transform: translateZ(13px);
+    background:
+      radial-gradient(circle at 14px 5px, #eef3f3 0 1px, #4a585b 1.6px 2.1px, #0000 2.5px),
+      radial-gradient(circle at 14px 19px, #eef3f3 0 1px, #4a585b 1.6px 2.1px, #0000 2.5px),
+      linear-gradient(#f2f6f6, #a9b5b6 50%, #5f6d71);
+  }
+  .encaixe-lado {
+    left: calc(var(--w) + 18px);
+    width: 13px;
+    height: 24px;
+    transform: translateZ(13px) rotateY(90deg);
+  }
+  :is(.encaixe, .encaixe-lado).um {
+    top: calc(7px + (var(--h) - 14px) * 0.18 - 6px);
+  }
+  :is(.encaixe, .encaixe-lado).dois {
+    top: calc(7px + (var(--h) - 14px) / 2 - 12px);
+  }
+  :is(.encaixe, .encaixe-lado).tres {
+    bottom: calc(7px + (var(--h) - 14px) * 0.18 - 6px);
+  }
+  .sombra,
+  .luz {
+    top: calc(100% + 12px);
+  }
+  [data-fase="aberto"] .trinco {
+    transform: translateZ(9px) translateX(-26px);
+  }
+  [data-fase="aberto"] .barra-mec {
+    transform: translateZ(8px) translateX(-26px);
+  }
+}

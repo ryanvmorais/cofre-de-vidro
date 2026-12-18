@@ -12,13 +12,14 @@ People learning how to store passwords read that encoding is not encryption and 
 
 It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
 
-> **Status:** under construction. The page is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo). The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
+> **Status:** under construction. The site is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo) and the shared structure of the pages, with the error page. The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
 
 ## What it guarantees
 
-Each guarantee below is a lint rule over the site code, in `public/`, and each rule has a test.
+Each guarantee below has a test: the lint rules apply to the site code, in `public/`, and the browser tests check every page.
 
-- **Nothing leaves the browser.** The site code opens no network connection: the linter rejects `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` and `import` from an external address.
+- **Nothing leaves the browser.** The site code opens no network connection: the linter rejects `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` and `import` from an external address. Every page declares a Content Security Policy (CSP) that only allows its own origin, and the browser test fails on any request to another origin.
+- **Nothing is stored.** The linter rejects `localStorage`, `sessionStorage`, IndexedDB and `document.cookie`: what the page shows is gone when it closes.
 - **Text stays text, not markup.** The linter rejects building HTML from text (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) and running code built from text (`eval`, `new Function`).
 
 ## Development
@@ -35,6 +36,9 @@ pnpm install
 
 # Enable the pre-commit hook (once per clone)
 git config core.hooksPath .githooks
+
+# Install Chromium for the browser tests
+pnpm exec playwright install chromium
 
 # Run the tests
 pnpm test
@@ -64,7 +68,15 @@ pnpm format
 
 # Tests with coverage
 pnpm test:coverage
+
+# Browser tests (Chromium; with NAVEGADORES=todos, Firefox and WebKit too)
+pnpm test:navegador
+
+# Serve public/ at http://127.0.0.1:4173/
+node e2e/servidor.mjs
 ```
+
+The browser tests are not in the pre-commit hook, which they would make slow; in CI they run in their own job, in all three browsers.
 
 The code, the commits and the technical documentation in the repository are in Portuguese; this README is the English version of [README.md](README.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). The stack is described in [docs/stack.md](docs/stack.md), the specs in [specs/](specs/) and the guide for Claude Code users in [CLAUDE.md](CLAUDE.md). To report a vulnerability, see [SECURITY.md](SECURITY.md), never a public issue.
 

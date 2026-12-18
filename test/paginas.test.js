@@ -1,0 +1,532 @@
+/**
+ * @file Testes das páginas de `public/`, lidas como texto (spec 002).
+ *
+ * Cada HTML declara a mesma CSP logo depois do `charset` (ADR-8), não carrega nada de outra
+ * origem nem tem estilo, script ou atributo de evento inline (RNF-01), aponta cada recurso por
+ * caminho a partir da raiz para um arquivo que existe (ADR-10), é `pt-BR`, traz título,
+ * descrição, cartão social e ícones (RF-13), repete o cabeçalho e o rodapé da primeira página a
+ * menos do `aria-current` (ADR-3) e não tem campo de texto, `<textarea>` nem envio de arquivo
+ * (RNF-02). As folhas de `public/css/` também não buscam nada de fora.
+ *
+ * Cada detector devolve a lista do que achou: vazia nas páginas do site, e não vazia numa página
+ * ruim escrita no próprio teste, o controle positivo de que o detector enxerga o que procura.
+ * O comportamento que depende do navegador (a CSP aplicada, o pedido de rede de verdade) fica nos
+ * testes de `e2e/`.
+ */
+
+// @ts-check
+
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { describe, it } from "node:test";
+
+// ---------------------------------------------------------------------------
+// ARQUIVOS E CONTRATO
+// ---------------------------------------------------------------------------
+
+// Relativo a este arquivo (e não ao diretório atual), para o teste rodar de qualquer pasta.
+const PUBLICO = new URL("../public/", import.meta.url);
+
+// A CSP do design da spec 002 ("Interfaces"), escrita aqui e não lida de lá: mudá-la pede mudar
+// o teste junto.
+const CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; " +
+  "worker-src 'self'; base-uri 'none'; form-action 'none'";
+
+// O cartão social e os ícones que toda página declara (RF-13), com o caminho a partir da raiz.
+const IMAGEM_SOCIAL = "/social.png";
+const ICONE_SVG = "/favicon.svg";
+const ICONE_APPLE = "/apple-touch-icon.png";
+
+// Atributos que buscam um recurso quando estão em qualquer elemento que não seja um link de
+// navegação (`<a>`), onde o `href` só leva a outra página.
+const ATRIBUTOS_DE_RECURSO = new Set([
+  "src",
+  "href",
+  "srcset",
+  "data",
+  "poster",
+  "action",
+  "formaction",
+  "xlink:href",
+  "manifest",
+]);
+
+// Endereço com esquema (`https:`, `data:`, `javascript:`) ou relativo ao esquema (`//host`).
+const ENDERECO_ABSOLUTO = /^\s*([a-z][a-z\d+.-]*:|\/\/)/i;
+
+// Os únicos `<input>` permitidos: escolha por botão, rádio ou caixa de marcar (RNF-02).
+const TIPOS_DE_INPUT_PERMITIDOS = new Set(["radio", "checkbox", "button", "submit", "reset"]);
+
+// ---------------------------------------------------------------------------
+// LEITURA DO HTML
+// As páginas são escritas à mão e formatadas pelo Prettier: uma leitura por expressão regular
+// basta, sem dependência de parser. Comentários saem antes, para um exemplo dentro deles não
+// contar como marcação.
+// ---------------------------------------------------------------------------
+
+/**
+ * @typedef {object} Marca
+ * @property {string} nome O nome do elemento, em minúsculas.
+ * @property {Map<string, string>} atributos Os atributos, com o nome em minúsculas; atributo sem
+ *   valor fica com texto vazio.
+ * @property {number} posicao Onde a marca começa no HTML sem comentários.
+ */
+
+// Uma marca de abertura, com atributos entre aspas que podem conter `>`.
+const MARCA =
+  /<([a-z][\w:-]*)((?:\s+[^\s=>/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>/gi;
+const ATRIBUTO = /([^\s=>/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+
+/**
+ * Tira os comentários do HTML. Repete até o texto parar de mudar: tirar um comentário pode juntar
+ * as pontas de outro (`<!<!-- -->-- … -->`), que uma passada só deixaria para trás.
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string} O HTML sem `<!-- … -->`.
+ */
+const semComentarios = (html) => {
+  let atual = html;
+  let anterior;
+  do {
+    anterior = atual;
+    atual = atual.replace(/<!--[\s\S]*?-->/g, "");
+  } while (atual !== anterior);
+  return atual;
+};
+
+/**
+ * Lista as marcas de abertura do HTML, na ordem do documento.
+ *
+ * @param {string} html O HTML da página.
+ * @returns {Marca[]} As marcas, sem as que estavam em comentários.
+ */
+const marcas = (html) =>
+  [...semComentarios(html).matchAll(MARCA)].map((m) => ({
+    nome: (m[1] ?? "").toLowerCase(),
+    atributos: new Map(
+      [...(m[2] ?? "").matchAll(ATRIBUTO)].map((a) => [
+        (a[1] ?? "").toLowerCase(),
+        a[2] ?? a[3] ?? a[4] ?? "",
+      ]),
+    ),
+    posicao: m.index,
+  }));
+
+/**
+ * Acha a primeira marca com o nome e os atributos dados.
+ *
+ * @param {Marca[]} lista As marcas da página.
+ * @param {string} nome O nome do elemento.
+ * @param {Record<string, string>} [atributos={}] Atributos que a marca precisa ter, com o valor.
+ * @returns {Marca | undefined} A marca, ou `undefined`.
+ */
+const acharMarca = (lista, nome, atributos = {}) =>
+  lista.find(
+    (m) => m.nome === nome && Object.entries(atributos).every(([k, v]) => m.atributos.get(k) === v),
+  );
+
+// ---------------------------------------------------------------------------
+// DETECTORES
+// Cada um devolve a lista do que achou; vazia quer dizer que a página cumpre a regra.
+// ---------------------------------------------------------------------------
+
+/**
+ * Confere que o `<head>` abre com o `charset` seguido da CSP do design (ADR-8).
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string[]} Os problemas achados.
+ */
+const problemasDaCsp = (html) => {
+  const lista = marcas(html);
+  const inicio = lista.findIndex((m) => m.nome === "head");
+  const [primeira, segunda] = lista.slice(inicio + 1, inicio + 3);
+  const problemas = [];
+  if (inicio < 0) {
+    problemas.push("a página não tem <head>");
+  }
+  if (primeira?.nome !== "meta" || primeira.atributos.get("charset")?.toLowerCase() !== "utf-8") {
+    problemas.push("o primeiro elemento do <head> não é o <meta charset=utf-8>");
+  }
+  if (
+    segunda?.nome !== "meta" ||
+    segunda.atributos.get("http-equiv")?.toLowerCase() !== "content-security-policy"
+  ) {
+    problemas.push("a CSP não é o elemento logo depois do charset");
+  } else if (segunda.atributos.get("content") !== CSP) {
+    problemas.push(`a CSP difere da do design: ${segunda.atributos.get("content")}`);
+  }
+  const quantas = lista.filter(
+    (m) => m.atributos.get("http-equiv")?.toLowerCase() === "content-security-policy",
+  ).length;
+  if (quantas > 1) {
+    problemas.push(`há ${quantas} CSPs na página`);
+  }
+  return problemas;
+};
+
+/**
+ * Acha recurso de outra origem: um atributo que busca algo (fora do `href` de `<a>`) com
+ * endereço absoluto, e `url()` ou `@import` de fora num estilo.
+ *
+ * @param {string} html O HTML da página, ou o CSS de uma folha.
+ * @returns {string[]} Os endereços achados, com o elemento e o atributo.
+ */
+const recursosDeFora = (html) => [
+  ...marcas(html).flatMap((m) =>
+    [...m.atributos]
+      .filter(
+        ([nome, valor]) =>
+          ATRIBUTOS_DE_RECURSO.has(nome) &&
+          !(m.nome === "a" && nome === "href") &&
+          valor.split(",").some((parte) => ENDERECO_ABSOLUTO.test(parte)),
+      )
+      .map(([nome, valor]) => `<${m.nome} ${nome}="${valor}">`),
+  ),
+  ...[...semComentarios(html).matchAll(/url\(\s*["']?([^"')]*)/gi)]
+    .map((m) => m[1] ?? "")
+    .filter((endereco) => ENDERECO_ABSOLUTO.test(endereco) && !endereco.startsWith("#"))
+    .map((endereco) => `url(${endereco})`),
+  ...[...semComentarios(html).matchAll(/@import\s+(?:url\()?\s*["']?([^"');\s]+)/gi)]
+    .map((m) => m[1] ?? "")
+    .filter((endereco) => ENDERECO_ABSOLUTO.test(endereco))
+    .map((endereco) => `@import ${endereco}`),
+];
+
+/**
+ * Acha o que a CSP recusaria por ser inline: `<style>`, `<script>` sem `src`, o atributo
+ * `style` e os atributos de evento (`onclick`, `onload`…).
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string[]} O que foi achado, com o elemento.
+ */
+const inline = (html) =>
+  marcas(html).flatMap((m) => [
+    ...(m.nome === "style" ? ["<style>"] : []),
+    ...(m.nome === "script" && !m.atributos.has("src") ? ["<script> sem src"] : []),
+    ...[...m.atributos.keys()]
+      .filter((nome) => nome === "style" || /^on[a-z]+$/.test(nome))
+      .map((nome) => `<${m.nome} ${nome}>`),
+  ]);
+
+/**
+ * Acha recurso da própria origem fora do caminho a partir da raiz (ADR-10) ou que aponta para
+ * um arquivo que não existe em `public/`. Âncora (`#…`) e link de navegação ficam de fora: o
+ * teste de links da Etapa 8 cuida deles.
+ *
+ * @param {string} html O HTML da página.
+ * @param {(caminho: string) => boolean} existe Diz se o caminho a partir da raiz existe.
+ * @returns {string[]} Os caminhos achados, com o motivo.
+ */
+const caminhosRuins = (html, existe) =>
+  marcas(html).flatMap((m) =>
+    [...m.atributos]
+      .filter(
+        ([nome, valor]) =>
+          ATRIBUTOS_DE_RECURSO.has(nome) &&
+          m.nome !== "a" &&
+          !ENDERECO_ABSOLUTO.test(valor) &&
+          !valor.startsWith("#"),
+      )
+      .flatMap(([nome, valor]) => {
+        if (!valor.startsWith("/")) {
+          return [`<${m.nome} ${nome}="${valor}"> não parte da raiz`];
+        }
+        return existe(valor) ? [] : [`<${m.nome} ${nome}="${valor}"> não existe em public/`];
+      }),
+  );
+
+/**
+ * Confere o idioma, o título, a descrição, o cartão social e os ícones (RF-13).
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string[]} Os metadados ausentes ou errados.
+ */
+const metadadosAusentes = (html) => {
+  const lista = marcas(html);
+  const texto = semComentarios(html);
+  /** @type {[string, boolean][]} */
+  const regras = [
+    ['<html lang="pt-BR">', acharMarca(lista, "html", { lang: "pt-BR" }) !== undefined],
+    ["<title> com texto", /<title>\s*\S[^<]*<\/title>/i.test(texto)],
+    [
+      "description",
+      Boolean(acharMarca(lista, "meta", { name: "description" })?.atributos.get("content")),
+    ],
+    [
+      "og:title",
+      Boolean(acharMarca(lista, "meta", { property: "og:title" })?.atributos.get("content")),
+    ],
+    [
+      "og:description",
+      Boolean(acharMarca(lista, "meta", { property: "og:description" })?.atributos.get("content")),
+    ],
+    [
+      `og:image ${IMAGEM_SOCIAL}`,
+      acharMarca(lista, "meta", { property: "og:image", content: IMAGEM_SOCIAL }) !== undefined,
+    ],
+    [
+      "og:image:alt",
+      Boolean(acharMarca(lista, "meta", { property: "og:image:alt" })?.atributos.get("content")),
+    ],
+    [
+      `ícone SVG ${ICONE_SVG}`,
+      acharMarca(lista, "link", { rel: "icon", type: "image/svg+xml", href: ICONE_SVG }) !==
+        undefined,
+    ],
+    [
+      `apple-touch-icon ${ICONE_APPLE}`,
+      acharMarca(lista, "link", { rel: "apple-touch-icon", href: ICONE_APPLE }) !== undefined,
+    ],
+  ];
+  return regras.filter(([, cumpre]) => !cumpre).map(([nome]) => nome);
+};
+
+/**
+ * Acha campo de texto, `<textarea>`, envio de arquivo e texto editável (RNF-02). `<input>` sem
+ * `type` é um campo de texto.
+ *
+ * @param {string} html O HTML da página.
+ * @returns {string[]} Os campos achados.
+ */
+const camposDeTexto = (html) =>
+  marcas(html).flatMap((m) => {
+    if (m.nome === "textarea") {
+      return ["<textarea>"];
+    }
+    if (m.nome === "input") {
+      const tipo = (m.atributos.get("type") ?? "text").toLowerCase();
+      return TIPOS_DE_INPUT_PERMITIDOS.has(tipo) ? [] : [`<input type="${tipo}">`];
+    }
+    return m.atributos.has("contenteditable") ? [`<${m.nome} contenteditable>`] : [];
+  });
+
+/**
+ * Recorta um bloco do HTML, sem comentários e sem o `aria-current`, que só marca a página atual.
+ *
+ * @param {string} html O HTML da página.
+ * @param {RegExp} bloco A expressão que acha o bloco inteiro.
+ * @returns {string | undefined} O bloco normalizado, ou `undefined` se ele não existe.
+ */
+const recortar = (html, bloco) =>
+  semComentarios(html)
+    .match(bloco)?.[0]
+    .replace(/\s+aria-current="[^"]*"/g, "");
+
+const CABECALHO = /<header class="topo">[\s\S]*?<\/header>/;
+const RODAPE = /<footer>[\s\S]*?<\/footer>/;
+
+// ---------------------------------------------------------------------------
+// AS PÁGINAS
+// ---------------------------------------------------------------------------
+
+const PAGINAS = (await readdir(PUBLICO))
+  .filter((nome) => nome.endsWith(".html"))
+  .sort((a, b) => (a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b)));
+const FOLHAS = (await readdir(new URL("css/", PUBLICO))).filter((nome) => nome.endsWith(".css"));
+
+/** @type {Map<string, string>} */
+const HTML = new Map(
+  await Promise.all(
+    PAGINAS.map(
+      async (nome) =>
+        /** @type {[string, string]} */ ([nome, await readFile(new URL(nome, PUBLICO), "utf8")]),
+    ),
+  ),
+);
+
+/**
+ * Diz se um caminho a partir da raiz leva a um arquivo de `public/`.
+ *
+ * @param {string} caminho O caminho, como `/css/site.css`.
+ * @returns {boolean} Se o arquivo existe.
+ */
+const existeEmPublico = (caminho) =>
+  existsSync(new URL(`.${decodeURI(caminho.split(/[?#]/)[0] ?? "")}`, PUBLICO));
+
+// ---------------------------------------------------------------------------
+// OS TESTES
+// ---------------------------------------------------------------------------
+
+describe("páginas: pré-condição", () => {
+  it("acha as páginas de public/, com o 404.html entre elas", () => {
+    assert.ok(PAGINAS.includes("404.html"), `páginas achadas: ${PAGINAS.join(", ")}`);
+  });
+
+  it("acha as folhas de public/css/, com o site.css entre elas", () => {
+    assert.ok(FOLHAS.includes("site.css"), `folhas achadas: ${FOLHAS.join(", ")}`);
+  });
+});
+
+for (const [nome, html] of HTML) {
+  describe(`página ${nome}`, () => {
+    it("abre o <head> com o charset seguido da CSP do design (ADR-8)", () => {
+      assert.deepEqual(problemasDaCsp(html), []);
+    });
+
+    it("não carrega nada de outra origem (RNF-01)", () => {
+      assert.deepEqual(recursosDeFora(html), []);
+    });
+
+    it("não tem estilo, script nem atributo de evento inline", () => {
+      assert.deepEqual(inline(html), []);
+    });
+
+    it("aponta cada recurso por caminho a partir da raiz, para um arquivo que existe (ADR-10)", () => {
+      assert.deepEqual(caminhosRuins(html, existeEmPublico), []);
+    });
+
+    it("é pt-BR e traz título, descrição, cartão social e ícones (RF-13)", () => {
+      assert.deepEqual(metadadosAusentes(html), []);
+    });
+
+    it("não tem campo de texto, <textarea> nem envio de arquivo (RNF-02)", () => {
+      assert.deepEqual(camposDeTexto(html), []);
+    });
+
+    it("repete o cabeçalho e o rodapé da primeira página, a menos do aria-current (ADR-3)", () => {
+      const primeira = HTML.get(PAGINAS[0] ?? "") ?? "";
+      for (const bloco of [CABECALHO, RODAPE]) {
+        const aqui = recortar(html, bloco);
+        assert.ok(aqui, `${nome} não tem o bloco ${bloco.source.slice(0, 20)}`);
+        assert.equal(aqui, recortar(primeira, bloco));
+      }
+    });
+  });
+}
+
+describe("páginas: título e descrição próprios (RF-13)", () => {
+  it("nenhuma página repete o título ou a descrição de outra", () => {
+    for (const extrair of [
+      (/** @type {string} */ html) => html.match(/<title>([^<]*)<\/title>/)?.[1],
+      (/** @type {string} */ html) =>
+        acharMarca(marcas(html), "meta", { name: "description" })?.atributos.get("content"),
+    ]) {
+      const valores = [...HTML.values()].map(extrair);
+      assert.equal(new Set(valores).size, valores.length, valores.join(" | "));
+    }
+  });
+});
+
+for (const nome of FOLHAS) {
+  describe(`folha css/${nome}`, () => {
+    it("não busca nada de outra origem (RNF-01)", async () => {
+      const css = await readFile(new URL(`css/${nome}`, PUBLICO), "utf8");
+      assert.deepEqual(recursosDeFora(css), []);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// CONTROLES POSITIVOS
+// Uma página ruim, escrita aqui, que cada detector precisa recusar.
+// ---------------------------------------------------------------------------
+
+const BOA = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<title>Exemplo</title><meta name="description" content="Uma página de exemplo.">
+<meta property="og:title" content="Exemplo"><meta property="og:description" content="Exemplo.">
+<meta property="og:image" content="${IMAGEM_SOCIAL}"><meta property="og:image:alt" content="Exemplo.">
+<link rel="icon" type="image/svg+xml" href="${ICONE_SVG}"><link rel="apple-touch-icon" href="${ICONE_APPLE}">
+<link rel="stylesheet" href="/css/site.css">
+</head><body><a href="https://exemplo.invalid/">um link para fora só navega</a>
+<!-- <script src="https://exemplo.invalid/comentado.js"></script> --></body></html>`;
+
+describe("detectores das páginas", () => {
+  it("a página boa de exemplo passa em todos, com o link para fora e o comentário", () => {
+    assert.deepEqual(problemasDaCsp(BOA), []);
+    assert.deepEqual(recursosDeFora(BOA), []);
+    assert.deepEqual(inline(BOA), []);
+    assert.deepEqual(caminhosRuins(BOA, existeEmPublico), []);
+    assert.deepEqual(metadadosAusentes(BOA), []);
+    assert.deepEqual(camposDeTexto(BOA), []);
+  });
+
+  it("recusam a CSP ausente, fora do lugar, diferente ou repetida", () => {
+    const semCsp = BOA.replace(/<meta http-equiv[^>]*>/, "");
+    assert.ok(problemasDaCsp(semCsp).some((p) => p.includes("logo depois do charset")));
+    const depois = semCsp.replace(
+      "</title>",
+      `</title><meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+    );
+    assert.ok(problemasDaCsp(depois).some((p) => p.includes("logo depois do charset")));
+    const frouxa = BOA.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
+    assert.ok(problemasDaCsp(frouxa).some((p) => p.includes("difere")));
+    const dupla = BOA.replace(
+      "<title>",
+      `<meta http-equiv="content-security-policy" content="x"><title>`,
+    );
+    assert.ok(problemasDaCsp(dupla).some((p) => p.includes("2 CSPs")));
+  });
+
+  it("acham script, estilo, imagem, fonte e @import de outra origem", () => {
+    const ruim = BOA.replace(
+      "</body>",
+      `<script src="https://exemplo.invalid/a.js"></script><img src="//exemplo.invalid/b.png" alt="">
+<img srcset="/a.png 1x, https://exemplo.invalid/c.png 2x" alt=""><svg><image href="data:image/png;base64,AA"/></svg>
+<link rel="stylesheet" href="HTTPS://exemplo.invalid/d.css"></body>`,
+    );
+    assert.equal(recursosDeFora(ruim).length, 5, recursosDeFora(ruim).join("\n"));
+    const folha = `@import "https://exemplo.invalid/e.css";\n.x{background:url('https://exemplo.invalid/f.png')}\n.y{mask:url(#local)}`;
+    assert.deepEqual(recursosDeFora(folha), [
+      "url(https://exemplo.invalid/f.png)",
+      "@import https://exemplo.invalid/e.css",
+    ]);
+  });
+
+  it("acham <style>, <script> sem src, style= e atributo de evento", () => {
+    const ruim = BOA.replace(
+      "</body>",
+      `<style>p{}</style><script>alert(1)</script><p style="color:red" ONCLICK="x()">x</p></body>`,
+    );
+    assert.deepEqual(inline(ruim), ["<style>", "<script> sem src", "<p style>", "<p onclick>"]);
+  });
+
+  it("acham o caminho relativo e o arquivo que não existe", () => {
+    const ruim = BOA.replace(
+      "</body>",
+      `<link rel="stylesheet" href="css/site.css"><script src="/js/nao-existe.js"></script></body>`,
+    );
+    assert.deepEqual(caminhosRuins(ruim, existeEmPublico), [
+      '<link href="css/site.css"> não parte da raiz',
+      '<script src="/js/nao-existe.js"> não existe em public/',
+    ]);
+  });
+
+  it("acham cada metadado ausente", () => {
+    const ruim = BOA.replace('lang="pt-BR"', 'lang="en"')
+      .replace(/<meta (name|property)="[^"]*" content="[^"]*">/g, "")
+      .replace(/<link rel="(icon|apple-touch-icon)"[^>]*>/g, "")
+      .replace("<title>Exemplo</title>", "<title> </title>");
+    assert.equal(metadadosAusentes(ruim).length, 9, metadadosAusentes(ruim).join("\n"));
+  });
+
+  it("acham campo de texto, <textarea>, envio de arquivo e texto editável", () => {
+    const ruim = BOA.replace(
+      "</body>",
+      `<input><input type="PASSWORD"><input type="file"><textarea></textarea><div contenteditable></div>
+<input type="radio"><input type="checkbox"></body>`,
+    );
+    assert.deepEqual(camposDeTexto(ruim), [
+      '<input type="text">',
+      '<input type="password">',
+      '<input type="file">',
+      "<textarea>",
+      "<div contenteditable>",
+    ]);
+  });
+
+  it("tiram o comentário que se forma ao tirar outro", () => {
+    assert.equal(semComentarios("a<!<!-- x -->-- y -->b"), "ab");
+  });
+
+  it("acham o cabeçalho diferente, mas aceitam o aria-current", () => {
+    const base = `<header class="topo"><a href="/">Início</a></header><footer>x</footer>`;
+    const atual = base.replace('href="/"', 'href="/" aria-current="page"');
+    assert.equal(recortar(atual, CABECALHO), recortar(base, CABECALHO));
+    const outro = base.replace("Início", "Começo");
+    assert.notEqual(recortar(outro, CABECALHO), recortar(base, CABECALHO));
+  });
+});

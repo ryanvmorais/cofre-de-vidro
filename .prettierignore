@@ -4,5 +4,8 @@ node_modules
 pnpm-lock.yaml
 
 # --- 2. SAÍDA DE TESTE ---
-# Relatório de cobertura, recriável com `pnpm test:coverage`.
+# Relatório de cobertura, recriável com `pnpm test:coverage`; resultados e relatório do
+# Playwright, recriáveis com `pnpm test:navegador`.
 coverage
+test-results
+playwright-report
