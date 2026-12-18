@@ -12,7 +12,7 @@ Quem estuda como guardar senhas lê que codificar não é criptografar e que uma
 
 Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
 
-> **Status:** em construção. O site ainda não está no ar: o que existe hoje é a fundação (o portão de qualidade, as guardas do navegador, o CI e a marca) e a estrutura comum das páginas, com a página inicial e a página de erro. O andamento de cada parte está no [roadmap das specs](specs/README.md#roadmap).
+> **Status:** em construção. O site ainda não está no ar: o que existe hoje é a fundação (o portão de qualidade, as guardas do navegador, o CI e a marca) e a estrutura comum das páginas, com a página inicial, a página de erro e o nível 1. O andamento de cada parte está no [roadmap das specs](specs/README.md#roadmap).
 
 ## O que ele garante
 

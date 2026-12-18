@@ -1,0 +1,207 @@
+/* As portas dos níveis 1, 2, 4 e 5 e as peças que só eles usam (spec 002, Desvio 3): o furo no
+   vidro, o adesivo, a cinta de aço e o papel que vaza, mais os bytes do nível 4 e os bits do
+   nível 2. O cofre em si está no cofre.css; cada página marca o nível em `body[data-nivel]`. Os
+   valores vêm do desenho de referência; mudar um deles é mudar o desenho.
+
+   Estrutura do arquivo:
+     1. As portas: furo, adesivo, cinta e o papel que vaza
+     2. Nível 4: os bytes que a pessoa troca
+     3. Nível 2: os 24 bits
+     4. Tela média e celular
+     5. Cores forçadas */
+
+/* 1. As portas. Sem tranca de verdade, não há trinco, nem a barra, as guias e os blocos que o
+   recebem */
+:is([data-nivel="1"], [data-nivel="2"]) :is(.trinco, .barra-mec, .guia, .encaixe, .encaixe-lado) {
+  display: none;
+}
+/* Nível 1: no lugar da tranca, um furo no vidro, com a espessura à mostra */
+.furo {
+  background: #021f2159;
+  box-shadow:
+    inset 12px 14px 0 -2px #1a8c7d,
+    inset 14px 17px 0 -2px #021f2199,
+    inset 0 0 0 4px #c6fff0,
+    0 0 0 1px #0f5f5b;
+}
+/* Nível 2: a tranca é um adesivo com a ponta descolada */
+.adesivo {
+  background: linear-gradient(315deg, #9fb9b1 13%, #0a2b2c59 13% 15%, #f7fbf8 17%);
+  box-shadow: 0 2px 5px #02151666;
+  transform: translateZ(1px) rotate(-7deg);
+}
+/* Níveis 4 e 5: a porta de vidro ganha uma moldura de aço */
+.cinta {
+  inset: -12px;
+  border: 14px solid;
+  border-color: #e3eaea #8f9c9e #5d6b6d #b9c4c5;
+  box-shadow:
+    inset 0 0 0 1px #2b3a3e,
+    0 0 0 1px #2b3a3e;
+  transform: translateZ(1px);
+}
+/* Nível 5: o papel que escapa, na frente do cofre */
+.vazada {
+  left: auto;
+  right: -28px;
+  bottom: -96px;
+  height: auto;
+  padding-bottom: 6px;
+  transform: translateZ(calc(var(--d) * -0.4));
+  opacity: 0;
+  visibility: hidden;
+}
+[data-vazou] .vazada {
+  opacity: 1;
+  visibility: visible;
+  transform: translateZ(70px) rotateZ(5deg);
+  transition:
+    transform 1s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.2s;
+}
+.folha .mudou {
+  background: #ffc4ad;
+  box-shadow: 0 0 0 3px #ffc4ad;
+}
+
+/* 2. Nível 4: os bytes que a pessoa troca */
+.bytes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.bytes button,
+.escolher button {
+  min-height: 44px;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bytes button {
+  padding: 0;
+  font: 500 var(--fs-corpo)/1 var(--dado);
+  background: #05292bb3;
+  color: inherit;
+}
+.bytes button[aria-pressed="true"] {
+  background: #ffc4ad;
+  border-color: #ffc4ad;
+  color: #3a1509;
+  font-weight: 600;
+}
+td[data-celula] {
+  font-variant-numeric: tabular-nums;
+}
+/* Nas tabelas dos níveis 4 e 5, a primeira coluna é texto, e não senha */
+:is(#comparacao, #placar) tbody th {
+  font: 700 var(--fs-corpo)/1.4 var(--corpo);
+}
+#medir {
+  justify-self: start;
+}
+
+/* 3. Nível 2: os 24 bits, cortados de 8 em 8 e depois de 6 em 6. A cor diz de que letra cada
+   bit veio */
+.escolher {
+  display: flex;
+  gap: 8px;
+}
+.escolher button {
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 20px;
+  background: none;
+  color: inherit;
+}
+.escolher button[aria-pressed="true"] {
+  background: var(--botao);
+  color: var(--no-botao);
+  border-color: var(--botao);
+}
+.bits {
+  display: grid;
+  gap: 20px;
+  max-width: 820px;
+}
+.fileira {
+  display: grid;
+  gap: 8px;
+}
+.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.quatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fileira > div {
+  display: grid;
+  row-gap: 6px;
+  text-align: center;
+  font-family: var(--dado);
+}
+.tres > div {
+  grid-template-columns: repeat(8, 1fr);
+}
+.quatro > div {
+  grid-template-columns: repeat(6, 1fr);
+}
+.fileira strong {
+  grid-column: 1/-1;
+  font-size: var(--fs-bloco);
+  line-height: 1.3;
+}
+.fileira i {
+  font: 500 var(--fs-apoio)/34px var(--dado);
+  font-stretch: 75%;
+  background: var(--vidro);
+}
+.fileira i[data-letra="1"] {
+  background: var(--botao);
+  color: var(--no-botao);
+}
+.fileira i[data-letra="2"] {
+  background: light-dark(#8fd8c8, #1f6c69);
+}
+
+/* 4. Tela média e celular: a cinta afina e o papel que vaza desce para o pé do cofre */
+@media (max-width: 1249px) {
+  .cinta {
+    inset: -8px;
+    border-width: 9px;
+  }
+  .vazada {
+    left: auto;
+    right: -16px;
+    top: auto;
+    bottom: -20px;
+    height: auto;
+    width: 264px;
+    padding: 8px 8px 4px;
+  }
+}
+@media (max-width: 899px) {
+  .fileira {
+    gap: 4px;
+  }
+  #medir {
+    justify-self: stretch;
+  }
+  .vazada {
+    right: 0;
+    bottom: 26px;
+  }
+  [data-vazou] .vazada {
+    transform: translateZ(60px) rotateZ(4deg);
+  }
+}
+
+/* 5. Cores forçadas: o byte e o modo escolhidos se distinguem pela borda, não pelo fundo */
+@media (forced-colors: active) {
+  .bytes button[aria-pressed="true"],
+  .escolher button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+  .fileira > div {
+    border: 1px solid;
+  }
+}

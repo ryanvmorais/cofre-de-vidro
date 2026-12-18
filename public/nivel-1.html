@@ -1,0 +1,415 @@
+<!doctype html>
+<!--
+  Nível 1, texto puro (spec 002, RF-05). O cofre não tem tranca: a pessoa lê o arquivo da Dora
+  pelo vidro e depois tenta escondê-lo, e uma busca de verdade, rodada no navegador, o acha. A
+  lógica fica em js/logica/esconderijo.js; js/paginas/nivel-1.js a liga à página. Sem JavaScript,
+  o texto, o papel e o código aparecem, e o botão fica desabilitado com o aviso do <noscript>
+  (RF-02). Cada trecho Python é igual ao arquivo de python/codigos/ que o data-codigo aponta
+  (RF-04); test/paginas.test.js confere.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      A CSP vem logo depois do charset, antes de qualquer recurso, para valer para todos. Só a
+      própria origem, sem nenhuma exceção (ADR-8): nada de rede, de recurso de fora nem de estilo
+      ou script inline (RNF-01). test/paginas.test.js confere a posição e o texto.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nível 1: texto puro | Cofre de Vidro</title>
+    <meta
+      name="description"
+      content="Um cofre de senhas sem tranca: leia as senhas pelo vidro, tente esconder o arquivo e veja uma busca de verdade achá-lo no seu navegador."
+    />
+    <!--
+      Cartão social: título, descrição e a imagem de 1280 × 640 px quando o endereço é
+      compartilhado (RF-13).
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Cofre de Vidro" />
+    <meta property="og:title" content="Nível 1: texto puro | Cofre de Vidro" />
+    <meta
+      property="og:description"
+      content="Um cofre de senhas sem tranca: leia as senhas pelo vidro, tente esconder o arquivo e veja uma busca de verdade achá-lo no seu navegador."
+    />
+    <meta property="og:image" content="/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Cofre de Vidro. Quebre cofres e descubra o que protege uma senha. Cinco cofres fictícios, do texto puro ao Argon2id, atacados no navegador."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/nivel.css" />
+    <link rel="stylesheet" href="/css/cofre.css" />
+    <link rel="stylesheet" href="/css/cofres.css" />
+  </head>
+  <body data-fase="fechado" data-nivel="1">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <!-- ============================================================
+         SEÇÃO: CABEÇALHO
+         A marca e o menu, iguais em todas as páginas. No celular, o menu é um popover nativo,
+         aberto pelo botão de três traços; a partir de 900 px, fica em linha.
+         ============================================================ -->
+    <header class="topo">
+      <a class="marca" href="/"
+        ><svg viewBox="2 2 32 32" aria-hidden="true">
+          <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect
+            x="5"
+            y="5"
+            width="26"
+            height="23"
+            rx="3"
+            fill="#2fb5a0"
+            fill-opacity=".5"
+            stroke="#d8f3ec"
+            stroke-width="2"
+          />
+          <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+          <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+          <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+          <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+          <g fill="#2b3a3c">
+            <path
+              d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+              stroke="#2b3a3c"
+              stroke-width="1.6"
+            />
+            <circle cx="22.5" cy="11.8" r="1.5" />
+            <circle cx="26.6" cy="18.85" r="1.5" />
+            <circle cx="18.4" cy="18.85" r="1.5" />
+            <circle cx="22.5" cy="16.5" r="1.6" />
+          </g></svg
+        ><span>Cofre de Vidro</span></a
+      >
+      <button class="abrir-menu" type="button" popovertarget="menu" aria-label="Menu de navegação">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="menu" popover aria-label="Principal">
+        <ul>
+          <li><a href="/">Início</a></li>
+          <li>
+            <details class="niveis aqui">
+              <summary>Níveis</summary>
+              <ol>
+                <li><a href="/nivel-1.html" aria-current="page">Texto puro</a></li>
+                <li><a href="/nivel-2.html">Base64</a></li>
+                <li><a href="/nivel-3.html">Senha mestra fraca</a></li>
+                <li><a href="/nivel-4.html">Argon2id</a></li>
+                <li><a href="/nivel-5.html">Computador infectado</a></li>
+              </ol>
+            </details>
+          </li>
+          <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+          <li>
+            <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+              >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+            >
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <!-- fim: CABEÇALHO -->
+    <!-- ============================================================
+         SEÇÃO: CONTEÚDO
+         A sala com o painel do nível e o cofre sem tranca; abaixo dela, o que o nível ensina, o
+         código do erro e o da correção, e a chamada ao nível 2. O papel do cofre (#folha) é
+         conteúdo, lido pelo leitor de tela; a porta é desenho (aria-hidden).
+         ============================================================ -->
+    <main id="conteudo">
+      <div class="sala">
+        <div class="chao"></div>
+        <div class="bancada">
+          <div class="painel">
+            <p class="nivel">Nível 1 de 5: texto puro</p>
+            <h1>Este cofre não tem tranca.</h1>
+            <p id="intro">
+              Você copiou uma pasta da Dora. Ela anotou as senhas num dos quatro arquivos.
+            </p>
+            <!-- As etapas são botões com aria-pressed: o iniciarNivel do nivel.js troca a etapa e
+                 mostra o formulário dela. Sem JavaScript, fica a primeira. -->
+            <div class="etapas" role="group" aria-label="Etapa do nível">
+              <button type="button" value="atacar" aria-pressed="true">1. Atacar</button>
+              <button type="button" value="esconder" aria-pressed="false">2. Esconder</button>
+            </div>
+            <form id="atacar">
+              <fieldset>
+                <legend>Qual arquivo levar?</legend>
+                <div class="opcoes">
+                  <label class="opcao"
+                    ><input type="radio" name="arquivo" value="mercado" checked /><span
+                      >mercado.txt</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="arquivo" value="bolo" /><span>bolo.txt</span></label
+                  ><label class="opcao"
+                    ><input type="radio" name="arquivo" value="contas" /><span
+                      >contas.txt</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="arquivo" value="viagem" /><span
+                      >viagem.txt</span
+                    ></label
+                  >
+                </div>
+              </fieldset>
+            </form>
+            <form id="esconder" hidden>
+              <fieldset>
+                <legend>Como esconder o arquivo?</legend>
+                <div class="opcoes uma">
+                  <label class="opcao"
+                    ><input type="checkbox" name="nome" value="nome" /><span
+                      >Trocar o nome para bolo.txt</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="checkbox" name="pastas" value="pastas" /><span
+                      >Guardar dez pastas abaixo</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="checkbox" name="oculto" value="oculto" /><span
+                      >Marcar como oculto</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="checkbox" name="multidao" value="multidao" /><span
+                      >Misturar com 5.000 arquivos</span
+                    ></label
+                  >
+                </div>
+              </fieldset>
+            </form>
+            <div class="disparo">
+              <p id="contagem"></p>
+              <div class="barra">
+                <!-- Desabilitado até o nivel-1.js carregar: sem JavaScript, não há ataque. -->
+                <button id="acao" class="botao" type="button" disabled>Levar este arquivo</button>
+              </div>
+              <p id="status" role="status">
+                <noscript
+                  >Esta parte roda no seu navegador e precisa de JavaScript. Com ele ligado,
+                  recarregue a página.</noscript
+                >
+              </p>
+            </div>
+          </div>
+          <div class="palco">
+            <div class="cofre">
+              <div class="sombra"></div>
+              <div class="luz"></div>
+              <div class="f tras"></div>
+              <div class="baixo"></div>
+              <div class="esq"></div>
+              <i class="pe um"></i><i class="pe dois"></i>
+              <div class="dentro">
+                <div class="parede"></div>
+                <div class="parede"></div>
+                <div class="piso"></div>
+                <div class="prateleira"></div>
+                <div class="folha resto"></div>
+                <!-- O papel começa com o primeiro arquivo; o escreverPapel do cofre.js o troca. -->
+                <ul class="folha" id="folha" aria-label="Papel dentro do cofre">
+                  <li><b>Farinha de trigo</b><span>2 kg</span><span>corredor 3</span></li>
+                  <li><b>Café torrado</b><span>500 g</span><span>corredor 5</span></li>
+                  <li><b>Banana-prata</b><span>1 dúzia</span><span>na feira</span></li>
+                  <li><b>Sabão em pó</b><span>1 caixa</span><span>corredor 8</span></li>
+                </ul>
+              </div>
+              <div class="dir"></div>
+              <i class="encaixe um"></i><i class="encaixe dois"></i><i class="encaixe tres"></i
+              ><i class="encaixe-lado um"></i><i class="encaixe-lado dois"></i
+              ><i class="encaixe-lado tres"></i>
+              <div class="cima"></div>
+              <div class="f boca"></div>
+              <div class="porta" aria-hidden="true">
+                <div class="verso"></div>
+                <i class="canto l"></i><i class="canto c"></i><i class="canto b"></i
+                ><i class="canto r"></i> <i class="trinco um"></i><i class="trinco dois"></i
+                ><i class="trinco tres"></i><i class="guia um"></i><i class="guia dois"></i
+                ><i class="guia tres"></i><i class="barra-mec"></i>
+                <div class="face">
+                  <div class="brilho"></div>
+                  <!-- Sem tranca: no lugar do disco, um furo no vidro (cofres.css). -->
+                  <div class="disco furo"></div>
+                  <div class="visor"><span id="palpite">mercado.txt</span></div>
+                </div>
+                <i class="aba-dobra um"></i><i class="aba-dobra dois"></i><i class="dobra um"></i
+                ><i class="dobra dois"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="texto">
+        <section>
+          <h2>Ninguém quebrou nada. Estava escrito.</h2>
+          <p>
+            Num arquivo de texto, ler é o ataque inteiro. Quem recebe uma cópia do arquivo recebe
+            todas as senhas de uma vez.
+          </p>
+          <div class="dupla">
+            <div>
+              <h3>A cópia sai por caminhos comuns</h3>
+              <p>
+                Um pendrive perdido, um computador vendido sem apagar o disco, uma pasta
+                compartilhada com a pessoa errada. Nenhum deles exige invadir nada.
+              </p>
+            </div>
+            <div>
+              <h3>Esconder não é trancar</h3>
+              <p>
+                O nome e a pasta só atrapalham quem procura com os olhos. A busca do computador lê o
+                conteúdo de todos os arquivos, e a palavra “senha” entrega o lugar.
+              </p>
+            </div>
+          </div>
+        </section>
+        <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+        <section>
+          <h2>O código do erro e o da correção</h2>
+          <div class="dupla">
+            <figure>
+              <figcaption>Com o erro: texto puro</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Código com o erro"
+              ><code data-codigo="nivel-1/erro">from pathlib import Path
+
+# Quem copiar o arquivo lê tudo
+Path("contas.txt").write_text(contas)</code></pre>
+            </figure>
+            <figure>
+              <figcaption>Corrigido: cifrado com uma chave</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Código corrigido"
+              ><code data-codigo="nivel-1/correcao">import os
+from pathlib import Path
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+# A chave vem da senha mestra e não vai para o arquivo
+iv = os.urandom(12)
+cofre = AESGCM(chave).encrypt(iv, contas.encode(), None)
+Path("contas.cofre").write_bytes(iv + cofre)</code></pre>
+            </figure>
+          </div>
+        </section>
+        <section class="faixa">
+          <h2>E se o texto ficasse ilegível?</h2>
+          <p>No próximo cofre não dá para ler nada de fora. Parece cifrado, mas falta uma coisa.</p>
+          <div class="botoes">
+            <a class="botao" href="/nivel-2.html">Ir para o nível 2</a
+            ><a class="botao vazado" href="/">Voltar ao início</a>
+          </div>
+        </section>
+      </div>
+    </main>
+    <!-- fim: CONTEÚDO -->
+    <!-- ============================================================
+         SEÇÃO: RODAPÉ
+         Igual em todas as páginas. Os links externos abrem em nova aba e avisam o leitor de
+         tela pelo texto oculto.
+         ============================================================ -->
+    <footer>
+      <div class="ficha">
+        <div>
+          <a class="marca" href="/"
+            ><svg viewBox="2 2 32 32" aria-hidden="true">
+              <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect
+                x="5"
+                y="5"
+                width="26"
+                height="23"
+                rx="3"
+                fill="#2fb5a0"
+                fill-opacity=".5"
+                stroke="#d8f3ec"
+                stroke-width="2"
+              />
+              <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+              <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+              <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+              <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+              <g fill="#2b3a3c">
+                <path
+                  d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+                  stroke="#2b3a3c"
+                  stroke-width="1.6"
+                />
+                <circle cx="22.5" cy="11.8" r="1.5" />
+                <circle cx="26.6" cy="18.85" r="1.5" />
+                <circle cx="18.4" cy="18.85" r="1.5" />
+                <circle cx="22.5" cy="16.5" r="1.6" />
+              </g></svg
+            ><span>Cofre de Vidro</span></a
+          >
+          <p>
+            Cinco cofres fictícios para entender, no navegador, o que protege e o que não protege
+            uma senha guardada.
+          </p>
+        </div>
+        <nav aria-labelledby="r-projeto">
+          <h2 id="r-projeto">O projeto</h2>
+          <ul>
+            <li><a href="/" aria-current="page">Início</a></li>
+            <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+            <li><a href="/licencas.html">Licenças</a></li>
+            <li>
+              <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+                >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="r-outras">
+          <h2 id="r-outras">Outras ferramentas</h2>
+          <ul>
+            <li>
+              <a href="https://tokenometro.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >Tokenômetro<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://falhaviva.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >FalhaViva<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://webvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >WebVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://mailvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >MailVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div class="aviso">
+        <p>
+          As senhas, as contas e os nomes deste site são inventados. Os ataques rodam só contra os
+          cofres daqui, dentro do seu navegador.
+        </p>
+        <p class="licenca">Código aberto · Apache-2.0</p>
+      </div>
+    </footer>
+    <!-- fim: RODAPÉ -->
+    <script type="module" src="/js/paginas/site.js"></script>
+    <script type="module" src="/js/paginas/nivel-1.js"></script>
+  </body>
+</html>
