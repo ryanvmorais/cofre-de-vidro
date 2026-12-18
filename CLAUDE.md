@@ -99,7 +99,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 ## Qualidade e automação
 
-- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit) e job `python` (ruff e pytest em `python/`). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit) e job `python` (ruff e pytest em `python/`). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam, e o `pip-audit` semanal do `python/uv.lock` (`pip-audit.yml`, segunda às 09:00 de São Paulo), que reprova só em severidade alta, crítica ou desconhecida (`python/auditoria_severidade.py`). Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
 - **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca` e `navegador` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
   > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca` ou o `navegador` do `ci.yml` trava todo PR até o ruleset ser atualizado.
