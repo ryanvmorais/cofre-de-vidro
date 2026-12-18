@@ -1,0 +1,219 @@
+/**
+ * @file O padrão dos níveis: etapas, escolhas, botão de ação, visor e status (spec 002, RF-02).
+ *
+ * Cada nível tem duas etapas (atacar, depois proteger ou esconder), cada uma com o seu formulário
+ * de escolhas. Um botão só dispara a etapa atual; durante o ataque, ele vira "Pular para o fim".
+ * O resultado vai para o visor do cofre, para a contagem e para a região de status, que o leitor
+ * de tela anuncia (RNF-05). Abaixo de 900 px, o botão leva a página até o cofre.
+ *
+ * Sem JavaScript, o HTML já mostra a primeira etapa, o papel e o botão desabilitado, com o aviso
+ * do `<noscript>` no status (RF-02); este módulo habilita o botão quando carrega. Com
+ * `prefers-reduced-motion`, a câmera lenta é pulada desde o começo (RNF-05).
+ */
+
+// @ts-check
+
+import { mudarFase } from "./cofre.js";
+
+/** @typedef {import("./cofre.js").Fase} Fase */
+
+/**
+ * @typedef {object} Sinal O controle de um ataque em andamento.
+ * @property {boolean} vale Se o ataque ainda vale: vira `false` quando a pessoa muda de escolha.
+ * @property {boolean} pular Se a câmera lenta deve ir direto ao fim.
+ */
+
+/**
+ * @typedef {object} Fim O resultado de um ataque, que a página mostra.
+ * @property {Fase} fase A fase em que o cofre fica.
+ * @property {string} visor O texto do visor.
+ * @property {string} status O texto da região de status.
+ * @property {string} [contagem] O texto da contagem, quando muda.
+ */
+
+/**
+ * @typedef {object} Lado Uma etapa do nível.
+ * @property {string} intro O parágrafo que apresenta a etapa.
+ * @property {string} botao O texto do botão antes do ataque.
+ * @property {string} deNovo O texto do botão depois do ataque.
+ * @property {(escolhas: Record<string, string>) => string} contagem A contagem em repouso.
+ * @property {string} dica O status em repouso.
+ * @property {(escolhas: Record<string, string>) => void} repouso Põe visor e papel em repouso.
+ * @property {(escolhas: Record<string, string>, sinal: Sinal) => Promise<Fim | null>} agir
+ *   Roda o ataque; devolve `null` quando foi interrompido.
+ */
+
+// ---------------------------------------------------------------------------
+// AJUDANTES
+// ---------------------------------------------------------------------------
+
+/**
+ * Acha um elemento da página pelo `id`.
+ *
+ * @param {string} id O `id`.
+ * @returns {HTMLElement} O elemento; a página do nível sempre o tem.
+ */
+export const elemento = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+/**
+ * Diz se quem visita pediu menos movimento.
+ *
+ * @returns {boolean} Se `prefers-reduced-motion: reduce` vale agora.
+ */
+export const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Espera um tempo.
+ *
+ * @param {number} ms Quanto esperar, em milissegundos.
+ * @returns {Promise<void>} Resolve depois do tempo.
+ */
+const esperar = (ms) =>
+  new Promise((pronto) => {
+    setTimeout(pronto, ms);
+  });
+
+/**
+ * Espera o próximo quadro do navegador.
+ *
+ * @returns {Promise<number>} Resolve no quadro seguinte.
+ */
+const quadro = () => new Promise(requestAnimationFrame);
+
+// A pausa de cada passo devagar da câmera lenta e quantos passos do meio ela mostra.
+const PASSO_DEVAGAR_MS = 230;
+const PASSOS_DO_MEIO = 210;
+
+// ---------------------------------------------------------------------------
+// A CÂMERA LENTA
+// ---------------------------------------------------------------------------
+
+/**
+ * Mostra os passos de 0 a `fim` em câmera lenta: os primeiros e os últimos devagar, um a um, e o
+ * meio em saltos, um por quadro, em uns 3,5 s.
+ *
+ * Para quando o sinal pede para pular ou deixa de valer; se ainda vale, mostra o último passo.
+ *
+ * @param {number} fim O último passo.
+ * @param {(passo: number) => void} mostrar Mostra um passo na página.
+ * @param {Sinal} sinal O controle do ataque.
+ * @returns {Promise<void>} Resolve quando a câmera chega ao fim ou é interrompida.
+ */
+export const cameraLenta = async (fim, mostrar, sinal) => {
+  const salto = Math.max(1, Math.ceil((fim - 12) / PASSOS_DO_MEIO));
+  let i = 0;
+  while (i <= fim && !sinal.pular && sinal.vale) {
+    mostrar(i);
+    const devagar = i < 8 || i >= fim - 4;
+    if (devagar) await esperar(PASSO_DEVAGAR_MS);
+    else await quadro();
+    i += i >= 8 && i < fim - 4 ? Math.min(salto, fim - 4 - i) : 1;
+  }
+  if (sinal.vale) mostrar(fim);
+};
+
+// ---------------------------------------------------------------------------
+// AS ETAPAS E O BOTÃO
+// ---------------------------------------------------------------------------
+
+// O que o status diz quando o navegador não roda a criptografia da página (RF-03).
+const ERRO =
+  "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
+
+/**
+ * Liga as etapas, os formulários, o botão de ação, o visor e o status de um nível.
+ *
+ * Cada nome de `lados` é o `value` de um botão de `.etapas` e o `id` do formulário da etapa. A
+ * primeira etapa é a que abre.
+ *
+ * @param {Record<string, Lado>} lados As etapas do nível, na ordem.
+ * @returns {void}
+ */
+export const iniciarNivel = (lados) => {
+  const botoes = /** @type {HTMLButtonElement[]} */ ([
+    ...document.querySelectorAll(".etapas button"),
+  ]);
+  const acao = /** @type {HTMLButtonElement} */ (elemento("acao"));
+  const nomes = Object.keys(lados);
+  let lado = nomes[0] ?? "";
+  /** @type {Sinal | null} */
+  let sinal = null;
+
+  const atual = () => /** @type {Lado} */ (lados[lado]);
+  const formulario = (/** @type {string} */ nome) =>
+    /** @type {HTMLFormElement} */ (elemento(nome));
+  const escolhas = () =>
+    /** @type {Record<string, string>} */ (Object.fromEntries(new FormData(formulario(lado))));
+  const fase = (/** @type {Fase} */ nome, /** @type {string} */ textoDoBotao) => {
+    mudarFase(nome);
+    acao.textContent = textoDoBotao;
+  };
+
+  // Volta ao repouso: invalida o ataque em andamento e mostra a etapa como antes de agir.
+  const repouso = () => {
+    if (sinal) sinal.vale = false;
+    sinal = null;
+    fase("fechado", atual().botao);
+    elemento("contagem").textContent = atual().contagem(escolhas());
+    elemento("status").textContent = atual().dica;
+    atual().repouso(escolhas());
+  };
+
+  const irPara = (/** @type {string} */ nome) => {
+    lado = nome;
+    for (const botao of botoes) botao.ariaPressed = String(botao.value === nome);
+    for (const outro of nomes) formulario(outro).hidden = outro !== nome;
+    elemento("intro").textContent = atual().intro;
+    repouso();
+  };
+
+  const falhar = () => {
+    fase("erro", "Tentar de novo");
+    elemento("status").textContent = ERRO;
+  };
+
+  const agir = async () => {
+    repouso();
+    const meu = (sinal = { vale: true, pular: semMovimento() });
+    fase("atacando", "Pular para o fim");
+    try {
+      const fim = await atual().agir(escolhas(), meu);
+      if (!meu.vale || !fim) return;
+      fase(fim.fase, atual().deNovo);
+      elemento("palpite").textContent = fim.visor;
+      if (fim.contagem) elemento("contagem").textContent = fim.contagem;
+      elemento("status").textContent = fim.status;
+      sinal = null;
+    } catch {
+      if (meu.vale) {
+        sinal = null;
+        falhar();
+      }
+    }
+  };
+
+  acao.addEventListener("click", () => {
+    // Durante o ataque, o mesmo botão pula para o fim.
+    if (sinal) {
+      sinal.pular = true;
+      return;
+    }
+    // No celular, o cofre fica acima das escolhas: a página sobe até ele para mostrar o ataque.
+    if (innerWidth < 900) {
+      document
+        .querySelector(".palco")
+        ?.scrollIntoView({ behavior: semMovimento() ? "auto" : "smooth" });
+    }
+    void agir();
+  });
+  for (const botao of botoes) botao.addEventListener("click", () => irPara(botao.value));
+  for (const nome of nomes) {
+    const form = formulario(nome);
+    form.addEventListener("change", repouso);
+    form.addEventListener("submit", (evento) => evento.preventDefault());
+    // O navegador restaura as escolhas ao voltar pelo histórico; a página sempre abre do começo.
+    form.reset();
+  }
+  acao.disabled = false;
+  irPara(lado);
+};

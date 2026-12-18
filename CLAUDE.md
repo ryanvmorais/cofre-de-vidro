@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, e a página de erro, `404.html`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
+Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, e o nível 1, `nivel-1.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a primeira lógica pura em `js/logica/`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
 ## Comandos comuns
 

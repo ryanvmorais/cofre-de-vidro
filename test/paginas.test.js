@@ -6,7 +6,9 @@
  * caminho a partir da raiz para um arquivo que existe (ADR-10), é `pt-BR`, traz título,
  * descrição, cartão social e ícones (RF-13), repete o cabeçalho e o rodapé da primeira página a
  * menos do `aria-current` (ADR-3) e não tem campo de texto, `<textarea>` nem envio de arquivo
- * (RNF-02). As folhas de `public/css/` também não buscam nada de fora.
+ * (RNF-02). Cada trecho de código com `data-codigo` é igual ao arquivo Python que ele aponta, e
+ * cada página de nível mostra o erro e a correção do seu nível (RF-04). As folhas de
+ * `public/css/` também não buscam nada de fora.
  *
  * Cada detector devolve a lista do que achou: vazia nas páginas do site, e não vazia numa página
  * ruim escrita no próprio teste, o controle positivo de que o detector enxerga o que procura.
@@ -17,7 +19,7 @@
 // @ts-check
 
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
@@ -27,6 +29,7 @@ import { describe, it } from "node:test";
 
 // Relativo a este arquivo (e não ao diretório atual), para o teste rodar de qualquer pasta.
 const PUBLICO = new URL("../public/", import.meta.url);
+const CODIGOS = new URL("../python/codigos/", import.meta.url);
 
 // A CSP do design da spec 002 ("Interfaces"), escrita aqui e não lida de lá: mudá-la pede mudar
 // o teste junto.
@@ -303,7 +306,8 @@ const camposDeTexto = (html) =>
   });
 
 /**
- * Recorta um bloco do HTML, sem comentários e sem o `aria-current`, que só marca a página atual.
+ * Recorta um bloco do HTML, sem comentários, sem o `aria-current` e sem a classe `aqui`, que só
+ * marcam a página atual (a classe destaca o "Níveis" do menu nas páginas de nível).
  *
  * @param {string} html O HTML da página.
  * @param {RegExp} bloco A expressão que acha o bloco inteiro.
@@ -312,10 +316,53 @@ const camposDeTexto = (html) =>
 const recortar = (html, bloco) =>
   semComentarios(html)
     .match(bloco)?.[0]
-    .replace(/\s+aria-current="[^"]*"/g, "");
+    .replace(/\s+aria-current="[^"]*"/g, "")
+    .replace(/(\sclass="[^"]*?)\s+aqui(?=[\s"])/g, "$1");
 
 const CABECALHO = /<header class="topo">[\s\S]*?<\/header>/;
 const RODAPE = /<footer>[\s\S]*?<\/footer>/;
+
+// Um trecho de código ligado a um arquivo Python: `data-codigo="nivel-1/erro"` aponta para
+// `python/codigos/nivel_1/erro.py` (spec 002, "Interfaces").
+const TRECHO = /<code\s+data-codigo="(nivel-(\d+)\/(erro|correcao))">([\s\S]*?)<\/code>/g;
+
+// As entidades que podem aparecer no texto de um trecho.
+/** @type {Record<string, string>} */
+const ENTIDADES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'" };
+
+/**
+ * Lê os trechos de código de uma página, com o texto como o navegador o mostra.
+ *
+ * @param {string} html O HTML da página.
+ * @returns {{ chave: string, arquivo: string, texto: string }[]} Cada trecho: o `data-codigo`, o
+ *   caminho do `.py` a partir de `python/codigos/` e o texto, com as entidades desfeitas.
+ */
+const trechos = (html) =>
+  [...semComentarios(html).matchAll(TRECHO)].map(([, chave = "", nivel, nome, texto = ""]) => ({
+    chave,
+    arquivo: `nivel_${nivel}/${nome}.py`,
+    texto: texto.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, nomeDaEntidade) => {
+      return ENTIDADES[nomeDaEntidade] ?? "";
+    }),
+  }));
+
+/**
+ * Compara cada trecho de código de uma página com o arquivo Python que ele aponta (RF-04).
+ *
+ * O arquivo termina numa quebra de linha, como pede o ruff; o trecho na página termina no último
+ * caractere, antes do `</code>`.
+ *
+ * @param {string} html O HTML da página.
+ * @param {(arquivo: string) => string | undefined} ler Lê um `.py` a partir de
+ *   `python/codigos/`; `undefined` se ele não existe.
+ * @returns {string[]} Um problema por trecho diferente do arquivo ou sem arquivo.
+ */
+const trechosDiferentes = (html, ler) =>
+  trechos(html).flatMap(({ chave, arquivo, texto }) => {
+    const esperado = ler(arquivo);
+    if (esperado === undefined) return [`${chave}: python/codigos/${arquivo} não existe`];
+    return `${texto}\n` === esperado ? [] : [`${chave}: difere de python/codigos/${arquivo}`];
+  });
 
 // ---------------------------------------------------------------------------
 // AS PÁGINAS
@@ -344,6 +391,17 @@ const HTML = new Map(
  */
 const existeEmPublico = (caminho) =>
   existsSync(new URL(`.${decodeURI(caminho.split(/[?#]/)[0] ?? "")}`, PUBLICO));
+
+/**
+ * Lê um trecho Python de `python/codigos/`.
+ *
+ * @param {string} arquivo O caminho a partir de `python/codigos/`, como `nivel_1/erro.py`.
+ * @returns {string | undefined} O conteúdo, ou `undefined` se o arquivo não existe.
+ */
+const lerCodigo = (arquivo) => {
+  const url = new URL(arquivo, CODIGOS);
+  return existsSync(url) ? readFileSync(url, "utf8") : undefined;
+};
 
 // ---------------------------------------------------------------------------
 // OS TESTES
@@ -393,6 +451,21 @@ for (const [nome, html] of HTML) {
         assert.equal(aqui, recortar(primeira, bloco));
       }
     });
+
+    it("mostra cada trecho de código igual ao arquivo Python que ele aponta (RF-04)", () => {
+      assert.deepEqual(trechosDiferentes(html, lerCodigo), []);
+    });
+
+    // Uma página de nível sem os trechos passaria no teste acima por não ter o que comparar.
+    const nivel = /^nivel-(\d+)\.html$/.exec(nome)?.[1];
+    if (nivel) {
+      it(`mostra o erro e a correção do nível ${nivel} (RF-04)`, () => {
+        assert.deepEqual(
+          trechos(html).map((trecho) => trecho.chave),
+          [`nivel-${nivel}/erro`, `nivel-${nivel}/correcao`],
+        );
+      });
+    }
   });
 }
 
@@ -528,5 +601,31 @@ describe("detectores das páginas", () => {
     assert.equal(recortar(atual, CABECALHO), recortar(base, CABECALHO));
     const outro = base.replace("Início", "Começo");
     assert.notEqual(recortar(outro, CABECALHO), recortar(base, CABECALHO));
+  });
+
+  it("aceitam a classe aqui do nível atual, mas não outra classe", () => {
+    const base = `<header class="topo"><details class="niveis"></details></header>`;
+    const atual = base.replace('class="niveis"', 'class="niveis aqui"');
+    assert.equal(recortar(atual, CABECALHO), recortar(base, CABECALHO));
+    const outra = base.replace('class="niveis"', 'class="niveis aquilo"');
+    assert.notEqual(recortar(outra, CABECALHO), recortar(base, CABECALHO));
+  });
+
+  it("acham o trecho diferente do arquivo e o arquivo que não existe, com entidades desfeitas", () => {
+    const pagina = `<pre><code data-codigo="nivel-7/erro">if a &lt; b &amp;&amp; c:
+    print(&quot;x&quot;)</code></pre><!-- <code data-codigo="nivel-7/comentado">x</code> -->
+<pre><code data-codigo="nivel-7/correcao">y = 1</code></pre>`;
+    /** @type {Record<string, string>} */
+    const arquivos = { "nivel_7/erro.py": 'if a < b && c:\n    print("x")\n' };
+    const ler = (/** @type {string} */ arquivo) => arquivos[arquivo];
+    assert.deepEqual(trechosDiferentes(pagina, ler), [
+      "nivel-7/correcao: python/codigos/nivel_7/correcao.py não existe",
+    ]);
+    arquivos["nivel_7/correcao.py"] = "y = 1\n";
+    assert.deepEqual(trechosDiferentes(pagina, ler), []);
+    arquivos["nivel_7/correcao.py"] = "y = 1 \n";
+    assert.deepEqual(trechosDiferentes(pagina, ler), [
+      "nivel-7/correcao: difere de python/codigos/nivel_7/correcao.py",
+    ]);
   });
 });

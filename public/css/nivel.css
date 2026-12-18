@@ -1,0 +1,265 @@
+/* O padrão dos cinco níveis (spec 002, RNF-09): o painel de escolhas na sala (as etapas, as
+   opções, a contagem, o botão de ação e a região de status), as tabelas de resultado e o código
+   Python. O comum a todas as páginas está no site.css, e o cofre, no cofre.css. Os valores vêm do
+   desenho de referência; mudar um deles é mudar o desenho.
+
+   Estrutura do arquivo:
+     1. O painel: etapas, opções, contagem, botão e status
+     2. As tabelas e o código
+     3. Tela média: o painel encolhe ao lado do cofre
+     4. Celular: o cofre primeiro, as escolhas abaixo e o botão preso no pé
+     5. Cores forçadas */
+
+/* 1. O painel, na sala, ao lado do cofre. As etapas são botões com aria-pressed, alternados pelo
+   iniciarNivel do js/paginas/nivel.js */
+.painel {
+  position: relative;
+  z-index: 1;
+  width: 384px;
+  display: grid;
+  gap: 16px;
+}
+.etapas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid var(--linha);
+}
+.etapas button {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  margin-bottom: -2px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.etapas button[aria-pressed="true"] {
+  font-weight: 700;
+  border-bottom-color: #8ff0de;
+}
+form {
+  display: grid;
+  gap: 16px;
+}
+legend {
+  padding: 0 0 8px;
+  font-weight: 700;
+}
+.opcoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.opcoes.uma {
+  grid-template-columns: 1fr;
+}
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  background: #05292bb3;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.opcao:has(:checked) {
+  border-color: #8ff0de;
+  background: #0f5f5bcc;
+}
+.opcao:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.opcao input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #8ff0de;
+  outline: 0;
+  cursor: inherit;
+}
+.opcao .dado {
+  font-family: var(--dado);
+  font-size: var(--fs-apoio);
+  font-stretch: 75%;
+}
+.disparo {
+  display: grid;
+  gap: 10px;
+}
+#contagem {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.disparo .botao {
+  width: 100%;
+}
+#status {
+  min-height: 4.8em;
+}
+.nivel {
+  margin: 8px 0 -8px;
+}
+
+/* 2. As tabelas e o código: o código Python em fonte de dado, a 75% de largura */
+pre code {
+  font: inherit;
+  font-stretch: 75%;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+}
+th,
+td {
+  padding: 12px 16px;
+  border: 1px solid var(--linha);
+  height: 76px;
+}
+thead th {
+  height: auto;
+}
+tbody th {
+  font: 500 var(--fs-corpo)/1.4 var(--dado);
+  font-stretch: 75%;
+  overflow-wrap: break-word;
+}
+thead :first-child,
+tbody th {
+  width: 40%;
+}
+td strong {
+  display: block;
+}
+td[data-fim="caiu"] {
+  background: var(--caiu);
+}
+td[data-fim="resistiu"] {
+  background: var(--vidro);
+}
+.testar {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+figure {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+figcaption {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+pre {
+  padding: 20px;
+  overflow-x: auto;
+  font: var(--fs-apoio)/1.65 var(--dado);
+  background: var(--codigo);
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+/* 3. Tela média: o cofre fica em pé, e o painel divide a largura com ele */
+@media (max-width: 1249px) {
+  .painel {
+    width: min(460px, calc(100% - 475px));
+  }
+}
+/* 4. Celular: o cofre primeiro, as escolhas logo abaixo, e o botão sempre à mão, preso no pé */
+@media (max-width: 899px) {
+  .painel,
+  .disparo {
+    display: contents;
+  }
+  .nivel {
+    order: 0;
+    margin: 0 0 4px;
+  }
+  h1 {
+    order: 1;
+  }
+  .palco {
+    order: 2;
+  }
+  #status {
+    order: 3;
+    min-height: 6.4em;
+    padding-top: 8px;
+  }
+  .etapas {
+    order: 4;
+    margin: 8px 0 16px;
+  }
+  #intro {
+    order: 5;
+    margin-bottom: 16px;
+  }
+  form {
+    order: 6;
+  }
+  .disparo #contagem {
+    order: 7;
+    margin-top: 16px;
+  }
+  .barra {
+    order: 8;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 12px -20px 0;
+    padding: 12px 20px;
+    background: #062c2e;
+    border-top: 1px solid var(--linha);
+  }
+  html {
+    scroll-padding-bottom: 96px;
+  }
+  th,
+  td {
+    padding: 10px 8px;
+  }
+  tbody th {
+    font-size: var(--fs-apoio);
+  }
+  thead :first-child,
+  tbody th {
+    width: 38%;
+  }
+  .testar {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 380px) {
+  .opcao {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+}
+
+/* 5. Cores forçadas: o escolhido e a etapa atual se distinguem pela borda, não pelo fundo */
+@media (forced-colors: active) {
+  .opcao:has(:checked),
+  .etapas button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+  .etapas button {
+    border-bottom-color: Canvas;
+  }
+  td strong {
+    text-decoration: underline;
+  }
+}
