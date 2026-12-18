@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, e os níveis 1 e 2, `nivel-1.html` e `nivel-2.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
+Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, e os níveis 1 a 3, `nivel-1.html` a `nivel-3.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; o cofre da Dora do nível 3 é gerado por `python/gerar_cofres.py` em `js/dados/cofres.js`. As outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
 ## Comandos comuns
 
