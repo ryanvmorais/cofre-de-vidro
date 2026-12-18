@@ -27,7 +27,7 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 ## Etapa 0 — Estrutura comum e a página de erro
 
 Bloqueada por: nenhuma.
-PR: 1 de 1.
+PR: 1 de 1 (#5).
 
 - [x] `public/fontes/`: as duas fontes em woff2 reduzidas ao latim, com o `OFL.txt` de cada uma; `scripts/reduzir-fontes.md` com o comando do `fonttools` e a origem dos TTF. — RNF-01, ADR-4
 - [x] `public/css/site.css`: cores, tipos, `@font-face` locais, cabeçalho, menu, sala do cofre e rodapé, transpostos do desenho de referência sem o tema forçado por atributo (o tema segue o sistema). — RNF-06, RNF-09
