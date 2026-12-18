@@ -8,6 +8,8 @@ origin: concepção
 
 # 001 — Fundação — Requisitos
 
+Issue de acompanhamento: [#2](https://github.com/ryanvmorais/cofre-de-vidro/issues/2).
+
 ## Contexto e problema
 
 O Cofre de Vidro será um site estático em que a pessoa que estuda faz o papel de quem ataca e abre cofres de senhas fictícios, do texto puro ao Argon2id, para ver no navegador o que protege uma senha guardada e o que não protege. Tudo roda no navegador de quem visita: os cofres, o ataque de dicionário e a criptografia.
