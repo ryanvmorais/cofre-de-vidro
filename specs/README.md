@@ -7,6 +7,7 @@ O Cofre de Vidro é construído com spec-driven development. Cada funcionalidade
 - **Numeração:** `NNN` sequencial, três dígitos (`001`, `002`, …), na ordem em que as specs são abertas. O nome é curto e em português (`001-fundacao`). A `001` é a fundação do repositório.
 - **Arquivos:** cada spec tem `requirements.md` (o quê e por quê), `design.md` (como) e `tasks.md` (a quebra executável). Os três levam o mesmo frontmatter: `feature`, `status`, `date`, `related`, `origin`.
 - **Fases e portões:** `requirements → design → tasks → implementação`. Cada fase termina com aprovação humana explícita antes de a próxima começar.
+- **PRs:** a `001` vai inteira, documentos e esqueleto, num PR único. Nas outras, um PR leva os três documentos depois da aprovação das tarefas, e a execução vai nos PRs que a linha `PR:` de cada etapa do `tasks.md` planeja: uma etapa grande pode virar vários PRs, e etapas pequenas seguidas podem ir num só. Todo PR deixa a `main` verde, com o teste junto do código que ele guarda. O PR dos documentos e os de execução usam `Refs #N`; o último, `Closes #N`.
 - **Status válidos:** `rascunho` → `aprovado` → `em andamento` → `concluído`. `origin: concepção` para spec escrita antes da implementação; `engenharia reversa` só para documentar algo já terminado.
 - **Critério de aceite:** Given / When / Then, um item por cenário.
 - **Rastreabilidade:** requisitos são `RF-NN` (funcional) e `RNF-NN` (não funcional). Cada tarefa e cada decisão de design cita o requisito que atende.
@@ -46,3 +47,4 @@ O site não tem versão numerada. A tabela ganha uma linha quando a spec é aber
 | Spec                 | Escopo                                                                                                                            | Status    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | [001](001-fundacao/) | A fundação: portão de qualidade, guardas do navegador, CI, cadeia de suprimentos, proteção da `main`, hooks, marca e documentação | concluído |
+| [002](002-site/)     | O site: página inicial, os cinco níveis de cofre, o guia do gerenciador, licenças e página de erro                                | aprovado  |
