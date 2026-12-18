@@ -6,9 +6,9 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 **Cofre de Vidro** é um site estático para aprender segurança de senhas no papel de quem ataca: a pessoa abre cofres de senhas fictícios, do texto puro ao Argon2id, e vê no navegador o que protege uma senha guardada e o que não protege. Os cofres, o ataque e a criptografia rodam no navegador de quem visita: nada sai dele.
 
-Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento. Público, Apache-2.0. Não tem versão numerada.
+Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador. Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: só a fundação (spec 001). Ainda não há página em `public/`; as guardas do navegador já valem para o que entrar lá.
+Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social) e a página de erro, `404.html`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
 ## Comandos comuns
 
@@ -27,6 +27,14 @@ node --test test/guardas-lint.test.js
 
 # Testes com cobertura
 pnpm test:coverage
+
+# Testes no navegador: só o Chromium localmente; os três motores com NAVEGADORES=todos
+pnpm exec playwright install chromium   # uma vez, na versão do lockfile
+pnpm test:navegador
+NAVEGADORES=todos pnpm test:navegador
+
+# Serve public/ em http://127.0.0.1:4173/ (o 404.html a endereço desconhecido)
+node e2e/servidor.mjs
 ```
 
 O portão de qualidade, na ordem do CI e do pre-commit:
@@ -50,6 +58,8 @@ pnpm test
 pnpm format
 ```
 
+Os testes no navegador (`pnpm test:navegador`) ficam fora do pre-commit, porque pesam: rodam no job `navegador` do CI e, antes do PR que toca `public/`, localmente.
+
 ## Arquitetura
 
 O que vai ao navegador é o código de `public/`, carregado como está; nada é compilado. A lógica fica em módulos puros, sem DOM, para rodar igual no navegador e nos testes, e os testes (`node:test`) importam os mesmos arquivos que o navegador carrega. Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nos ADRs das specs de [specs/](specs/).
@@ -57,13 +67,17 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | Vai mexer em…                                       | Leia antes                                                                             |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`            |
+| uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js` e os ADR-3, 8 e 10 da spec 002             |
+| o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec         |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                       |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                 |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"     |
 | texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                        |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada |
 
-> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
+> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
+
+> ⚠️ **Não regredir: nada fica guardado.** Em `public/**`, o lint recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` (`test/guardas-lint.test.js`).
 
 > ⚠️ **Não regredir: texto é dado, não marcação.** Em `public/**`, texto vira nó só por `createElement` e `textContent`: o lint recusa `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `eval`, `new Function` e o `setTimeout`/`setInterval` com texto (`test/guardas-lint.test.js`).
 
@@ -78,7 +92,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 ## Qualidade e automação
 
-- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit; ainda não é check exigido). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
 - **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade` e `seguranca` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
   > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade` ou o `seguranca` do `ci.yml` trava todo PR até o ruleset ser atualizado.
@@ -87,6 +101,10 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 - **Hooks do Claude** em `.claude/` (scripts `.mjs` em `.claude/hooks/`, ligados por `.claude/settings.json`, com comando que parte de `$CLAUDE_PROJECT_DIR` para rodar com a sessão em qualquer pasta): `proteger-gerados` (PreToolUse, bloqueia a edição manual do `pnpm-lock.yaml`), `formatar` (PostToolUse, Prettier no arquivo editado) e `validar` (Stop, ESLint e `tsc` se há `.js`/`.mjs` alterado; testes ficam no pre-commit); `ferramentas.mjs` guarda os utilitários que os três usam. Os dois primeiros só agem em arquivo do projeto; o `test/hooks.test.js` confere isso e os comandos.
 
   > Cuidado: o teste do hook `formatar` cria `test/tmp-hook-*` dentro do projeto e apaga no fim. Se o teste for interrompido, a pasta sobra no `git status`: apague-a. Ela não pode entrar no `.gitignore`, porque o Prettier deixaria de formatar o arquivo que o teste usa.
+
+> Cuidado: fora do CI, o Playwright reaproveita um servidor que já esteja na porta 4173. Um `node e2e/servidor.mjs` esquecido de outra cópia do repositório serve outra `public/`, e o teste passa ou falha sobre o arquivo errado: pare-o antes de rodar.
+
+> Cuidado: o navegador do Playwright é baixado à parte, na versão que o `@playwright/test` do lockfile pede. Depois de um bump dele, rode `pnpm exec playwright install chromium` de novo.
 
 ## Fluxo de trabalho
 
@@ -102,7 +120,7 @@ Na dúvida, o nível de cima.
 
 ## Gestão de dependências
 
-pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Hoje só há `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`); nenhuma vai ao navegador.
+pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Hoje só há `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`, Playwright e axe); nenhuma vai ao navegador.
 
 > Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana. Uma versão publicada há menos de 7 dias não é instalada.
 

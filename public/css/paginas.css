@@ -1,0 +1,375 @@
+/* As páginas sem nível: o guia do gerenciador, as licenças e a página de erro (spec 002,
+   RNF-09). Os valores vêm do desenho de referência; mudar um deles é mudar o desenho.
+
+   Estrutura do arquivo:
+     1. A sala curta das páginas de texto
+     2. O gerenciador: perguntas, fichas no cofre e a barra presa no pé
+     3. As licenças
+     4. A página de erro
+     5. Celular */
+/* 1. A sala curta
+   Só o título, sem cofre, para as páginas de texto. */
+.sala.curta .bancada {
+  min-height: 0;
+  padding-bottom: 56px;
+}
+.titulo {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  padding-top: 40px;
+}
+.titulo .nivel {
+  margin: 0;
+}
+
+/* 2. O gerenciador
+   Seis perguntas no painel; dentro do cofre, uma ficha por pergunta, e o visor conta os sins */
+.opcoes.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#pontos {
+  gap: 12px;
+}
+#pontos legend {
+  padding-bottom: 6px;
+}
+#pontos .opcao {
+  min-height: 44px;
+}
+#limpar {
+  justify-self: start;
+  min-width: 0;
+}
+/* As fichas ficam na parede do fundo; o sim deixa a ficha verde, o não a racha em vermelho, o
+   não sei a deixa cinza */
+.fichas {
+  left: 8px;
+  top: 22px;
+  width: 292px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateZ(calc(var(--d) * -0.45));
+}
+.fichas * {
+  position: static;
+}
+.fichas li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 94px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 2px dashed #d4fff480;
+  background: #ffffff14;
+  color: #d4fff4;
+  font: 700 var(--fs-apoio)/1.25 var(--corpo);
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    color 0.3s;
+}
+.marca-f {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+.marca-f circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.marca-f path {
+  display: none;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.marca-f text {
+  display: none;
+  fill: #fff;
+  font: 700 14px var(--corpo);
+}
+.fichas .racha {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  overflow: visible;
+}
+.racha path {
+  fill: none;
+  stroke: #b8432a;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+/* As mesmas cores valem para as fichas do cofre e para as miniaturas da barra do celular */
+:is(.fichas, .mini) [data-resposta="sim"] {
+  background: #e3fff6;
+  border: 2px solid #2fb5a0;
+  color: #0a2b2c;
+}
+:is(.fichas, .mini) [data-resposta="sim"] circle {
+  fill: #0b7a6b;
+  stroke: #0b7a6b;
+}
+:is(.fichas, .mini) [data-resposta="sim"] .sim {
+  display: block;
+}
+:is(.fichas, .mini) [data-resposta="nao"] {
+  background: #ffe0d3;
+  border: 2px solid #b8432a;
+  color: #5a1e10;
+}
+:is(.fichas, .mini) [data-resposta="nao"] circle {
+  fill: #b8432a;
+  stroke: #b8432a;
+}
+:is(.fichas, .mini) [data-resposta="nao"] .nao,
+.fichas [data-resposta="nao"] .racha {
+  display: block;
+}
+:is(.fichas, .mini) [data-resposta="naosei"] {
+  background: #e3e8e8;
+  border: 2px dashed #66757a;
+  color: #2b3a3c;
+}
+:is(.fichas, .mini) [data-resposta="naosei"] circle {
+  fill: #66757a;
+  stroke: #66757a;
+}
+:is(.fichas, .mini) [data-resposta="naosei"] text {
+  display: block;
+}
+/* A barra presa no pé (como a dos níveis) aparece quando o cofre sai de vista.
+   No desktop ela fica no pé da coluna das perguntas; no celular, na largura da tela. */
+.placar-fixo {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #062c2e;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0009;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+[data-cofre-visivel] .placar-fixo {
+  transform: translateY(calc(100% + 12px));
+  opacity: 0;
+  visibility: hidden;
+}
+.mini {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mini li {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 2px dashed #d4fff480;
+  background: #ffffff14;
+  color: #d4fff4;
+}
+.mini .marca-f {
+  width: 20px;
+  height: 20px;
+}
+.mini-visor {
+  flex: none;
+  min-width: 72px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #071f21;
+  border: 3px solid #aab6b7;
+  border-color: #e8eeee #8c999b #66757a #c3cccd;
+  color: #c9fff1;
+  font: 500 14px/1 var(--dado);
+  font-stretch: 75%;
+  text-align: center;
+}
+@media (max-width: 899px) {
+  .placar-fixo {
+    order: 9;
+    bottom: 0;
+    margin: 16px -20px 0;
+    padding: 10px 20px;
+    border: 0;
+    border-top: 1px solid var(--linha);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  [data-cofre-visivel] .placar-fixo {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fichas li,
+  .placar-fixo {
+    transition: none;
+  }
+}
+@media (max-width: 1249px) {
+  .fichas {
+    left: 6px;
+    top: 8px;
+    width: 236px;
+    gap: 8px;
+  }
+  .fichas li {
+    min-height: 62px;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .marca-f {
+    width: 20px;
+    height: 20px;
+  }
+}
+.mudanca {
+  display: grid;
+  gap: 24px;
+  max-width: 760px;
+  list-style-position: inside;
+}
+.mudanca li::marker {
+  font-weight: 700;
+  font-size: var(--fs-bloco);
+}
+.mudanca h3 {
+  display: inline;
+}
+.mudanca p {
+  margin-top: 6px;
+}
+.garantias dd a {
+  text-decoration-thickness: 1px;
+}
+
+/* 3. As licenças */
+.licencas {
+  display: grid;
+  gap: 40px;
+}
+.licencas li {
+  display: grid;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--linha);
+}
+.selo {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 500 var(--fs-apoio)/1.6 var(--dado);
+  font-stretch: 75%;
+  vertical-align: middle;
+}
+.ficha-licenca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+}
+.ficha-licenca dt {
+  font-weight: 700;
+}
+.ficha-licenca dd {
+  margin: 0;
+}
+.ficha-licenca code {
+  font: var(--fs-apoio)/1.6 var(--dado);
+  font-stretch: 75%;
+}
+details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+details pre {
+  margin-top: 8px;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* 4. A página de erro
+   O texto fica mais estreito, para a porta aberta não passar por cima dele. */
+.erro .apresentacao {
+  width: 400px;
+}
+@media (max-width: 1249px) {
+  .erro .apresentacao {
+    width: min(400px, calc(100% - 520px));
+  }
+}
+@media (max-width: 899px) {
+  .erro .apresentacao {
+    width: auto;
+  }
+}
+
+/* 5. Celular */
+@media (max-width: 899px) {
+  .titulo {
+    padding-top: 16px;
+  }
+  .sala.curta .bancada {
+    padding-bottom: 36px;
+  }
+  .titulo h1 {
+    order: 0;
+  }
+  /* Gerenciador no celular: o título e a explicação, o cofre, as perguntas e, logo abaixo delas,
+     o veredito */
+  body:has(#pontos) #intro {
+    order: 1;
+    margin-top: 12px;
+  }
+  body:has(#pontos) #contagem {
+    order: 7;
+    margin-top: 16px;
+  }
+  body:has(#pontos) #status {
+    order: 7;
+    min-height: 0;
+    padding-top: 4px;
+  }
+  #limpar {
+    order: 8;
+    justify-self: stretch;
+    margin-top: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .opcoes.tres .opcao {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}

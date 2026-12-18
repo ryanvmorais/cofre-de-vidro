@@ -10,6 +10,9 @@ node_modules/
 # --- 3. SAÍDA DE TESTE ---
 # Relatório de cobertura, recriável com `pnpm test:coverage`.
 coverage/
+# Resultados e relatório do Playwright, recriáveis com `pnpm test:navegador`.
+test-results/
+playwright-report/
 
 # --- 4. SEGREDOS E AMBIENTE ---
 # O projeto não usa variável de ambiente nem segredo; a proteção existe para o dia em que

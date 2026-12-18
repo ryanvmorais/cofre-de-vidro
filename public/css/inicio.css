@@ -1,0 +1,266 @@
+/* Página inicial: a apresentação ao lado do cofre e os cinco níveis numa prateleira de vidro
+   (spec 002, RNF-09). A página de erro usa a mesma apresentação. Os valores vêm do desenho de
+   referência; mudar um deles é mudar o desenho.
+
+   Estrutura do arquivo:
+     1. A apresentação: o cartaz ao lado do cofre
+     2. A prateleira dos cinco níveis e os cofrinhos
+     3. Passos, perguntas e garantias
+     4. Tela média, celular e alto contraste */
+/* 1. A apresentação: o cartaz ao lado do cofre */
+.apresentacao {
+  position: relative;
+  z-index: 1;
+  width: 528px;
+  padding-top: 76px;
+  display: grid;
+  gap: 20px;
+}
+.apresentacao h1 {
+  font-size: var(--fs-cartaz);
+  line-height: 1.06;
+}
+.apresentacao .botoes {
+  margin-top: 8px;
+}
+
+/* 2. A prateleira dos cinco níveis
+   Cada nível é um cofre, no mesmo traço da marca. */
+.prateleira-niveis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+}
+.prateleira-niveis li {
+  position: relative;
+  display: grid;
+  align-content: start;
+}
+.prateleira-niveis svg {
+  width: 100%;
+  max-width: 208px;
+  height: auto;
+  display: block;
+}
+.objeto {
+  border-bottom: 12px solid light-dark(#2fb5a0, #1b8f7d);
+  box-shadow: 0 5px light-dark(#17806f, #0f5f5b);
+  margin-bottom: 24px;
+}
+.prateleira-niveis h3,
+.prateleira-niveis p {
+  padding-right: 20px;
+}
+.prateleira-niveis h3 a {
+  text-decoration-thickness: 2px;
+}
+.prateleira-niveis h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.prateleira-niveis li:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+.prateleira-niveis a:focus-visible {
+  outline: 0;
+}
+/* Os cofrinhos: vidro com reflexo e pés, disco de três hastes e pinos, como o ícone e o cofre
+   grande */
+.prateleira-niveis .tampa {
+  fill: light-dark(#8fe0d0, #37bba6);
+  fill-opacity: 0.75;
+}
+.prateleira-niveis .lado {
+  fill: light-dark(#2fb5a0, #1b8f7d);
+  fill-opacity: 0.62;
+}
+.p-vidro {
+  fill: light-dark(#d8f3ec, #12494a);
+  fill-opacity: 0.55;
+}
+.p-fundo {
+  fill: none;
+  stroke: light-dark(#17806f, #6fe3cf);
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+}
+.p-aro {
+  fill: none;
+  stroke: light-dark(#17806f, #6fe3cf);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.p-brilho {
+  fill: light-dark(rgb(255 255 255/0.55), rgb(255 255 255/0.12));
+}
+.p-pe {
+  fill: light-dark(#66757a, #aab6b7);
+}
+.prateleira-niveis .papel {
+  fill: light-dark(#fff, #eafaf5);
+  stroke: light-dark(#0b4a4b, #03181a);
+}
+.prateleira-niveis .letra {
+  fill: none;
+  stroke: #073b3c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.p-b64 {
+  font-family: var(--dado);
+  font-size: 7.6px;
+  font-weight: 600;
+  fill: #073b3c;
+}
+.p-porta {
+  fill: light-dark(rgb(216 243 236/0.62), rgb(18 73 74/0.62));
+  stroke: light-dark(#66757a, #aab6b7);
+  stroke-width: 2.5;
+}
+.p-porta.forte {
+  stroke-width: 5;
+}
+.prateleira-niveis .traco {
+  fill: none;
+  stroke: light-dark(#0b4a4b, #eafaf5);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.p-metal {
+  fill: #c9d3d4;
+  stroke: #66757a;
+  stroke-width: 1.5;
+}
+.p-metal-escuro {
+  fill: #66757a;
+}
+.p-encaixe {
+  fill: #aab6b7;
+  stroke: #4d5a5e;
+  stroke-width: 1.5;
+}
+.p-disco {
+  fill: #e8eeee;
+  stroke: #66757a;
+  stroke-width: 1.5;
+}
+.p-haste {
+  stroke: #2b3a3c;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.p-bola {
+  fill: #2b3a3c;
+}
+.p-vaza {
+  fill: none;
+  stroke: light-dark(#b8432a, #ff9b7d);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+.p-ponta {
+  fill: light-dark(#b8432a, #ff9b7d);
+}
+
+/* 3. Passos, perguntas e garantias */
+.passos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  list-style-position: inside;
+}
+.passos li::marker {
+  font-weight: 700;
+  font-size: var(--fs-bloco);
+}
+.passos h3 {
+  display: inline;
+}
+.passos p {
+  margin-top: 8px;
+}
+.perguntas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+}
+.garantias {
+  display: grid;
+}
+.garantias > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 4px 32px;
+  padding: 16px 0;
+  border-top: 1px solid var(--linha);
+}
+.garantias dt {
+  font-weight: 700;
+}
+
+/* 4. Tela média, celular e alto contraste
+   No alto contraste, os cofrinhos ficam sobre fundo branco para as cores do desenho continuarem
+   legíveis. */
+@media (max-width: 1249px) {
+  .apresentacao {
+    width: min(528px, calc(100% - 420px));
+    padding-top: 56px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  :root {
+    --fs-cartaz: 44px;
+  }
+}
+@media (max-width: 899px) {
+  .chao {
+    top: auto;
+    height: 130px;
+  }
+  .apresentacao {
+    width: auto;
+    padding-top: 12px;
+    gap: 16px;
+  }
+  .apresentacao .botoes {
+    margin-top: 4px;
+  }
+  .prateleira-niveis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .prateleira-niveis li {
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+  }
+  .prateleira-niveis h3,
+  .prateleira-niveis p {
+    padding: 0;
+    grid-column: 2;
+  }
+  .objeto {
+    grid-row: 1/3;
+    margin: 0;
+    border-bottom-width: 7px;
+    box-shadow: 0 3px light-dark(#17806f, #0f5f5b);
+  }
+  .passos,
+  .perguntas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .garantias > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .prateleira-niveis svg {
+    forced-color-adjust: none;
+    background: #fff;
+  }
+}

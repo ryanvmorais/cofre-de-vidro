@@ -1,9 +1,11 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-# Pipeline de CI (GitHub Actions). Dois jobs independentes, para a falha de um não esconder a
-# do outro:
+# Pipeline de CI (GitHub Actions). Três jobs independentes, para a falha de um não esconder a
+# dos outros:
 #   qualidade  espelha o pre-commit local (.githooks/pre-commit): prettier, eslint, tsc e os
 #              testes. Verde aqui significa o mesmo que verde num clone limpo
 #   seguranca  `pnpm audit --audit-level high` sobre o lockfile
+#   navegador  as páginas de public/ no Chromium, no Firefox e no WebKit, pelo Playwright
+#              (`pnpm test:navegador`; spec 002, ADR-7)
 # O Node é o 26, o piso do `engines` do package.json; o pnpm sai do campo `packageManager`.
 name: CI
 
@@ -87,3 +89,35 @@ jobs:
         # do `minimumReleaseAge`. Baixa e moderada aparecem no log e esperam a correção chegar
         # pela atualização normal, sem deixar o CI vermelho.
         run: pnpm audit --audit-level high
+
+  navegador:
+    name: navegador
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nenhum passo seguinte precisa do token do GitHub; ele não fica no disco.
+          persist-credentials: false
+
+      - name: Instalar o pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Instalar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Instalar as dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar os navegadores
+        # Os três motores do RNF-07, na versão que o @playwright/test do lockfile pede, com as
+        # bibliotecas do sistema que cada um precisa.
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Testes no navegador
+        # Com CI definido, o playwright.config.mjs roda os três motores e recusa `test.only`.
+        run: pnpm test:navegador

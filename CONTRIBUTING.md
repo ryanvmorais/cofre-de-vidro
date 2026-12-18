@@ -6,13 +6,13 @@ Contribuições são bem-vindas: correções de erros, textos que podem ficar ma
 
 ## Desenvolvimento
 
-O projeto usa [pnpm](https://pnpm.io/pt/). `pnpm install` instala só as ferramentas de desenvolvimento (ESLint, Prettier, TypeScript como verificador de JSDoc e `@types/node`). O site **não tem build**: o que vai ao navegador são os arquivos de `public/` como estão no repositório.
+O projeto usa [pnpm](https://pnpm.io/pt/). `pnpm install` instala só as ferramentas de desenvolvimento (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node` e o Playwright com o axe, para os testes no navegador). O site **não tem build**: o que vai ao navegador são os arquivos de `public/` como estão no repositório.
 
 O preparo do ambiente e os comandos do portão de qualidade estão na seção [Desenvolvimento](README.md#desenvolvimento) do README.
 
 ## Antes de abrir um pull request
 
-Rode o portão de qualidade inteiro e confira que ele está verde: o hook de pre-commit e o CI rodam a mesma sequência. O hook se ativa uma vez por clone, como mostra a seção [Desenvolvimento](README.md#desenvolvimento) do README.
+Rode o portão de qualidade inteiro e confira que ele está verde: o hook de pre-commit e o CI rodam a mesma sequência. Se a mudança toca `public/`, rode também `pnpm test:navegador`, que o hook deixa de fora e o CI roda nos três navegadores. O hook se ativa uma vez por clone, como mostra a seção [Desenvolvimento](README.md#desenvolvimento) do README.
 
 Todo teste novo ou mudado é visto falhando uma vez antes do commit: sabote a linha que ele guarda, confira que ele fica vermelho e desfaça a sabotagem. Diga no PR o que foi sabotado (a regra completa está em [specs/README.md](specs/README.md#como-uma-spec-é-testada)).
 

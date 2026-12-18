@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos. O site em si ainda não tem página.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, e a estrutura comum das páginas (o CSS, as fontes e a página de erro), com os testes no navegador.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -10,13 +10,13 @@ O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de
 public/ (módulos ES, HTML e CSS)  ──►  o navegador carrega como está
         ▲
         │ os mesmos módulos
-test/*.test.js (node:test, Node 26)
-        ▲
-        │ conferidos por
-Prettier · ESLint (com as guardas do navegador) · tsc (JSDoc)
-        │
-        ▼
-pre-commit local · job `qualidade` do CI · hook `Stop` do Claude Code
+test/*.test.js (node:test, Node 26)       e2e/*.spec.js (Playwright + axe)
+        ▲                                        ▲
+        │ conferidos por                         │ as páginas servidas por e2e/servidor.mjs,
+Prettier · ESLint (com as guardas) · tsc (JSDoc) │ no Chromium, no Firefox e no WebKit
+        │                                        │
+        ▼                                        ▼
+pre-commit · job `qualidade` do CI · hook `Stop`   job `navegador` do CI
 ```
 
 ---
@@ -45,6 +45,30 @@ Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`)
 
 ---
 
+## Páginas
+
+### HTML e CSS escritos à mão, com a CSP na própria página
+
+Cada página de `public/` é um HTML completo, com o mesmo cabeçalho e o mesmo rodapé, e o CSS é dividido por papel (`site.css` para o que é comum, `cofre.css` para o cofre de vidro em 3D, uma folha por grupo de páginas). O tema claro ou escuro segue o do sistema pelo `light-dark()` dos tokens de cor. A política de segurança de conteúdo (CSP) vem num `<meta http-equiv>` logo depois do `charset`: só a própria origem, sem estilo nem script inline. Folhas, fontes, ícones e links usam caminho a partir da raiz (`/css/site.css`), porque a página de erro é servida em qualquer endereço. `test/paginas.test.js` lê cada HTML e confere a CSP, os caminhos, os metadados e o cabeçalho e o rodapé iguais.
+
+**Por que este:** o arquivo do repositório é o que o navegador recebe, e a página funciona sem JavaScript. Alternativas descartadas: um gerador que monta as páginas a partir de partes, e o cabeçalho montado por JavaScript. Trade-off: mudar o cabeçalho é mudar todas as páginas; o teste diz qual ficou para trás.
+
+**Estudar:** `Content-Security-Policy` e as diretivas `default-src` e `script-src`, `light-dark()` e `color-scheme`, o atributo `popover`, `prefers-reduced-motion` e `forced-colors`.
+
+**Docs:** [MDN: Content Security Policy](https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Guides/CSP).
+
+### Familjen Grotesk e Martian Mono, servidas pelo site
+
+A Familjen Grotesk é a fonte do texto; a Martian Mono, a das senhas, do código e dos papéis do cofre. As duas são as versões variáveis do repositório google/fonts (licença OFL 1.1), convertidas para woff2 e reduzidas aos caracteres latinos com o `pyftsubset` do `fonttools`: um arquivo só cobre todos os pesos. O comando e a origem estão em [scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md).
+
+**Por que este:** a CSP recusa fonte de outra origem, e o arquivo reduzido pesa uma fração do original (18 KB e 37 KB). Alternativas descartadas: o TTF inteiro e a fonte do sistema. Trade-off: um caractere fora do recorte cai na fonte reserva.
+
+**Estudar:** `@font-face` com `font-weight` e `font-stretch` em faixa (fonte variável), `font-display: swap`, woff2.
+
+**Docs:** [MDN: fontes variáveis (em inglês)](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Fonts/Variable_fonts).
+
+---
+
 ## Ferramentas de desenvolvimento
 
 ### Node 26 e `node:test`
@@ -56,6 +80,16 @@ O Node só roda as ferramentas e os testes; ele não está no site. O executor n
 **Estudar:** `describe`/`it`, `node:assert/strict`, tabelas de casos (um array de pares entrada/saída percorrido num laço).
 
 **Docs:** [Node.js: test runner](https://nodejs.org/api/test.html).
+
+### Playwright e axe-core
+
+O Playwright abre as páginas num navegador de verdade e testa o que o `node:test` não alcança: a CSP aplicada, os pedidos de rede, o foco pelo teclado, a página sem JavaScript e a largura de 360 px. O `playwright.config.mjs` sobe o `e2e/servidor.mjs`, que serve `public/` e devolve o `404.html` a endereço desconhecido, e todo pedido a outra origem é cortado e reprova o teste. O `@axe-core/playwright` passa o axe nas regras da WCAG 2.2 AA, nos temas claro e escuro. No CI rodam o Chromium, o Firefox e o WebKit; localmente, `pnpm test:navegador` roda só o Chromium, e `NAVEGADORES=todos pnpm test:navegador`, os três.
+
+**Por que este:** quase todo o código do site é ligação com a página, e um DOM simulado (jsdom) não tem Web Crypto, Worker, WebAssembly, CSP nem leiaute. O WebKit cobre o motor do Safari. Trade-off: o job do CI baixa três navegadores e leva minutos.
+
+**Estudar:** `page.goto` e os localizadores (`getByRole`), `expect(...).toBeFocused()`, `page.route`, `emulateMedia`, o relatório do axe (`violations`).
+
+**Docs:** [Playwright](https://playwright.dev/docs/intro), [axe-core](https://github.com/dequelabs/axe-core).
 
 ### pnpm 12
 
@@ -69,7 +103,7 @@ O gerenciador de pacotes. A versão fica no campo `packageManager` do `package.j
 
 ### ESLint 10 e as guardas do navegador
 
-Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (o resto). Em `public/`, ela traz as guardas do navegador, feitas só com regras do próprio ESLint: `no-restricted-properties`, `no-restricted-globals` e `no-restricted-syntax` recusam montar HTML a partir de texto e abrir qualquer conexão de rede, e `no-eval`, `no-new-func` e `no-implied-eval` recusam executar código montado de texto. `Worker` fica permitido. `test/guardas-lint.test.js` confere cada regra pela API do ESLint.
+Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (o resto). Em `public/`, ela traz as guardas do navegador, feitas só com regras do próprio ESLint: `no-restricted-properties`, `no-restricted-globals` e `no-restricted-syntax` recusam montar HTML a partir de texto, abrir qualquer conexão de rede e guardar dado no navegador (`localStorage`, `sessionStorage`, IndexedDB e cookie), e `no-eval`, `no-new-func` e `no-implied-eval` recusam executar código montado de texto. `Worker` fica permitido. `test/guardas-lint.test.js` confere cada regra pela API do ESLint.
 
 **Por que este:** é o linter padrão do ecossistema, e as regras do núcleo falham no pre-commit, antes da revisão, sem acrescentar dependência. Alternativa descartada: um plugin de segurança de terceiros. Trade-off: o lint pega o uso direto, não o disfarçado (uma propriedade montada por texto); no navegador, quem barra o resto é a política de segurança de conteúdo (CSP).
 
@@ -93,7 +127,7 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 ### GitHub Actions
 
-O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit) e o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os dois jobs são checks exigidos para o merge na `main`.
+O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova) e o job `navegador` (os testes do Playwright nos três motores). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade` e `seguranca` são checks exigidos para o merge na `main`.
 
 **Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
 
@@ -125,15 +159,16 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 
 ## Peças menores
 
-| Peça             | Para quê                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                                         |
-| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                             |
-| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                        |
-| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                   |
-| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                 |
-| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                                      |
-| `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele. |
+| Peça             | Para quê                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                                          |
+| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                              |
+| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                         |
+| `fonttools`      | O `pyftsubset` que reduz as fontes ao latim; roda uma vez, pelo `uv`, e não fica no projeto ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)). |
+| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                    |
+| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                  |
+| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                                       |
+| `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.  |
 
 ---
 
@@ -144,4 +179,5 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 - **Plugin de segurança para o ESLint:** as guardas do navegador cabem nas regras do núcleo, sem dependência a mais.
 - **Vitest e Jest:** o `node:test` cobre os testes sem dependência.
 - **OpenSSF Scorecard:** num site sem release, parte da nota não se aplica, e o ganho não paga o workflow.
-- **CDN de terceiros:** nada do site vem de outro servidor; a guarda de rede do lint recusa o `import` de endereço externo.
+- **CDN de terceiros e Google Fonts:** nada do site vem de outro servidor; a guarda de rede do lint recusa o `import` de endereço externo, e a CSP de cada página recusa fonte, estilo e script de fora.
+- **jsdom:** um DOM simulado não tem Web Crypto, Worker, CSP nem leiaute; o Playwright testa num navegador de verdade.

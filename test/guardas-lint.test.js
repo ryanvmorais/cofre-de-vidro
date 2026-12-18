@@ -1,9 +1,10 @@
 /**
  * @file Testes das guardas do navegador no `eslint.config.mjs`.
  *
- * O código de `public/` não monta HTML de texto, não abre conexão de rede e não monta código de
- * texto. Cada regra tem um trecho que deve falhar, conferido pelo nome da regra que disparou (e
- * não só por "deu erro"), e o código permitido tem trechos que devem passar sem mensagem nenhuma.
+ * O código de `public/` não monta HTML de texto, não abre conexão de rede, não monta código de
+ * texto e não guarda nada no navegador. Cada regra tem um trecho que deve falhar, conferido pelo
+ * nome da regra que disparou (e não só por "deu erro"), e o código permitido tem trechos que devem
+ * passar sem mensagem nenhuma.
  * Os trechos passam pela API do ESLint com a configuração real do repositório, como se fossem
  * arquivos de `public/js/`; nada é gravado em disco.
  */
@@ -151,6 +152,34 @@ const CODIGO_DE_TEXTO = [
   },
 ];
 
+const DICA_ARMAZENAMENTO = "não guarda nada no navegador";
+
+/** @type {CasoProibido[]} */
+const ARMAZENAMENTO = [
+  .../** @type {[string, string][]} */ ([
+    ["localStorage", "localStorage.setItem('x', '1')"],
+    ["window.localStorage", "window.localStorage.getItem('x')"],
+    ["sessionStorage", "sessionStorage.setItem('x', '1')"],
+    ["globalThis.sessionStorage", "globalThis.sessionStorage.clear()"],
+    ["indexedDB", "indexedDB.open('cofre')"],
+    ["self.indexedDB", "self.indexedDB.open('cofre')"],
+  ]).map(([nome, chamada]) => ({
+    nome,
+    trecho: `export const f = () =>\n  ${chamada};`,
+    regra: "no-restricted-globals",
+    dica: DICA_ARMAZENAMENTO,
+  })),
+  .../** @type {[string, string][]} */ ([
+    ["document.cookie (escrita)", "export const f = () => {\n  document.cookie = 'x=1';\n};"],
+    ["document.cookie (leitura)", "export const f = () =>\n  document.cookie;"],
+  ]).map(([nome, trecho]) => ({
+    nome,
+    trecho,
+    regra: "no-restricted-properties",
+    dica: DICA_ARMAZENAMENTO,
+  })),
+];
+
 // O que o site precisa fazer e as guardas não podem recusar.
 /** @type {[string, string][]} */
 const PERMITIDOS = [
@@ -164,6 +193,13 @@ const PERMITIDOS = [
   ["link de navegação", "export const f = (a) => {\n  a.href = 'https://exemplo.invalid/';\n};"],
   ["importScripts relativo", "/* global importScripts */\nimportScripts('./ataque.js');"],
   ["setTimeout com função", "export const f = (g) => setTimeout(g, 0);"],
+  // O estado fica na memória da página; um objeto do próprio código pode ter campos com os nomes
+  // das APIs de armazenamento sem que nada seja guardado.
+  ["estado em memória", "const estado = new Map();\nexport const f = (k, v) => estado.set(k, v);"],
+  ["campo localStorage de um objeto", "export const f = (cfg) => cfg.localStorage;"],
+  ["campo sessionStorage de um objeto", "export const f = (cfg) => cfg.sessionStorage;"],
+  ["campo indexedDB de um objeto", "export const f = (cfg) => cfg.indexedDB;"],
+  ["campo cookie de outro objeto", "export const f = (pedido) => pedido.cookie;"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -181,6 +217,7 @@ for (const [grupo, casos] of /** @type {const} */ ([
   ["HTML a partir de texto (RF-03)", HTML_DE_TEXTO],
   ["rede (RF-04)", REDE],
   ["código montado de texto", CODIGO_DE_TEXTO],
+  ["armazenamento (RNF-01 da spec 002)", ARMAZENAMENTO],
 ])) {
   describe(`guardas do navegador: ${grupo}`, () => {
     for (const { nome, trecho, regra, dica } of casos) {

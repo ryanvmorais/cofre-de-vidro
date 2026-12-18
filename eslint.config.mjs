@@ -8,9 +8,10 @@
  * `.prettierignore`.
  *
  * O código do navegador ainda leva as guardas do site: nada de HTML montado de texto, de conexão
- * de rede nem de código montado de texto. Todas são regras do núcleo do ESLint e pegam o uso
- * direto, não o disfarçado; a barreira que vale no navegador é a política de segurança de
- * conteúdo. `Worker`, links de navegação e `import` relativo continuam permitidos.
+ * de rede, de código montado de texto nem de dado guardado no navegador. Todas são regras do
+ * núcleo do ESLint e pegam o uso direto, não o disfarçado; a barreira que vale no navegador é a
+ * política de segurança de conteúdo. `Worker`, links de navegação e `import` relativo continuam
+ * permitidos.
  */
 
 // @ts-check
@@ -34,13 +35,18 @@ const MSG_REDE = "O código do site não faz conexão de rede: tudo roda no nave
 // navegador aceita) ou URL relativa ao esquema (`//host/...`).
 const URL_EXTERNA = String.raw`/^(https?:|\/\/)/i`;
 
+// O site não guarda nada entre visitas (spec 002, RNF-01): o estado de cada página vive só na
+// memória dela e some ao fechar.
+const MSG_ARMAZENAMENTO =
+  "O site não guarda nada no navegador: nada de localStorage, sessionStorage, IndexedDB nem cookie.";
+
 const MSG_IMPORT_EXTERNO =
   "Importe só módulos do próprio site, por caminho relativo: código de outra origem não entra.";
 
 export default [
   {
-    // O ESLint já ignora `node_modules/`; a cobertura é saída gerada.
-    ignores: ["coverage/"],
+    // O ESLint já ignora `node_modules/`; a cobertura e a saída do Playwright são geradas.
+    ignores: ["coverage/", "test-results/", "playwright-report/"],
   },
   js.configs.recommended,
   {
@@ -49,6 +55,14 @@ export default [
     ignores: ["public/**"],
     languageOptions: {
       globals: globals.node,
+    },
+  },
+  {
+    // Os testes no navegador rodam no Node, mas o que vai dentro de `page.evaluate` roda na
+    // página: os dois conjuntos de globais valem.
+    files: ["e2e/**/*.js", "e2e/**/*.mjs"],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
     },
   },
   {
@@ -68,6 +82,8 @@ export default [
         { object: "document", property: "writeln", message: MSG_HTML },
         // Rede por propriedade: o envio em segundo plano não tem global próprio.
         { object: "navigator", property: "sendBeacon", message: MSG_REDE },
+        // Cookie é propriedade do document, sem global próprio.
+        { object: "document", property: "cookie", message: MSG_ARMAZENAMENTO },
       ],
       "no-restricted-globals": [
         "error",
@@ -82,7 +98,14 @@ export default [
             "EventSource",
             "WebTransport",
             "RTCPeerConnection",
-          ].map((nome) => ({ name: nome, message: MSG_REDE })),
+          ]
+            .map((nome) => ({ name: nome, message: MSG_REDE }))
+            .concat(
+              ["localStorage", "sessionStorage", "indexedDB"].map((nome) => ({
+                name: nome,
+                message: MSG_ARMAZENAMENTO,
+              })),
+            ),
         },
       ],
       "no-restricted-syntax": [
