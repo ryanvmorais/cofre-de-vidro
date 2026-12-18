@@ -57,6 +57,30 @@ export const formatarTempo = (ms) => {
 const AMOSTRAS = 3;
 
 /**
+ * Escreve a conta que estima um ataque: palpites × tempo de um palpite = tempo total (RNF-04).
+ *
+ * @param {number} palpites Quantos palpites o ataque inteiro faria.
+ * @param {number} porPalpite O tempo medido de um palpite, em milissegundos.
+ * @returns {string} A conta, como "237 palpites × 105 ms = 25 s".
+ */
+export const contaDoAtaque = (palpites, porPalpite) =>
+  `${numero(palpites)} palpites × ${numero(porPalpite)}${COLADO}ms = ${formatarTempo(palpites * porPalpite)}`;
+
+/**
+ * Mede o tempo médio de um palpite: tenta cada um, em ordem, e divide o tempo total por eles.
+ *
+ * @param {(palpite: string) => Promise<unknown>} tentar Tenta um palpite.
+ * @param {readonly string[]} palpites Os palpites a medir; ao menos um.
+ * @param {() => number} [agora] O relógio, em milissegundos.
+ * @returns {Promise<number>} O tempo médio de um palpite, em milissegundos.
+ */
+export const medirPorPalpite = async (tentar, palpites, agora = () => performance.now()) => {
+  const inicio = agora();
+  for (const palpite of palpites) await tentar(palpite);
+  return (agora() - inicio) / palpites.length;
+};
+
+/**
  * Estima o tempo do ataque a partir de palpites medidos e confere o palpite certo de verdade.
  *
  * Mede os primeiros palpites da lista e tira a média; o ataque inteiro leva essa média vezes o
@@ -71,10 +95,7 @@ const AMOSTRAS = 3;
  * @returns {Promise<Estimativa<T>>} O resultado, com `estimado` verdadeiro e a conta.
  */
 export const estimarAtaque = async (tentar, palpites, certo, agora = () => performance.now()) => {
-  const amostras = palpites.slice(0, AMOSTRAS);
-  const inicio = agora();
-  for (const palpite of amostras) await tentar(palpite);
-  const porPalpite = (agora() - inicio) / amostras.length;
+  const porPalpite = await medirPorPalpite(tentar, palpites.slice(0, AMOSTRAS), agora);
   const indice = palpites.indexOf(certo);
   const conteudo = indice < 0 ? null : await tentar(certo);
   const abriu = conteudo !== null;
@@ -87,6 +108,6 @@ export const estimarAtaque = async (tentar, palpites, certo, agora = () => perfo
     ms,
     estimado: true,
     conteudo,
-    conta: `${numero(feitos)} palpites × ${numero(porPalpite)}${COLADO}ms = ${formatarTempo(ms)}`,
+    conta: contaDoAtaque(feitos, porPalpite),
   };
 };

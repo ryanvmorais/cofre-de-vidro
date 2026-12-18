@@ -1,6 +1,7 @@
 /**
- * @file Testes de `public/js/logica/palpites.js` e `palavras.js`: a lista de palpites do nível 3,
- * a conta que a descreve e o ataque que a percorre (spec 002, RF-07, RNF-04, RNF-08).
+ * @file Testes de `public/js/logica/palpites.js` e `palavras.js`: a lista de palpites dos níveis
+ * 3 e 4, a conta que a descreve e os ataques que a percorrem (spec 002, RF-07, RF-09, RNF-04,
+ * RNF-08).
  *
  * As contas esperadas estão escritas aqui, à mão, e não recalculadas pela mesma fórmula do
  * módulo. O ataque roda com uma função de tentativa falsa, que abre só com uma senha escrita no
@@ -13,7 +14,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { FINAIS, PALAVRAS } from "../public/js/logica/palavras.js";
-import { atacar, montarPalpites } from "../public/js/logica/palpites.js";
+import {
+  atacar,
+  atacarEmVelocidadeReal,
+  MINIMO_MEDIDO,
+  montarPalpites,
+} from "../public/js/logica/palpites.js";
 
 // A senha mestra da Dora, escrita aqui e não lida de outro arquivo.
 const SENHA_DA_DORA = "girassol123";
@@ -158,5 +164,116 @@ describe("atacar", () => {
     });
     assert.equal(resultado, null);
     assert.equal(falsa.vezes(), 1);
+  });
+});
+
+describe("atacarEmVelocidadeReal", () => {
+  // Dez palpites: a senha certa é o 8º.
+  const palpites = ["a", "b", "c", "d", "e", "f", "g", "certa", "h", "i"];
+
+  /**
+   * Uma tentativa falsa que abre só com "certa", custa `custos[k]` ms no k-ésimo palpite (o último
+   * custo vale para os seguintes) e anota cada palpite tentado.
+   *
+   * @param {number[]} custos O tempo de cada palpite, em milissegundos.
+   * @param {(palpite: string) => boolean} [abre] Se o palpite abre o cofre.
+   * @returns {{ tentar: (palpite: string) => Promise<{ conteudo: string | null, ms: number }>,
+   *   tentados: string[] }} A tentativa e os palpites tentados.
+   */
+  const medida = (custos, abre = (palpite) => palpite === "certa") => {
+    /** @type {string[]} */
+    const tentados = [];
+    return {
+      tentados,
+      tentar: async (palpite) => {
+        const ms = custos[Math.min(tentados.length, custos.length - 1)] ?? 0;
+        tentados.push(palpite);
+        return { conteudo: abre(palpite) ? "contas" : null, ms };
+      },
+    };
+  };
+
+  it("para no palpite que abre e soma o tempo que cada tentativa mediu", async () => {
+    const falsa = medida([10, 20, 30, 40, 50, 60, 70, 80]);
+    /** @type {number[]} */
+    const mostrados = [];
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, {
+      antes: (i) => mostrados.push(i),
+    });
+    // 10 + 20 + … + 80 = 360 ms em 8 palpites: 45 ms cada.
+    assert.deepEqual(resultado, {
+      abriu: true,
+      posicao: 8,
+      total: 10,
+      ms: 360,
+      estimado: false,
+      conteudo: "contas",
+      porPalpite: 45,
+    });
+    assert.deepEqual(mostrados, [0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("tenta a lista inteira quando nenhum palpite abre, sem conta", async () => {
+    const falsa = medida([100], () => false);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, { certo: "certa" });
+    assert.deepEqual(resultado, {
+      abriu: false,
+      posicao: null,
+      total: 10,
+      ms: 1000,
+      estimado: false,
+      conteudo: null,
+      porPalpite: 100,
+    });
+    assert.equal(falsa.tentados.length, 10);
+  });
+
+  it(`ao pular, mede ${MINIMO_MEDIDO} palpites e estima até a senha conhecida, tentada de verdade`, async () => {
+    const falsa = medida([100]);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, {
+      certo: "certa",
+      pular: () => true,
+    });
+    assert.deepEqual(resultado, {
+      abriu: true,
+      posicao: 8,
+      total: 10,
+      ms: 800,
+      estimado: true,
+      conteudo: "contas",
+      porPalpite: 100,
+      conta: "8 palpites × 100\xa0ms = 0,8\xa0s",
+    });
+    assert.deepEqual(falsa.tentados, ["a", "b", "c", "d", "e", "certa"]);
+  });
+
+  it("ao pular sem senha conhecida, estima a lista inteira e não tenta mais nada", async () => {
+    const falsa = medida([50]);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, { pular: () => true });
+    assert.equal(resultado?.abriu, false);
+    assert.equal(resultado?.posicao, null);
+    assert.equal(resultado?.ms, 500);
+    assert.equal(resultado?.conta, "10 palpites × 50\xa0ms = 0,5\xa0s");
+    assert.equal(falsa.tentados.length, MINIMO_MEDIDO);
+  });
+
+  it("ao pular, não diz que abriu quando a senha conhecida não abre de verdade", async () => {
+    const falsa = medida([50], () => false);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, {
+      certo: "certa",
+      pular: () => true,
+    });
+    assert.equal(resultado?.abriu, false);
+    assert.equal(resultado?.conta, "10 palpites × 50\xa0ms = 0,5\xa0s");
+  });
+
+  it("para e devolve null quando o ataque deixa de valer", async () => {
+    let tentativas = 2;
+    const falsa = medida([10]);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, {
+      vale: () => tentativas-- > 0,
+    });
+    assert.equal(resultado, null);
+    assert.deepEqual(falsa.tentados, ["a", "b"]);
   });
 });

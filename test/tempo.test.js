@@ -10,7 +10,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { estimarAtaque, formatarTempo, numero } from "../public/js/logica/tempo.js";
+import {
+  contaDoAtaque,
+  estimarAtaque,
+  formatarTempo,
+  medirPorPalpite,
+  numero,
+} from "../public/js/logica/tempo.js";
 
 describe("numero", () => {
   it("põe ponto nos milhares e não mostra casa decimal por padrão", () => {
@@ -115,5 +121,27 @@ describe("estimarAtaque", () => {
     const resultado = await estimarAtaque(recusa, palpites, "certa", relogio(30));
     assert.equal(resultado.abriu, false);
     assert.equal(resultado.conta, "6 palpites × 10\xa0ms = 60\xa0ms");
+  });
+});
+
+describe("medirPorPalpite", () => {
+  it("tenta cada palpite e divide o tempo total por eles, com duas leituras do relógio", async () => {
+    /** @type {string[]} */
+    const tentados = [];
+    const leituras = [100, 400];
+    const media = await medirPorPalpite(
+      async (palpite) => tentados.push(palpite),
+      ["a", "b", "c"],
+      () => leituras.shift() ?? 9999,
+    );
+    assert.equal(media, 100);
+    assert.deepEqual(tentados, ["a", "b", "c"]);
+  });
+});
+
+describe("contaDoAtaque", () => {
+  it("escreve palpites × tempo de um = total, com o total na unidade que cabe", () => {
+    assert.equal(contaDoAtaque(237, 105), "237 palpites × 105\xa0ms = 25\xa0s");
+    assert.equal(contaDoAtaque(500, 0), "500 palpites × 0\xa0ms = menos de 0,01\xa0ms");
   });
 });
