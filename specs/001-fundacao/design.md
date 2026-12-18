@@ -1,6 +1,6 @@
 ---
 feature: Fundação, com site sem build, guardas do navegador, portão de qualidade, CI e marca
-status: em andamento
+status: concluído
 date: 2026-12-18
 related:
   - 001-fundacao/requirements.md

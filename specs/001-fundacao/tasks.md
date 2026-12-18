@@ -1,6 +1,6 @@
 ---
 feature: Fundação, com site sem build, guardas do navegador, portão de qualidade, CI e marca
-status: em andamento
+status: concluído
 date: 2026-12-18
 related:
   - 001-fundacao/requirements.md
@@ -83,6 +83,6 @@ Bloqueada por: Etapa 2, Etapa 3, Etapa 4, Etapa 5.
 Bloqueada por: Etapa 6.
 
 - [x] Revisão de segurança do esqueleto na máquina, antes do primeiro push: nenhum segredo, dado real ou arquivo privado, `.gitignore` conferido e commits com o endereço noreply do GitHub. — RNF-06, ADR-9 — 2026-12-18: nenhum padrão de chave, token ou senha nos arquivos do índice; caminho pessoal só nos padrões de propósito do teste de impessoalidade; PNG sem bloco de texto e SVG sem metadado de editor; autor e e-mail noreply; `.gitignore` passa a cobrir o `.claude/settings.local.json`.
-- [ ] Branch de trabalho enviada e PR aberto contra a `main`; `qualidade`, `seguranca`, CodeQL e `dependency-review` rodam no PR. — RF-05, RF-06
-- [ ] Ruleset `proteger-main` com os checks `qualidade` e `seguranca` exigidos, com os nomes conferidos nos check-runs do PR. — RF-08, ADR-6
-- [ ] Portão: o mesmo portão num clone limpo (`pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`) e o CI verde no PR. — <resultado>
+- [x] Branch de trabalho enviada e PR aberto contra a `main`; `qualidade`, `seguranca`, CodeQL e `dependency-review` rodam no PR. — RF-05, RF-06 — 2026-12-18: PR #1; `qualidade`, `seguranca`, `Analyze (actions)`, `Analyze (javascript-typescript)`, `CodeQL` e `dependency-review` verdes.
+- [x] Ruleset `proteger-main` com os checks `qualidade` e `seguranca` exigidos, com os nomes conferidos nos check-runs do PR. — RF-08, ADR-6 — 2026-12-18: os dois nomes conferidos nos check-runs do PR #1 e exigidos presos ao app do GitHub Actions, sem exigir a branch em dia com a `main`.
+- [x] Portão: o mesmo portão num clone limpo (`pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`) e o CI verde no PR. — 2026-12-18: verde num clone limpo da branch, 98 testes, 98 passaram; CI verde no PR #1.
