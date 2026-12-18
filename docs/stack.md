@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e os níveis 1 a 3), com a Web Crypto e os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e os níveis 1 a 3), com a Web Crypto e os testes no navegador, o Argon2id do nível 4, num Worker, e os pares de código Python que as páginas dos níveis mostram.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -69,13 +69,23 @@ A Familjen Grotesk é a fonte do texto; a Martian Mono, a das senhas, do código
 
 ### Web Crypto
 
-A criptografia dos cofres vem da `crypto.subtle` do navegador: o `js/logica/cifra.js` deriva a chave da senha mestra com PBKDF2-SHA-256 e cifra e decifra as contas com AES-GCM, e o ataque do nível 3 sabe que errou o palpite quando o AES-GCM recusa decifrar. A mesma interface existe no Node, então os testes trancam e abrem cofres com o mesmo arquivo que a página carrega. O cofre da Dora é gerado em Python (`python/gerar_cofres.py`, com a `cryptography`) e aberto nos testes em JavaScript (`test/cofres.test.js`): os dois lados concordam ou o teste reprova.
+A criptografia dos cofres vem da `crypto.subtle` do navegador: o `js/logica/cifra.js` deriva a chave da senha mestra com PBKDF2-SHA-256 e cifra e decifra as contas com AES-GCM, e o ataque do nível 3 sabe que errou o palpite quando o AES-GCM recusa decifrar. No nível 4, a chave vem do Argon2id da `hash-wasm`, e a mesma `crypto.subtle` abre o cofre com ela; a adulteração cifra as contas também com AES-CTR, que não confere nada e abre o arquivo mudado sem aviso. A mesma interface existe no Node, então os testes trancam e abrem cofres com o mesmo arquivo que a página carrega. Os cofres são gerados em Python (`python/gerar_cofres.py`, com a `cryptography`) e abertos nos testes em JavaScript (`test/cofres.test.js`): os dois lados concordam ou o teste reprova.
 
 **Por que esta:** o projeto nunca escreve um algoritmo criptográfico, e a Web Crypto já vem no navegador, sem nada a baixar nem a fixar. Alternativa descartada: uma biblioteca de PBKDF2 em JavaScript, que seria código de outra origem a mais. Trade-off: a interface é toda assíncrona, e um navegador sem ela não roda o ataque (o RF-03 mostra o erro).
 
-**Estudar:** `importKey`, `deriveKey` e `decrypt` da `SubtleCrypto`, o sal e as iterações do PBKDF2, a etiqueta do AES-GCM.
+**Estudar:** `importKey`, `deriveKey` e `decrypt` da `SubtleCrypto`, o sal e as iterações do PBKDF2, a etiqueta do AES-GCM e o contador do AES-CTR.
 
 **Docs:** [MDN: SubtleCrypto](https://developer.mozilla.org/pt-BR/docs/Web/API/SubtleCrypto).
+
+### `hash-wasm`, o Argon2id num Worker
+
+A Web Crypto não tem Argon2id, e o nível 4 o usa: ele vem da `hash-wasm`, só o arquivo do Argon2id (`argon2.umd.min.js`, cerca de 30 KB, em WebAssembly). É a única dependência que vai ao navegador. Ela entra pelo pnpm, em `dependencies` com a versão exata, e o `pnpm vendor` (`scripts/vendor.mjs`) copia o arquivo e a licença do pacote instalado para `public/vendor/hash-wasm/`; o `test/vendor.test.js` compara o sha256 de cada cópia com o do pacote. O `public/js/argon2-trabalhador.js`, um Worker clássico, a carrega com `importScripts` e deriva uma chave por mensagem, medindo o tempo lá dentro, para a página continuar respondendo durante o ataque.
+
+**Por que esta:** em WebAssembly, o Argon2id fica perto da velocidade nativa, e o tempo que a página mede é o custo real de um palpite. Alternativas descartadas: a `@noble/hashes`, em JavaScript puro, que a própria biblioteca diz rodar cerca de 5 vezes mais devagar que o nativo e que exageraria a proteção; a `argon2-browser`, sem versão nova desde 2021; e uma CDN, que o site não usa. Trade-off: um passo à mão, `pnpm vendor`, depois de cada atualização dela, que o teste cobra.
+
+**Estudar:** os parâmetros do Argon2id (memória, passadas, vias), Worker clássico e `importScripts`, `postMessage`.
+
+**Docs:** [hash-wasm (em inglês)](https://github.com/Daninet/hash-wasm), [MDN: Web Workers](https://developer.mozilla.org/pt-BR/docs/Web/API/Web_Workers_API).
 
 ---
 
@@ -103,7 +113,7 @@ O Playwright abre as páginas num navegador de verdade e testa o que o `node:tes
 
 ### pnpm 12
 
-O gerenciador de pacotes. A versão fica no campo `packageManager` do `package.json`, e o CI a lê de lá. A configuração mora em `pnpm-workspace.yaml`: `minimumReleaseAge` de uma semana, a mesma espera do Dependabot. Todas as dependências são de desenvolvimento; nenhuma vai ao navegador.
+O gerenciador de pacotes. A versão fica no campo `packageManager` do `package.json`, e o CI a lê de lá. A configuração mora em `pnpm-workspace.yaml`: `minimumReleaseAge` de uma semana, a mesma espera do Dependabot. Só uma dependência vai ao navegador, a `hash-wasm`, copiada para `public/` pelo `pnpm vendor`; as outras são de desenvolvimento.
 
 **Por que este:** lockfile estrito e o `minimumReleaseAge`, que dá ao `pnpm install` a mesma espera de uma semana do Dependabot: uma versão recém-publicada pode estar quebrada ou comprometida no dia em que sai.
 
@@ -113,7 +123,7 @@ O gerenciador de pacotes. A versão fica no campo `packageManager` do `package.j
 
 ### ESLint 10 e as guardas do navegador
 
-Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`) dos do Node (o resto). Em `public/`, ela traz as guardas do navegador, feitas só com regras do próprio ESLint: `no-restricted-properties`, `no-restricted-globals` e `no-restricted-syntax` recusam montar HTML a partir de texto, abrir qualquer conexão de rede e guardar dado no navegador (`localStorage`, `sessionStorage`, IndexedDB e cookie), e `no-eval`, `no-new-func` e `no-implied-eval` recusam executar código montado de texto. `Worker` fica permitido. `test/guardas-lint.test.js` confere cada regra pela API do ESLint.
+Encontra erro de lógica no código (variável não definida, `==` no lugar de `===`, `var`). A configuração em `eslint.config.mjs` separa os globais do navegador (`public/`), os do Worker do Argon2id (`public/js/argon2-trabalhador.js`, um script clássico) e os do Node (o resto), e ignora a cópia da biblioteca em `public/vendor/`. Em `public/`, ela traz as guardas do navegador, feitas só com regras do próprio ESLint: `no-restricted-properties`, `no-restricted-globals` e `no-restricted-syntax` recusam montar HTML a partir de texto, abrir qualquer conexão de rede e guardar dado no navegador (`localStorage`, `sessionStorage`, IndexedDB e cookie), e `no-eval`, `no-new-func` e `no-implied-eval` recusam executar código montado de texto. `Worker` fica permitido. `test/guardas-lint.test.js` confere cada regra pela API do ESLint.
 
 **Por que este:** é o linter padrão do ecossistema, e as regras do núcleo falham no pre-commit, antes da revisão, sem acrescentar dependência. Alternativa descartada: um plugin de segurança de terceiros. Trade-off: o lint pega o uso direto, não o disfarçado (uma propriedade montada por texto); no navegador, quem barra o resto é a política de segurança de conteúdo (CSP).
 
@@ -147,7 +157,7 @@ Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e ou
 
 ### `cryptography`
 
-A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 a 3 vem do `AESGCM` dela, e o Argon2id da correção do nível 3, do `Argon2id`. O `python/gerar_cofres.py` também a usa para gerar o cofre da Dora. Ela não vai ao navegador; o site cifra pela Web Crypto.
+A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 a 4 vem do `AESGCM` dela, o Argon2id da correção do nível 3, do `Argon2id`, e o AES-CTR do erro do nível 4, do `Cipher`. O `python/gerar_cofres.py` também a usa para gerar os cofres. Ela não vai ao navegador; o site cifra pela Web Crypto.
 
 **Por que este:** é a biblioteca de criptografia de referência do Python, mantida pela PyCA, e o projeto nunca escreve um algoritmo próprio. Alternativa descartada: PyCryptodome, menos usada e com uma API mais baixa.
 
@@ -211,7 +221,7 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 | `fonttools`      | O `pyftsubset` que reduz as fontes ao latim ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)); em `python/`, lê o mapa de caracteres no `test_fontes.py`. |
 | `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                               |
 | `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                             |
-| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux.                                                                                                  |
+| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux; `public/vendor/` fica como o pacote, byte a byte.                                                |
 | `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.             |
 
 ---
