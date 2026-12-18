@@ -1,7 +1,9 @@
 # --- 1. GERADOS E DE TERCEIROS ---
-# Não são do projeto para formatar: as dependências e o lockfile, escrito pelo pnpm.
+# Não são do projeto para formatar: as dependências, o lockfile, escrito pelo pnpm, e a cópia da
+# biblioteca que vai ao navegador (`pnpm vendor`), que tem de ficar igual ao pacote byte a byte.
 node_modules
 pnpm-lock.yaml
+public/vendor
 
 # --- 2. SAÍDA DE TESTE ---
 # Relatório de cobertura, recriável com `pnpm test:coverage`; resultados e relatório do

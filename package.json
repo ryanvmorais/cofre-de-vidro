@@ -16,7 +16,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
-    "test:navegador": "playwright test"
+    "test:navegador": "playwright test",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "dependencies": {
+    "hash-wasm": "4.13.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
