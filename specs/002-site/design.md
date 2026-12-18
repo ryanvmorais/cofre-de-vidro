@@ -1,0 +1,275 @@
+---
+feature: O site, com a página inicial, os cinco cofres, o guia do gerenciador, as licenças e a página de erro
+status: aprovado
+date: 2026-12-18
+related:
+  - 002-site/requirements.md
+  - 002-site/tasks.md
+origin: concepção
+---
+
+# 002 — O site — Design
+
+## Visão geral da abordagem
+
+O site é um conjunto de páginas HTML estáticas em `public/`, cada uma com o seu CSS e um módulo ES próprio, carregados como estão. A lógica de cada nível (montar a lista de palpites, estimar o tempo, desfazer um disfarce, decidir o que uma proteção resolve) vive em módulos puros, sem DOM, que o `node:test` importa sem transformação. A ligação com a página (botões, visor, cofre, região de status) fica em módulos separados, testados num navegador de verdade pelo Playwright.
+
+A criptografia vem de dois lugares. PBKDF2, AES-GCM e AES-CTR vêm da Web Crypto, igual no navegador e no Node. O Argon2id vem da `hash-wasm`, cujo arquivo do Argon2id é copiado do pacote para `public/vendor/` e roda num Worker. Os cofres fictícios são gerados por um script Python com a biblioteca `cryptography`, e os testes em JavaScript os abrem. Os trechos de Python mostrados nas páginas são arquivos de `python/`, executados no CI. Cada página declara uma CSP estrita por `<meta>`, e o site não faz conexão de rede, não carrega nada de outra origem e não guarda nada.
+
+## Layout de módulos / componentes
+
+```text
+public/
+  index.html  nivel-1.html … nivel-5.html  gerenciador.html  licencas.html  404.html
+  favicon.svg  apple-touch-icon.png  social.png
+  css/
+    site.css                    cores, tipos, cabeçalho, menu, sala do cofre e rodapé
+    cofre.css                   o cofre de vidro em 3D e os estados dele
+    nivel.css                   o padrão dos níveis: etapas, visor, status, código
+    inicio.css  cofres.css      a página inicial e a faixa dos cinco cofrinhos
+    paginas.css                 gerenciador, licenças e erro
+  fontes/
+    familjen-grotesk/           FamiljenGrotesk-latin.woff2 e OFL.txt
+    martian-mono/               MartianMono-latin.woff2 e OFL.txt
+  vendor/hash-wasm/             argon2.umd.min.js e LICENSE, copiados do pacote
+  js/
+    logica/                     módulos puros, sem DOM
+      palavras.js               as 100 palavras e os finais de cada nível
+      palpites.js               monta a lista de palpites e a conta que a descreve
+      tempo.js                  formata e estima tempos a partir de medições
+      cifra.js                  PBKDF2, AES-GCM e AES-CTR pela Web Crypto; troca de bytes
+      esconderijo.js            nível 1: monta a pilha de arquivos e a busca pelo conteúdo
+      disfarce.js               nível 2: Base64, hexadecimal, inversão, bits e o atacante
+      protecoes.js              nível 5: o que cada proteção faz a cada problema
+      perguntas.js              gerenciador: fichas, contagem e texto do status
+    dados/
+      cofres.js                 sal, IV e cifrado de cada cofre, em Base64 (gerado)
+      arquivos.js               o conteúdo em texto dos níveis 1 e 2
+    paginas/                    ligação com a página
+      site.js                   menu: fecha o "Níveis" com Esc e clique fora
+      nivel.js                  padrão comum: etapas, botão de ação, visor, status, rolagem
+      cofre.js                  estados e animação do cofre (fase em body[data-fase])
+      nivel-1.js … nivel-5.js  gerenciador.js
+    argon2-trabalhador.js       Worker clássico: importScripts do vendor, uma derivação por mensagem
+python/
+  pyproject.toml  uv.lock  .python-version
+  codigos/nivel_1/erro.py  codigos/nivel_1/correcao.py  …  nivel_5
+  gerar_cofres.py               gera public/js/dados/cofres.js
+  test_codigos.py               executa cada trecho e confere o resultado
+  test_fontes.py                confere que as fontes cobrem os caracteres do site
+scripts/
+  vendor.mjs                    copia o Argon2id da hash-wasm para public/vendor/
+  reduzir-fontes.md             o comando do fonttools que gera os .woff2
+e2e/
+  servidor.mjs                  servidor estático local de public/, com o 404
+  *.spec.js                     uma por página, mais CSP, rede e acessibilidade
+test/
+  cifra.test.js  palpites.test.js  tempo.test.js  disfarce.test.js  esconderijo.test.js
+  protecoes.test.js  perguntas.test.js  cofres.test.js  paginas.test.js  vendor.test.js
+playwright.config.mjs
+```
+
+## Modelo de dados
+
+| Dado              | Forma                                                                                          | Onde                            |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ------------------------------- |
+| Conta             | `[servico, usuario, senha]`, três `string`                                                     | conteúdo de todo cofre          |
+| Cofre PBKDF2      | `{ sal, iv, cifrado }` em Base64, `iteracoes: 1000`                                            | `dados/cofres.js`, nível 3      |
+| Cofre Argon2id    | `{ sal, iv, cifrado }` em Base64, `memoria: 19456`, `passadas: 2`, `vias: 1`, `bytes: 32`      | `dados/cofres.js`, níveis 4 e 5 |
+| Lista de palpites | `{ palpites: string[], conta: string }`, a conta em texto ("100 palavras × 5 finais × 2")      | `logica/palpites.js`            |
+| Resultado         | `{ abriu: boolean, posicao: number \| null, total: number, ms: number, estimado: boolean }`    | retorno dos ataques             |
+| Fase da página    | `fechado`, `atacando`, `aberto`, `resistiu`, `erro`, em `body[data-fase]`; `semjs` no carregar | `paginas/cofre.js`              |
+| Resposta do guia  | `"sim" \| "nao" \| "naosei" \| null`, uma por pergunta, seis no total                          | `logica/perguntas.js`           |
+
+Os cofres são os do desenho de referência: o da Dora (senha mestra `girassol123`) e o do Caio (`varanda-tijolo-neblina-garfo-apito`), quatro contas inventadas cada; o nível 3 tranca na hora um cofre novo com outras quatro. A lista do nível 4 tem 500 palpites (100 palavras × os finais `""`, `1`, `123`, `12`, `1234`), e a senha da Dora é o 237º.
+
+## Componentes
+
+### Páginas e estrutura comum
+
+Cada página é um HTML completo, escrito à mão, com o mesmo cabeçalho e o mesmo rodapé (ADR-3). O `<head>` abre com o `<meta charset>` e a CSP (ADR-8), seguidos de título, descrição, `og:*` com a imagem social, ícones e as folhas de estilo. O código Python de cada nível é HTML estático (`<pre><code data-codigo="nivel-1/erro">`), visível sem JavaScript. O `<noscript>` de cada nível traz o aviso do RF-02, e o cofre começa com o conteúdo embaralhado e o botão desabilitado; o módulo da página habilita o botão quando carrega.
+
+### Lógica pura (`public/js/logica/`)
+
+Cada módulo exporta funções sem efeito colateral, com JSDoc completo. As que medem tempo recebem o relógio por parâmetro (`agora = () => performance.now()`), e os testes injetam um relógio falso. As que rodam um laço longo (os ataques do nível 3) recebem a função que cede a vez ao navegador, para a página passar `requestAnimationFrame` e o teste, uma promessa resolvida.
+
+### Ataques e Worker
+
+O nível 3 ataca na própria página: a cada palpite, `cifra.js` deriva a chave com PBKDF2 e tenta o AES-GCM, e a etiqueta que bate marca o palpite certo. Com 600.000 iterações, `tempo.js` mede três palpites e estima o total com a conta à vista, e o palpite certo é conferido de verdade (RF-08).
+
+O nível 4 manda cada palpite ao `argon2-trabalhador.js`, que deriva a chave com a `hash-wasm`, mede o tempo da derivação e devolve a chave; a página tenta o AES-GCM. Um Worker só, um palpite por vez, para que "Pular para o fim" interrompa entre dois palpites (RNF-08).
+
+### Cofre de vidro (`paginas/cofre.js`, `cofre.css`)
+
+O cofre é CSS 3D sobre HTML, sem imagem. A fase da página, em `body[data-fase]`, decide o que o CSS mostra: a porta, os pinos, a barra, o visor e o papel. O aro do disco do nível 3 é montado com `createElementNS`, sem `innerHTML`.
+
+### Pares Python (`python/`)
+
+Cada nível tem `erro.py` e `correcao.py`, iguais caractere por caractere ao que a página mostra. O `test_codigos.py` roda cada trecho com `runpy` numa pasta temporária e confere o resultado: o erro guarda a senha legível ou aceita o arquivo adulterado, e a correção não guarda a senha legível ou recusa o arquivo adulterado (ADR-12). O `gerar_cofres.py` usa a mesma biblioteca para gerar os cofres.
+
+### Desenho
+
+O desenho de referência cobre 390 e 1280 px, os temas claro e escuro e o alto contraste, estado por estado. As decisões dele:
+
+- **Ideia.** A sala do cofre ocupa o topo de cada página, sempre escura; abaixo dela a página é clara e quieta. O coral aparece num lugar só: no cofre que caiu.
+- **Cofre.** De vidro, em 3D só com CSS: pinos redondos com guias, blocos de encaixe na lateral, dobradiças de barril, parafusos no visor e uma barra, vista pelo vidro, que liga os pinos e recua com eles antes de a porta girar. Os níveis 1 e 2 não têm tranca. Desktop: 584 × 412 px, 270 px de fundo, disco de 180 px. Abaixo de 1250 px: 316 × 404 px, 140 px de fundo, disco de 132 px.
+- **Marca.** O cofre de frente, com papel à vista, disco de três hastes e pés (o ícone oficial da spec 001), a 34 px no cabeçalho.
+- **Faixa dos níveis no início.** Cinco cofrinhos de vidro no mesmo traço: o 2 mostra Base64, o 4 tem porta grossa e pinos, o 5 tem a linha tracejada que leva a combinação até um papel de fora.
+- **Gerenciador.** Uma ficha por pergunta no fundo do cofre: verde no sim, rachada no não, cinza no não sei. Quando as fichas saem de vista, uma barra presa no pé repete as fichas e o visor; no celular, na largura da tela, e no desktop, no pé da coluna das perguntas.
+- **Menu.** Abaixo de 900 px, botão de três linhas que vira X e abre um `popover` nativo; a partir de 900 px, itens em linha, com "Níveis" num `<details>` suspenso.
+- **Rodapé.** "Código aberto · Apache-2.0" à direita, sem link.
+- **Cores** (claro / escuro): fundo `#fff` / `#061c1e`, texto `#0a2b2c` / `#dff3ee`, linha `#9fc9c0` / `#2b6664`, vidro `#d8f3ec` / `#0d3537`, código `#e6f3ef` / `#0c2c2e`, caiu `#ffe0d3` / `#57291c`, botão `#0b4a4b` / `#eafaf5`, foco `#0b7a6b` / `#6fe3cf`. A sala e o cabeçalho usam sempre as cores escuras, com foco `#8ff0de`.
+- **Tipos.** Familjen Grotesk (400 a 700) no texto; Martian Mono (400 a 600, largura de 75% a 112,5%) nas senhas, no código e nos papéis, a 75% de largura nos dados. Tamanhos no desktop: cartaz 52 px, título 40, seção 32, bloco 22, corpo 16 com altura de linha 1,6, apoio 14. Abaixo de 900 px: 36, 30, 25, 20; entre 900 e 1100 px, o cartaz cai para 44.
+- **Medidas.** Margem lateral `max(40px, 50vw − 600px)`, 20 px abaixo de 900 px. Cabeçalho de 72 px (60 no celular). Botão com 52 px de altura mínima e 196 px de largura mínima; alvos de toque de 44 px; foco em contorno de 3 px com 3 px de afastamento.
+
+## Interfaces
+
+**Endereços.** `/`, `/nivel-1.html` a `/nivel-5.html`, `/gerenciador.html`, `/licencas.html`; `404.html` para qualquer outro. Todo link, folha de estilo e script usa caminho a partir da raiz (ADR-10).
+
+**CSP** (ADR-8), a mesma em todas as páginas:
+
+```text
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'
+```
+
+**Worker do Argon2id.**
+
+- Entrada: `{ id, senha, sal, memoria, passadas, vias, bytes }`, com `sal` em `Uint8Array`.
+- Saída: `{ id, chave, ms }`, com `chave` em `Uint8Array` e `ms` medido dentro do Worker; ou `{ id, erro }`.
+
+**Trechos de código.** O atributo `data-codigo="nivel-N/erro"` (ou `/correcao`) liga o bloco da página a `python/codigos/nivel_N/erro.py`.
+
+**Scripts do `package.json`.** `vendor` (copia o Argon2id), `test:navegador` (Playwright). Os quatro do portão continuam os mesmos.
+
+**Jobs do CI.** `qualidade` e `seguranca` continuam iguais. `python` instala o `uv` e roda `uv sync --locked`, `ruff check`, `ruff format --check` e `pytest`. `navegador` instala o Chromium, o Firefox e o WebKit do Playwright e roda `pnpm test:navegador`. Os dois novos entram como checks exigidos no ruleset `proteger-main`, depois de existirem na `main`.
+
+## ADRs
+
+### ADR-1 — Argon2id da `hash-wasm`
+
+**Decisão.** O Argon2id vem da `hash-wasm` 4.13.0 (MIT), só o arquivo `argon2.umd.min.js` (cerca de 30 KB).
+**Alternativas.** (a) `@noble/hashes`, em JavaScript puro, sem WebAssembly; (b) `argon2-browser`, sem versão nova desde 2021.
+**Porquê.** O nível 4 mede o custo de um palpite. A própria `@noble/hashes` avisa que o Argon2id em JavaScript roda cerca de 5 vezes mais devagar que o nativo; com ela, o tempo mostrado exageraria a proteção (RNF-04). A `hash-wasm`, em WebAssembly, fica perto do nativo.
+**Trade-off.** O WebAssembly exige que o contexto que o executa permita compilá-lo (ADR-8).
+
+### ADR-2 — A biblioteca do navegador entra pelo pnpm e é copiada para `public/vendor/`
+
+**Decisão.** A `hash-wasm` fica em `dependencies`, com versão exata. `pnpm vendor` copia o `dist/argon2.umd.min.js` e a licença do pacote instalado para `public/vendor/hash-wasm/`, e um teste compara o sha256 da cópia com o do pacote.
+**Alternativas.** (a) Baixar o arquivo e guardá-lo à mão; (b) importar de uma CDN.
+**Porquê.** A biblioteca continua sob Dependabot, `pnpm audit` e a espera de 7 dias; um bump sem a cópia reprova o CI. A CDN fica proibida pelo RNF-01.
+**Trade-off.** Um passo manual (`pnpm vendor`) depois de cada bump, que o teste cobra.
+
+### ADR-3 — Cabeçalho e rodapé escritos à mão em cada página
+
+**Decisão.** Cada HTML traz o cabeçalho e o rodapé completos. Um teste confere que são iguais em todas as páginas, a menos do `aria-current` do item da página.
+**Alternativas.** (a) Um gerador que monta as páginas a partir de partes, com o resultado versionado; (b) montar o cabeçalho por JavaScript.
+**Porquê.** O arquivo versionado continua sendo o que o navegador recebe (RNF-01 da spec 001), e o site funciona sem JavaScript (RF-02).
+**Trade-off.** Mudar o cabeçalho é mudar nove arquivos; o teste diz qual ficou para trás.
+
+### ADR-4 — Fontes em woff2 reduzidas ao latim, servidas pelo site
+
+**Decisão.** As fontes variáveis do repositório google/fonts (`FamiljenGrotesk[wght].ttf` e `MartianMono[wdth,wght].ttf`, OFL 1.1) são convertidas uma vez para woff2, reduzidas ao Latim Básico, Latim-1, pontuação geral e os símbolos que o site usa (`×`, `÷`, `−`, `→`, `·`). O comando do `fonttools` fica em `scripts/reduzir-fontes.md`.
+**Alternativas.** (a) Servir o TTF inteiro; (b) usar a fonte do sistema.
+**Porquê.** O RNF-01 proíbe a fonte de outra origem, e o TTF completo pesa várias vezes o necessário. As duas licenças não reservam nome de fonte, então a versão reduzida mantém o nome.
+**Trade-off.** Um caractere novo fora do recorte cai na fonte reserva; o `test_fontes.py` cobra.
+
+### ADR-5 — Pares Python em `python/`, com `uv`, num job próprio
+
+**Decisão.** `python/` tem `pyproject.toml`, `uv.lock` e `.python-version` (a versão estável mais nova), com `cryptography` em dependência e `pytest`, `ruff` e `fonttools[woff]` em dev. O job `python` roda ruff e pytest. Sem mypy: os trechos são código para ler na tela, e anotação de tipo neles atrapalha a lição.
+**Alternativas.** (a) Um passo no job `qualidade`; (b) não executar os trechos.
+**Porquê.** Quem só mexe no JavaScript não precisa de Python; e um trecho errado na tela é o defeito mais caro de um site educativo (decisão resolvida 5).
+**Trade-off.** Dois ecossistemas no Dependabot (`npm` e `uv`) e um check exigido a mais.
+
+### ADR-6 — Cofres gerados em Python e abertos nos testes em JavaScript
+
+**Decisão.** `python/gerar_cofres.py` gera sal, IV e cifrado de cada cofre com a `cryptography` e escreve `public/js/dados/cofres.js`. O `test/cofres.test.js` abre cada cofre com a senha dele (PBKDF2 pela Web Crypto do Node; Argon2id pela `hash-wasm`) e confere as contas, a posição da senha da Dora e a ausência da do Caio na lista.
+**Alternativas.** (a) Gerar os cofres em JavaScript; (b) guardar os cofres sem o gerador.
+**Porquê.** Um cofre feito em Python e aberto pelo navegador prova que os dois lados concordam, que é o que o código na tela ensina.
+**Trade-off.** Regerar os cofres muda o arquivo inteiro, porque sal e IV são sorteados.
+
+### ADR-7 — Playwright e axe num job `navegador`
+
+**Decisão.** `@playwright/test` e `@axe-core/playwright` em `devDependencies`. As specs de `e2e/` sobem o `e2e/servidor.mjs` e testam cada página e cada estado. No CI, Chromium, Firefox e WebKit; localmente, só o Chromium, salvo pedido.
+**Alternativas.** (a) Só `node:test`, com a ligação da página conferida à mão; (b) um DOM simulado (jsdom).
+**Porquê.** A maior parte do código é ligação com a página, e o DOM simulado não tem Web Crypto, Worker, WebAssembly, CSP nem leiaute. O WebKit cobre o motor do Safari (RNF-07).
+**Trade-off.** O job baixa três navegadores e leva minutos; o ataque do nível 4 roda em velocidade real.
+
+### ADR-8 — CSP estrita por `<meta>`, sem exceção nas páginas
+
+**Decisão.** Todas as páginas declaram a mesma CSP (seção "Interfaces"), sem `'unsafe-inline'` nem `'wasm-unsafe-eval'`. O WebAssembly roda só no Worker, que, carregado por URL, segue a política que vem com o próprio arquivo, não a da página.
+**Alternativas.** (a) `'wasm-unsafe-eval'` na página do nível 4, como o RNF-01 permite; (b) CSP só por cabeçalho HTTP.
+**Porquê.** É a política mais estrita que o desenho comporta: o desenho de referência não tem estilo, script nem atributo de evento inline. O cabeçalho HTTP depende da hospedagem, que está fora desta spec.
+**Trade-off.** Por `<meta>`, `frame-ancestors` não vale; e o Worker fica sem política própria até a hospedagem enviar cabeçalhos.
+
+### ADR-9 — Lógica pura separada da página, com relógio injetado
+
+**Decisão.** Toda regra fica em `public/js/logica/`, sem DOM, com o tempo e a cessão de vez recebidos por parâmetro; `public/js/paginas/` só liga a lógica aos elementos.
+**Alternativas.** (a) O código do desenho de referência como está, um arquivo por página, lógica e DOM juntos.
+**Porquê.** A lógica fica testável no `node:test`, sem relógio de verdade (RNF-03 da spec 001), e cada página fica fina.
+**Trade-off.** A transposição reorganiza o JavaScript do desenho; a aparência e o comportamento não mudam, e a comparação por página o confirma.
+
+### ADR-10 — Caminhos a partir da raiz
+
+**Decisão.** Links, folhas de estilo, scripts, fontes e o Worker usam caminhos a partir da raiz (`/css/site.css`).
+**Alternativas.** (a) Caminhos relativos.
+**Porquê.** A página de erro é servida em qualquer endereço, inclusive em pastas que não existem, e o caminho relativo quebraria nela; com todos iguais, o cabeçalho é o mesmo em todas as páginas (ADR-3).
+**Trade-off.** O site precisa ser servido na raiz do domínio, e o arquivo aberto direto do disco não carrega os estilos.
+
+### ADR-11 — Worker clássico com `importScripts`
+
+**Decisão.** O `argon2-trabalhador.js` é um Worker clássico que carrega `/vendor/hash-wasm/argon2.umd.min.js` com `importScripts`.
+**Alternativas.** (a) Worker de módulo com o ESM da `hash-wasm`, que só existe para o pacote inteiro (cerca de 211 KB).
+**Porquê.** O UMD só do Argon2id tem cerca de 30 KB, e o Worker clássico roda em todo navegador do RNF-07.
+**Trade-off.** O Worker não é módulo ES; o `tsc` o confere como script.
+
+### ADR-12 — A conferência dos trechos Python fica num teste ao lado
+
+**Decisão.** O RF-04 pede que cada trecho seja executado e confira o próprio resultado; a conferência fica no `test_codigos.py`, que executa o trecho e inspeciona o que ele produziu.
+**Alternativas.** (a) `assert` no fim de cada trecho.
+**Porquê.** O trecho é o que a página mostra; um `assert` nele seria ruído na lição.
+**Trade-off.** O trecho sozinho não falha; quem o roda fora do teste não vê a conferência.
+
+## Impacto no código existente
+
+- `package.json`: `hash-wasm` em `dependencies`; `@playwright/test` e `@axe-core/playwright` em `devDependencies`; scripts `vendor` e `test:navegador`.
+- `eslint.config.mjs`: o bloco de `public/**` ganha os globais de Worker para o `argon2-trabalhador.js` e ignora `public/vendor/`; as guardas não mudam.
+- `tsconfig.json`: exclui `public/vendor/`; inclui `e2e/` e `scripts/`.
+- `.prettierignore`: `public/vendor/`.
+- `.gitignore`: `python/.venv/`, `test-results/`, `playwright-report/`.
+- `.github/workflows/ci.yml`: jobs `python` e `navegador`, com as mesmas regras de SHA, `runs-on` e `persist-credentials`.
+- `.github/dependabot.yml`: ecossistema `uv` em `python/`, agrupado como os outros.
+- Ruleset `proteger-main`: `python` e `navegador` como checks exigidos.
+- `README.md`, `README.en.md`, `CLAUDE.md`, `docs/stack.md`, `CONTRIBUTING.md`: as páginas, o Python no CI, o Playwright e a dependência que vai ao navegador.
+
+## Riscos
+
+- **O Firefox ou o Safari aplicam a CSP da página ao Worker.** O WebAssembly seria bloqueado no nível 4. Mitigação: o teste no navegador roda nos três motores; se um bloquear, o nível 4 ganha `'wasm-unsafe-eval'`, que o RNF-01 permite, registrado em "Desvios".
+- **O Prettier muda espaço em branco do HTML ou do CSS e altera o leiaute.** Mitigação: a comparação com o desenho de referência, página a página; se mudar, o arquivo ganha a regra do Prettier que preserva o espaço, registrada em "Desvios".
+- **O Argon2id é lento num celular fraco.** Quinhentos palpites podem passar de um minuto. Mitigação: "Pular para o fim" estima o total depois de poucos palpites, com a conta à vista.
+- **A cópia da `hash-wasm` fica velha depois de um bump.** Mitigação: `test/vendor.test.js` compara o sha256.
+- **O ruleset exige um check que ainda não existe na `main`.** Todo PR travaria. Mitigação: o check entra no ruleset depois do merge do PR que cria o job.
+- **Um caractere novo no texto fica fora do recorte da fonte.** Mitigação: `test_fontes.py` varre o texto das páginas.
+
+## Estratégia de testes
+
+Pontos de encaixe:
+
+| Ponto                                                                    | O que pega                                                                                                                                                                                         | O que deixa passar                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Funções exportadas de `public/js/logica/*.js`                            | lista de palpites, conta, estimativa, formato do tempo, disfarces, bits, regras do nível 5 e do gerenciador                                                                                        | a ligação com a página                                     |
+| `cifra.js` e `dados/cofres.js`, com a Web Crypto do Node e a `hash-wasm` | cofre que não abre, parâmetro errado, posição da senha, troca de bytes que o AES-GCM não recusa                                                                                                    | diferença entre a Web Crypto do Node e a do navegador      |
+| Os HTML de `public/`, lidos como texto (`test/paginas.test.js`)          | CSP ausente ou fora do lugar, recurso de outra origem, cabeçalho ou rodapé divergente, trecho Python diferente do `.py`, metadado ausente, `lang` errado                                           | comportamento que depende do JavaScript                    |
+| `public/vendor/` contra `node_modules/hash-wasm` (`test/vendor.test.js`) | cópia velha ou alterada                                                                                                                                                                            | falha da própria biblioteca                                |
+| Os trechos e as fontes, pelo `pytest`                                    | trecho que não roda, erro que não mostra o erro, correção que não corrige, caractere sem glifo                                                                                                     | trecho correto que a página explica mal                    |
+| As páginas no navegador, pelo Playwright                                 | botão quebrado, estado errado, status não anunciado, violação de CSP, pedido de rede, violação do axe nos dois temas, rolagem horizontal a 360 px, página sem JavaScript, navegador sem Web Crypto | diferença visual fina, que a comparação com o desenho pega |
+
+- **Unidade no `node:test`, ponta a ponta no Playwright.** Nada é simulado além do relógio e da cessão de vez, injetados na lógica. Senhas, contas e cofres são os inventados do site ou escritos no teste.
+- **Nenhum teste usa a rede.** O Playwright fala só com o servidor local e falha a qualquer pedido para outra origem. O nível 3 usa o custo real de 1.000 iterações; o de 600.000 é testado pela estimativa, com relógio falso.
+- **Controle positivo de cada teste negativo:**
+  - "nenhum recurso de outra origem": uma página de exemplo, escrita no teste, com um `<script src="https://…">` é recusada;
+  - "nenhuma violação de CSP": uma página de exemplo com script inline dispara o detector;
+  - "nenhuma violação do axe": uma página de exemplo com imagem sem `alt` é apontada;
+  - "o AES-GCM recusa o adulterado": o mesmo cofre sem byte trocado abre;
+  - "a senha do Caio não está na lista": a da Dora está, na posição 237.
+- **Visto falhando:** cada guarda é sabotada uma vez antes de entrar (um byte a mais na cópia do vendor, um espaço a mais num trecho Python, uma `<link>` para outra origem, um botão sem rótulo, a regra do nível 5 invertida), e o PR registra a sabotagem e o resultado.
+- **Comparação com o desenho de referência:** em cada etapa, a página nova é comparada estado por estado, a 390 e 1280 px, nos dois temas, até não restar diferença; o resultado vai no PR da etapa.

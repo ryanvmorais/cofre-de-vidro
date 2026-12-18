@@ -46,3 +46,4 @@ O site não tem versão numerada. A tabela ganha uma linha quando a spec é aber
 | Spec                 | Escopo                                                                                                                            | Status    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | [001](001-fundacao/) | A fundação: portão de qualidade, guardas do navegador, CI, cadeia de suprimentos, proteção da `main`, hooks, marca e documentação | concluído |
+| [002](002-site/)     | O site: página inicial, os cinco níveis de cofre, o guia do gerenciador, licenças e página de erro                                | aprovado  |
