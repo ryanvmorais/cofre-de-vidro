@@ -125,5 +125,5 @@ export const relatarBusca = (escolhas) => {
     feitos.length > 1 ? `${feitos.slice(0, -1).join(", ")} e ${feitos.at(-1)}` : feitos[0];
   // "As dez pastas" e "os 5.000 arquivos" são plurais mesmo sozinhos.
   const plural = feitos.length > 1 || escolhas.pastas || escolhas.multidao;
-  return `A busca lê o conteúdo, então ${lista} não ${plural ? "seguraram" : "segurou"} nada.`;
+  return `A busca lê o conteúdo, então ${lista} não ${plural ? "seguraram" : "segurou"} nada: esconder não é trancar.`;
 };

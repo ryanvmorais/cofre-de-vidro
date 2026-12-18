@@ -68,7 +68,9 @@ iniciarNivel({
     },
   },
   esconder: {
-    intro: "Agora o arquivo é seu. Esconda como quiser, e o atacante procura pela palavra “senha”.",
+    // As aspas curvas são a tipografia do texto da página, de propósito (e2e/nivel-1.spec.js).
+    intro:
+      "Agora você está no lugar da Dora. Esconda o arquivo como quiser, e o atacante procura pela palavra “senha”.",
     botao: "Esconder e deixar procurar",
     deNovo: "Procurar de novo",
     contagem: (escolhas) =>

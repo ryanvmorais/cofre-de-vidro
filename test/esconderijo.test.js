@@ -111,30 +111,30 @@ describe("relatarBusca", () => {
   it("concorda com o único disfarce marcado", () => {
     assert.equal(
       relatarBusca({ nome: true }),
-      "A busca lê o conteúdo, então o nome novo não segurou nada.",
+      "A busca lê o conteúdo, então o nome novo não segurou nada: esconder não é trancar.",
     );
     assert.equal(
       relatarBusca({ oculto: true }),
-      "A busca lê o conteúdo, então a marca de oculto não segurou nada.",
+      "A busca lê o conteúdo, então a marca de oculto não segurou nada: esconder não é trancar.",
     );
     assert.equal(
       relatarBusca({ pastas: true }),
-      "A busca lê o conteúdo, então as dez pastas não seguraram nada.",
+      "A busca lê o conteúdo, então as dez pastas não seguraram nada: esconder não é trancar.",
     );
     assert.equal(
       relatarBusca({ multidao: true }),
-      "A busca lê o conteúdo, então os 5.000 arquivos não seguraram nada.",
+      "A busca lê o conteúdo, então os 5.000 arquivos não seguraram nada: esconder não é trancar.",
     );
   });
 
   it("junta vários disfarces com vírgula e o último com 'e'", () => {
     assert.equal(
       relatarBusca({ nome: true, pastas: true, oculto: true, multidao: true }),
-      "A busca lê o conteúdo, então o nome novo, as dez pastas, a marca de oculto e os 5.000 arquivos não seguraram nada.",
+      "A busca lê o conteúdo, então o nome novo, as dez pastas, a marca de oculto e os 5.000 arquivos não seguraram nada: esconder não é trancar.",
     );
     assert.equal(
       relatarBusca({ nome: true, oculto: true }),
-      "A busca lê o conteúdo, então o nome novo e a marca de oculto não seguraram nada.",
+      "A busca lê o conteúdo, então o nome novo e a marca de oculto não seguraram nada: esconder não é trancar.",
     );
   });
 });

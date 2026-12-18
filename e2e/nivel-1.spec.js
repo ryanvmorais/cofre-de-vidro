@@ -104,6 +104,15 @@ test.describe("nível 1: esconder o arquivo", () => {
     );
   });
 
+  test("a etapa põe a pessoa no lugar da Dora, com a palavra entre aspas tipográficas", async ({
+    page,
+  }) => {
+    // As aspas curvas são a tipografia escolhida para o texto da página; aqui, por escape.
+    await expect(page.locator("#intro")).toHaveText(
+      "Agora você está no lugar da Dora. Esconda o arquivo como quiser, e o atacante procura pela palavra \u{201c}senha\u{201d}.",
+    );
+  });
+
   for (const disfarce of DISFARCES) {
     test(`a busca acha o arquivo com "${disfarce.rotulo}"`, async ({ page }) => {
       const nome = disfarce.rotulo.startsWith("Trocar") ? "bolo.txt" : "contas.txt";
@@ -115,7 +124,9 @@ test.describe("nível 1: esconder o arquivo", () => {
 
       const status = page.getByRole("status");
       await expect(status).toHaveText(ACHOU);
-      await expect(status).toContainText(`A busca lê o conteúdo, então ${disfarce.efeito}.`);
+      await expect(status).toContainText(
+        `A busca lê o conteúdo, então ${disfarce.efeito}: esconder não é trancar.`,
+      );
       const [, posicao, total] = ACHOU.exec((await status.textContent()) ?? "") ?? [];
       const multidao = disfarce.rotulo.startsWith("Misturar");
       expect(lerNumero(total)).toBe(multidao ? 5000 : 40);
@@ -133,7 +144,7 @@ test.describe("nível 1: esconder o arquivo", () => {
     await page.getByRole("button", { name: "Esconder e deixar procurar" }).click();
     await expect(page.getByRole("status")).toHaveText(ACHOU);
     await expect(page.getByRole("status")).toContainText(
-      "o nome novo, as dez pastas, a marca de oculto e os 5.000 arquivos não seguraram nada.",
+      "o nome novo, as dez pastas, a marca de oculto e os 5.000 arquivos não seguraram nada: esconder não é trancar.",
     );
     await expect(page.locator("#palpite")).toHaveText("bolo.txt");
   });

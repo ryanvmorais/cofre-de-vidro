@@ -57,7 +57,7 @@ PR: 1 de 1 (#6).
 ## Etapa 2 — Nível 1, o padrão dos níveis e os pares Python
 
 Bloqueada por: Etapa 0.
-PR: 2 (2a, #7: `python/`, o job `python`, o Dependabot do `uv`, os pares do nível 1 e o teste das fontes; 2b: o padrão dos níveis e a página do nível 1).
+PR: 2 (2a, #7: `python/`, o job `python`, o Dependabot do `uv`, os pares do nível 1 e o teste das fontes; 2b, #9: o padrão dos níveis e a página do nível 1).
 
 - [x] `python/`: `pyproject.toml`, `uv.lock` e `.python-version`, com `cryptography`, `pytest`, `ruff` e `fonttools[woff]`; `.gitignore` com `python/.venv/`. — RNF-10, ADR-5
 - [x] `python/codigos/nivel_1/`: `erro.py` (texto puro) e `correcao.py` (AES-GCM); `python/test_codigos.py` os executa numa pasta temporária e confere que o erro deixa a senha legível e a correção não; visto falhando com a correção trocada pelo erro. — RF-04, ADR-12
@@ -70,7 +70,7 @@ PR: 2 (2a, #7: `python/`, o job `python`, o Dependabot do `uv`, os pares do nív
 - [x] `e2e/nivel-1.spec.js`: o arquivo das contas mostra as senhas e os outros não; cada disfarce é achado; nenhum disfarce dá o aviso; o status é anunciado. — RF-05, RNF-05
 - [x] `nivel-1.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
 - [x] `CLAUDE.md`, `docs/stack.md`, `CONTRIBUTING.md` e os dois README: o Python no CI e os comandos do `uv` (na 2a); o nível 1 no estado do projeto (na 2b). — RNF-10
-- [x] Portão. — Prettier, ESLint e `tsc` verdes; 200 testes no `node:test`; 48 no navegador (Chromium local; os três motores no CI); 27 no `pytest`.
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 200 testes no `node:test`; 49 no navegador (Chromium local; os três motores no CI); 27 no `pytest`.
 
 ## Etapa 3 — Nível 2
 
