@@ -90,7 +90,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 ## Fluxo de trabalho
 
-Desenvolvimento guiado por specs: requirements, design e tasks, cada um aprovado antes do seguinte, numa pasta `specs/NNN-nome/` por marco. Convenções de numeração e status em [specs/README.md](specs/README.md). Uma branch por PR; o PR é mesclado pelo mantenedor depois da revisão. Antes de abrir o PR, rode o portão de qualidade e confira se o README (nas duas línguas), este arquivo e `docs/stack.md` refletem a mudança.
+Desenvolvimento guiado por specs: requirements, design e tasks, cada um aprovado antes do seguinte, numa pasta `specs/NNN-nome/` por marco. Convenções de numeração e status em [specs/README.md](specs/README.md). Uma branch por PR; o PR é mesclado pelo mantenedor depois da revisão. Uma spec vira um PR com os três documentos e os PRs de execução que a linha `PR:` de cada etapa do `tasks.md` planeja (detalhe em [specs/README.md](specs/README.md)). Antes de abrir o PR, rode o portão de qualidade e confira se o README (nas duas línguas), este arquivo e `docs/stack.md` refletem a mudança.
 
 **Issue, PR ou spec, conforme o tamanho da mudança:**
 

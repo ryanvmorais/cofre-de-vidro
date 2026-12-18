@@ -10,7 +10,7 @@ origin: concepção
 
 # 002 — O site — Tasks
 
-Cada etapa é um PR. Em toda página nova, o texto é revisado seção por seção no PR da etapa (decisão resolvida 6), e a página é comparada ao desenho de referência antes do portão.
+A linha `PR:` de cada etapa diz em quantos PRs ela é entregue: são 11 PRs de execução. Em toda página nova, o texto é revisado seção por seção no PR que a entrega (decisão resolvida 6), e a página é comparada ao desenho de referência antes do portão.
 
 O portão de cada etapa:
 
@@ -27,6 +27,7 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 ## Etapa 0 — Estrutura comum e a página de erro
 
 Bloqueada por: nenhuma.
+PR: 1 de 1.
 
 - [ ] `public/fontes/`: as duas fontes em woff2 reduzidas ao latim, com o `OFL.txt` de cada uma; `scripts/reduzir-fontes.md` com o comando do `fonttools` e a origem dos TTF. — RNF-01, ADR-4
 - [ ] `public/css/site.css`: cores, tipos, `@font-face` locais, cabeçalho, menu, sala do cofre e rodapé, transpostos do desenho de referência sem o tema forçado por atributo (o tema segue o sistema). — RNF-06, RNF-09
@@ -44,6 +45,7 @@ Bloqueada por: nenhuma.
 ## Etapa 1 — Página inicial e menu
 
 Bloqueada por: Etapa 0.
+PR: 1 de 1.
 
 - [ ] Ruleset `proteger-main`: `navegador` como check exigido, depois do merge da Etapa 0. — ADR-7
 - [ ] `public/index.html`, `public/css/inicio.css` e `public/css/cofres.css`: a sala com o cofre decorativo, a faixa dos cinco cofrinhos, "Como funciona cada nível", as perguntas do fim, "O que este site não faz" e a chamada ao gerenciador. — RF-01, RF-02
@@ -55,6 +57,7 @@ Bloqueada por: Etapa 0.
 ## Etapa 2 — Nível 1, o padrão dos níveis e os pares Python
 
 Bloqueada por: Etapa 0.
+PR: 2 (2a: `python/`, o job `python`, o Dependabot do `uv`, os pares do nível 1 e o teste das fontes; 2b: o padrão dos níveis e a página do nível 1).
 
 - [ ] `python/`: `pyproject.toml`, `uv.lock` e `.python-version`, com `cryptography`, `pytest`, `ruff` e `fonttools[woff]`; `.gitignore` com `python/.venv/`. — RNF-10, ADR-5
 - [ ] `python/codigos/nivel_1/`: `erro.py` (texto puro) e `correcao.py` (AES-GCM); `python/test_codigos.py` os executa numa pasta temporária e confere que o erro deixa a senha legível e a correção não; visto falhando com a correção trocada pelo erro. — RF-04, ADR-12
@@ -72,6 +75,7 @@ Bloqueada por: Etapa 0.
 ## Etapa 3 — Nível 2
 
 Bloqueada por: Etapa 2.
+PR: 1 de 1.
 
 - [ ] Ruleset `proteger-main`: `python` como check exigido, depois do merge da Etapa 2. — ADR-5
 - [ ] `public/js/logica/disfarce.js` com `test/disfarce.test.js`: Base64, hexadecimal, inversão, os bits de três letras em grupos de 8 e de 6, e o atacante que combina até três passos e para no texto legível. — RF-06
@@ -84,6 +88,7 @@ Bloqueada por: Etapa 2.
 ## Etapa 4 — Nível 3
 
 Bloqueada por: Etapa 2.
+PR: 1 de 1.
 
 - [ ] `public/js/logica/palavras.js` e `public/js/logica/palpites.js` com `test/palpites.test.js`: a lista e a conta de cada combinação de finais; a senha da Dora fica fora das palavras sozinhas e entra com os finais numéricos. — RF-07, RNF-04
 - [ ] `public/js/logica/cifra.js` com `test/cifra.test.js`: PBKDF2-SHA-256 e AES-GCM pela Web Crypto; o palpite certo abre e o errado não. — RF-07, RNF-03
@@ -98,6 +103,7 @@ Bloqueada por: Etapa 2.
 ## Etapa 5 — Nível 4 e licenças
 
 Bloqueada por: Etapa 4.
+PR: 2 (5a: `hash-wasm`, `pnpm vendor`, Worker, cofres Argon2id, AES-CTR e os pares do nível 4; 5b: a página do nível 4 e a de licenças).
 
 - [ ] `package.json`: `hash-wasm` em `dependencies`, com versão exata, e o script `vendor`; `scripts/vendor.mjs` copia o Argon2id e a licença para `public/vendor/hash-wasm/`; `test/vendor.test.js` compara o sha256; visto falhando com um byte a mais na cópia. — RNF-03, ADR-1, ADR-2
 - [ ] `eslint.config.mjs` (globais de Worker, `public/vendor/` ignorado), `tsconfig.json` e `.prettierignore` sem `public/vendor/`. — ADR-2, ADR-11
@@ -115,6 +121,7 @@ Bloqueada por: Etapa 4.
 ## Etapa 6 — Nível 5
 
 Bloqueada por: Etapa 2.
+PR: 1 de 1.
 
 - [ ] `public/js/logica/protecoes.js` com `test/protecoes.test.js`: para cada problema e cada combinação de proteções, "Falha", "Ajuda" ou "Resolve", a contagem dos resolvidos e o texto do status; a senha mais longa não muda nada; visto falhando com uma regra invertida. — RF-11
 - [ ] `python/codigos/nivel_5/`: `erro.py` (preenche sem conferir o endereço) e `correcao.py` (recusa endereço diferente), cobertos pelo `test_codigos.py`. — RF-04
@@ -126,6 +133,7 @@ Bloqueada por: Etapa 2.
 ## Etapa 7 — Guia do gerenciador
 
 Bloqueada por: Etapa 0.
+PR: 1 de 1.
 
 - [ ] `public/js/logica/perguntas.js` com `test/perguntas.test.js`: as fichas, o "N de 6", as perguntas sem resposta e o texto do status em cada mistura de sim, não e não sei. — RF-12
 - [ ] `public/gerenciador.html` e `public/js/paginas/gerenciador.js`: as seis perguntas, o cofre das fichas, "Limpar as respostas" com o foco na primeira pergunta e a barra presa no pé quando as fichas saem de vista; sem JavaScript, as perguntas e o aviso da contagem. — RF-12, RF-02
@@ -136,6 +144,7 @@ Bloqueada por: Etapa 0.
 ## Etapa 8 — Fechamento
 
 Bloqueada por: Etapas 1, 3, 5, 6 e 7.
+PR: 1 de 1.
 
 - [ ] `e2e/links.spec.js`: todo link interno de toda página leva a uma página que existe, e cada nível liga ao seguinte e ao anterior (o 5 ao gerenciador, o 1 ao início). — RF-01
 - [ ] Os dois README: o que o site faz, as páginas e como rodá-lo localmente. — RF-01, RNF-01
