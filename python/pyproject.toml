@@ -1,0 +1,76 @@
+# =============================================================================
+# Os pares de código Python das páginas dos níveis, gerenciados com uv (spec 002, ADR-5).
+#
+#   [project]                 metadados; `cryptography` é a biblioteca que os trechos importam
+#   [dependency-groups] dev   lint, testes e a leitura das fontes (instaladas por padrão)
+#   [tool.*]                  configuração de uv, ruff e pytest
+#
+# Nada daqui vai ao navegador: os trechos rodam no CI, no job `python`. As versões exatas de
+# todo o grafo ficam no uv.lock (`uv lock`); as linhas abaixo são só pisos.
+# =============================================================================
+
+[project]
+name = "cofre-de-vidro"
+version = "0.0.0"
+description = "Os trechos de Python que as páginas do Cofre de Vidro mostram, executados e conferidos."
+# A estável mais nova: nada aqui é publicado nem roda fora do CI e da máquina de quem contribui.
+requires-python = ">=3.15"
+license = "Apache-2.0"
+dependencies = [
+    # O AES-GCM dos trechos corrigidos (e, nas próximas etapas, a geração dos cofres).
+    "cryptography>=51.0.1",
+]
+
+[dependency-groups]
+dev = [
+    # Lê o mapa de caracteres das fontes woff2 do site (test_fontes.py); o extra traz o brotli.
+    "fonttools[woff]>=4.69.1",
+    # Testes, lint e formatação.
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+# --- Resolução (uv) ----------------------------------------------------------
+[tool.uv]
+# Não é um pacote: o `uv sync` instala só as dependências, sem construir o projeto.
+package = false
+# O `uv lock` só aceita uma versão publicada há pelo menos uma semana: o mesmo cooldown do
+# Dependabot e do `minimumReleaseAge` do pnpm.
+exclude-newer = "7 days"
+# Piso sem teto: um uv antigo que não entende a duração relativa acima falha com mensagem clara,
+# em vez de resolver sem corte.
+required-version = ">=0.13"
+
+# --- Lint e formatação (ruff) ------------------------------------------------
+[tool.ruff]
+# 100 colunas, como o Prettier do restante do repositório.
+line-length = 100
+# O alvo é o piso do requires-python.
+target-version = "py315"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, flake8-simplify, flake8-comprehensions,
+# ruff-native, pydocstyle (D213 pelo nome: a convenção google o desliga) e flake8-bandit
+# (segurança).
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF", "D", "D213", "S"]
+ignore = [
+    "D212",  # a docstring abre com `"""` sozinho e o resumo vem na linha seguinte (D213)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Os trechos são o que a página mostra, caractere por caractere: sem docstring (D100), com as
+# variáveis que a página já apresentou e o teste injeta (F821), e com os imports num bloco só,
+# como na tela (I001).
+"codigos/**" = ["D100", "F821", "I001"]
+# O nome do teste diz o que ele prova (D103), e o `assert` é a forma do pytest (S101).
+"test_*.py" = ["D103", "S101"]
+
+[tool.ruff.lint.pydocstyle]
+# Seções do Google (`Args:`, `Returns:`, `Raises:`), como nas docstrings.
+convention = "google"
+
+# --- Testes (pytest) ---------------------------------------------------------
+[tool.pytest]
+strict = true  # strict_config, strict_markers, strict_xfail, strict_parametrization_ids
+addopts = ["-ra"]
+filterwarnings = ["error"]  # aviso vira falha; uma exceção pontual vem com o motivo

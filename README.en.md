@@ -78,6 +78,16 @@ node e2e/servidor.mjs
 
 The browser tests are not in the pre-commit hook, which they would make slow; in CI they run in their own job, in all three browsers.
 
+The Python code that each level shows lives in `python/`, with the test that runs it and the one that checks the site's fonts. It needs [uv](https://docs.astral.sh/uv/), which installs the Python version in `python/.python-version`, and it runs in its own CI job, outside the pre-commit hook:
+
+```bash
+cd python
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run pytest
+```
+
 The code, the commits and the technical documentation in the repository are in Portuguese; this README is the English version of [README.md](README.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). The stack is described in [docs/stack.md](docs/stack.md), the specs in [specs/](specs/) and the guide for Claude Code users in [CLAUDE.md](CLAUDE.md). To report a vulnerability, see [SECURITY.md](SECURITY.md), never a public issue.
 
 ## License

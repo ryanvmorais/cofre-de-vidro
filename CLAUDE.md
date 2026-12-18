@@ -6,7 +6,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 **Cofre de Vidro** é um site estático para aprender segurança de senhas no papel de quem ataca: a pessoa abre cofres de senhas fictícios, do texto puro ao Argon2id, e vê no navegador o que protege uma senha guardada e o que não protege. Os cofres, o ataque e a criptografia rodam no navegador de quem visita: nada sai dele.
 
-Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador. Público, Apache-2.0. Não tem versão numerada.
+Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
 Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, e a página de erro, `404.html`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
@@ -60,6 +60,12 @@ pnpm format
 
 Os testes no navegador (`pnpm test:navegador`) ficam fora do pre-commit, porque pesam: rodam no job `navegador` do CI e, antes do PR que toca `public/`, localmente.
 
+Os pares Python (`python/`) também ficam fora do pre-commit, para quem só mexe no JavaScript não precisar de Python: rodam no job `python` do CI e, antes do PR que toca `python/` ou o texto de uma página (o `test_fontes.py` lê o HTML), localmente:
+
+```bash
+cd python && uv sync --locked && uv run ruff check && uv run ruff format --check && uv run pytest
+```
+
 ## Arquitetura
 
 O que vai ao navegador é o código de `public/`, carregado como está; nada é compilado. A lógica fica em módulos puros, sem DOM, para rodar igual no navegador e nos testes, e os testes (`node:test`) importam os mesmos arquivos que o navegador carrega. Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nos ADRs das specs de [specs/](specs/).
@@ -73,6 +79,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                 |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"     |
 | texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                        |
+| um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada |
 
 > ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
@@ -92,12 +99,12 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 ## Qualidade e automação
 
-- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit) e job `python` (ruff e pytest em `python/`). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
 - **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca` e `navegador` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
   > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca` ou o `navegador` do `ci.yml` trava todo PR até o ruleset ser atualizado.
 
-- **Pre-commit** (`.githooks/pre-commit`): o mesmo portão do CI em modo verificação.
+- **Pre-commit** (`.githooks/pre-commit`): o mesmo portão do job `qualidade` em modo verificação.
 - **Hooks do Claude** em `.claude/` (scripts `.mjs` em `.claude/hooks/`, ligados por `.claude/settings.json`, com comando que parte de `$CLAUDE_PROJECT_DIR` para rodar com a sessão em qualquer pasta): `proteger-gerados` (PreToolUse, bloqueia a edição manual do `pnpm-lock.yaml`), `formatar` (PostToolUse, Prettier no arquivo editado) e `validar` (Stop, ESLint e `tsc` se há `.js`/`.mjs` alterado; testes ficam no pre-commit); `ferramentas.mjs` guarda os utilitários que os três usam. Os dois primeiros só agem em arquivo do projeto; o `test/hooks.test.js` confere isso e os comandos.
 
   > Cuidado: o teste do hook `formatar` cria `test/tmp-hook-*` dentro do projeto e apaga no fim. Se o teste for interrompido, a pasta sobra no `git status`: apague-a. Ela não pode entrar no `.gitignore`, porque o Prettier deixaria de formatar o arquivo que o teste usa.
@@ -122,6 +129,8 @@ Na dúvida, o nível de cima.
 
 pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Hoje só há `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`, Playwright e axe); nenhuma vai ao navegador.
 
+Em `python/`, `uv` com `pyproject.toml` e `uv.lock` sempre juntos no commit: `cryptography`, que os trechos importam, e `pytest`, `ruff` e `fonttools[woff]` em dev. O `exclude-newer` de 7 dias do `pyproject.toml` é a mesma espera do pnpm; o Dependabot tem um bloco `uv` para `/python`.
+
 > Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana. Uma versão publicada há menos de 7 dias não é instalada.
 
-> Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema (`npm` e `github-actions`), com espera de 7 dias. Ao fixar uma Action à mão, escolha uma versão publicada há pelo menos 7 dias e fixe pelo SHA do commit da tag. Revise cada PR pelo diff e pelo changelog.
+> Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema (`npm`, `uv` e `github-actions`), com espera de 7 dias. Ao fixar uma Action à mão, escolha uma versão publicada há pelo menos 7 dias e fixe pelo SHA do commit da tag. Revise cada PR pelo diff e pelo changelog.

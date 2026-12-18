@@ -78,6 +78,16 @@ node e2e/servidor.mjs
 
 Os testes no navegador ficam fora do hook de pre-commit, que seria lento com eles; no CI, rodam num job próprio, nos três navegadores.
 
+O código Python que cada nível mostra fica em `python/`, com o teste que o executa e o que confere as fontes do site. Ele pede o [uv](https://docs.astral.sh/uv/), que instala o Python da versão de `python/.python-version`, e roda num job próprio do CI, fora do hook de pre-commit:
+
+```bash
+cd python
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run pytest
+```
+
 O código, os commits e a documentação técnica do repositório são em português; este README tem uma versão em inglês, o [README.en.md](README.en.md). Contribuições são bem-vindas: veja o [CONTRIBUTING.md](CONTRIBUTING.md). A stack está em [docs/stack.md](docs/stack.md), as specs em [specs/](specs/) e o guia para quem usa o Claude Code em [CLAUDE.md](CLAUDE.md). Para relatar uma vulnerabilidade, veja o [SECURITY.md](SECURITY.md), nunca uma issue pública.
 
 ## Licença
