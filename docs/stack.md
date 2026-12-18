@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e os níveis 1 e 2), com os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e os níveis 1 a 3), com a Web Crypto e os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -66,6 +66,16 @@ A Familjen Grotesk é a fonte do texto; a Martian Mono, a das senhas, do código
 **Estudar:** `@font-face` com `font-weight` e `font-stretch` em faixa (fonte variável), `font-display: swap`, woff2.
 
 **Docs:** [MDN: fontes variáveis (em inglês)](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Fonts/Variable_fonts).
+
+### Web Crypto
+
+A criptografia dos cofres vem da `crypto.subtle` do navegador: o `js/logica/cifra.js` deriva a chave da senha mestra com PBKDF2-SHA-256 e cifra e decifra as contas com AES-GCM, e o ataque do nível 3 sabe que errou o palpite quando o AES-GCM recusa decifrar. A mesma interface existe no Node, então os testes trancam e abrem cofres com o mesmo arquivo que a página carrega. O cofre da Dora é gerado em Python (`python/gerar_cofres.py`, com a `cryptography`) e aberto nos testes em JavaScript (`test/cofres.test.js`): os dois lados concordam ou o teste reprova.
+
+**Por que esta:** o projeto nunca escreve um algoritmo criptográfico, e a Web Crypto já vem no navegador, sem nada a baixar nem a fixar. Alternativa descartada: uma biblioteca de PBKDF2 em JavaScript, que seria código de outra origem a mais. Trade-off: a interface é toda assíncrona, e um navegador sem ela não roda o ataque (o RF-03 mostra o erro).
+
+**Estudar:** `importKey`, `deriveKey` e `decrypt` da `SubtleCrypto`, o sal e as iterações do PBKDF2, a etiqueta do AES-GCM.
+
+**Docs:** [MDN: SubtleCrypto](https://developer.mozilla.org/pt-BR/docs/Web/API/SubtleCrypto).
 
 ---
 
@@ -137,7 +147,7 @@ Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e ou
 
 ### `cryptography`
 
-A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 e 2 vem do `AESGCM` dela. Ela não vai ao navegador; o site cifra pela Web Crypto.
+A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 a 3 vem do `AESGCM` dela, e o Argon2id da correção do nível 3, do `Argon2id`. O `python/gerar_cofres.py` também a usa para gerar o cofre da Dora. Ela não vai ao navegador; o site cifra pela Web Crypto.
 
 **Por que este:** é a biblioteca de criptografia de referência do Python, mantida pela PyCA, e o projeto nunca escreve um algoritmo próprio. Alternativa descartada: PyCryptodome, menos usada e com uma API mais baixa.
 

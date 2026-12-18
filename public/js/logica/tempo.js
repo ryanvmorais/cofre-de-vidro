@@ -4,8 +4,12 @@
  * Todo tempo que o site mostra é medido no aparelho de quem visita; este módulo só o escreve,
  * em português, com a unidade que cabe na grandeza: milissegundos abaixo de 100 ms, segundos até
  * dois minutos e minutos daí em diante. A unidade fica presa ao número por um espaço sem quebra,
- * para a linha nunca separar "0,05" de "ms". A estimativa a partir de palpites medidos entra com
- * o nível 3.
+ * para a linha nunca separar "0,05" de "ms".
+ *
+ * Quando o ataque inteiro levaria minutos (o nível 3 com 600.000 iterações), o tempo é estimado:
+ * alguns palpites são medidos de verdade, e a conta, palpites × tempo de um palpite, vem escrita
+ * para quem lê conferir (RNF-04). O palpite certo é tentado de verdade, para o cofre abrir só com
+ * a senha que o abre (RF-08).
  */
 
 // @ts-check
@@ -41,4 +45,48 @@ export const formatarTempo = (ms) => {
   if (segundos < 10) return `${numero(segundos, 1)}${COLADO}s`;
   if (segundos < 120) return `${numero(segundos)}${COLADO}s`;
   return `${numero(segundos / 60)}${COLADO}min`;
+};
+
+/**
+ * @template T
+ * @typedef {import("./palpites.js").Resultado<T> & { conta: string }} Estimativa Um resultado com
+ *   o tempo estimado e a conta que o produz, como "237 palpites × 250 ms = 59 s".
+ */
+
+// Quantos palpites medir para estimar o tempo de um.
+const AMOSTRAS = 3;
+
+/**
+ * Estima o tempo do ataque a partir de palpites medidos e confere o palpite certo de verdade.
+ *
+ * Mede os primeiros palpites da lista e tira a média; o ataque inteiro leva essa média vezes o
+ * número de palpites até o certo, ou até o fim da lista, se o certo não está nela ou não abre.
+ *
+ * @template T
+ * @param {(palpite: string) => Promise<T | null>} tentar Tenta um palpite; devolve o conteúdo
+ *   do cofre quando ele abre e `null` quando não.
+ * @param {readonly string[]} palpites A lista de palpites, na ordem do ataque.
+ * @param {string} certo A senha com que o cofre foi trancado.
+ * @param {() => number} [agora] O relógio, em milissegundos.
+ * @returns {Promise<Estimativa<T>>} O resultado, com `estimado` verdadeiro e a conta.
+ */
+export const estimarAtaque = async (tentar, palpites, certo, agora = () => performance.now()) => {
+  const amostras = palpites.slice(0, AMOSTRAS);
+  const inicio = agora();
+  for (const palpite of amostras) await tentar(palpite);
+  const porPalpite = (agora() - inicio) / amostras.length;
+  const indice = palpites.indexOf(certo);
+  const conteudo = indice < 0 ? null : await tentar(certo);
+  const abriu = conteudo !== null;
+  const feitos = abriu ? indice + 1 : palpites.length;
+  const ms = porPalpite * feitos;
+  return {
+    abriu,
+    posicao: abriu ? feitos : null,
+    total: palpites.length,
+    ms,
+    estimado: true,
+    conteudo,
+    conta: `${numero(feitos)} palpites × ${numero(porPalpite)}${COLADO}ms = ${formatarTempo(ms)}`,
+  };
 };

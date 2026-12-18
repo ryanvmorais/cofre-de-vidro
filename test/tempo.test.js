@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { formatarTempo, numero } from "../public/js/logica/tempo.js";
+import { estimarAtaque, formatarTempo, numero } from "../public/js/logica/tempo.js";
 
 describe("numero", () => {
   it("põe ponto nos milhares e não mostra casa decimal por padrão", () => {
@@ -52,5 +52,68 @@ describe("formatarTempo", () => {
 
   it("prende a unidade ao número com o espaço sem quebra, nunca o comum", () => {
     assert.doesNotMatch(formatarTempo(3400), / /);
+  });
+});
+
+describe("estimarAtaque", () => {
+  // Uma lista curta: a senha certa é o 4º palpite.
+  const palpites = ["a1", "b1", "c1", "certa", "d1", "e1"];
+
+  /**
+   * Uma tentativa falsa que abre só com "certa" e anota cada palpite tentado.
+   *
+   * @param {string[]} tentados Onde anotar.
+   * @returns {(palpite: string) => Promise<string | null>} A tentativa.
+   */
+  const tentativa = (tentados) => async (palpite) => {
+    tentados.push(palpite);
+    return palpite === "certa" ? "contas" : null;
+  };
+
+  /**
+   * Um relógio falso: a primeira leitura dá 0 e a segunda, `depois`.
+   *
+   * @param {number} depois A leitura depois dos palpites medidos.
+   * @returns {() => number} O relógio.
+   */
+  const relogio = (depois) => {
+    const leituras = [0, depois];
+    return () => leituras.shift() ?? depois;
+  };
+
+  it("mede três palpites, multiplica pelo número do certo e confere o certo de verdade", async () => {
+    /** @type {string[]} */
+    const tentados = [];
+    // 3 palpites em 750 ms: 250 ms cada; o certo é o 4º, então 4 × 250 = 1.000 ms.
+    const resultado = await estimarAtaque(tentativa(tentados), palpites, "certa", relogio(750));
+    assert.deepEqual(resultado, {
+      abriu: true,
+      posicao: 4,
+      total: 6,
+      ms: 1000,
+      estimado: true,
+      conteudo: "contas",
+      conta: "4 palpites × 250\xa0ms = 1,0\xa0s",
+    });
+    assert.deepEqual(tentados, ["a1", "b1", "c1", "certa"]);
+  });
+
+  it("conta a lista inteira quando a senha não está nela, sem tentá-la", async () => {
+    /** @type {string[]} */
+    const tentados = [];
+    const resultado = await estimarAtaque(tentativa(tentados), palpites, "fora", relogio(30));
+    assert.equal(resultado.abriu, false);
+    assert.equal(resultado.posicao, null);
+    assert.equal(resultado.ms, 60);
+    assert.equal(resultado.conta, "6 palpites × 10\xa0ms = 60\xa0ms");
+    assert.deepEqual(tentados, ["a1", "b1", "c1"]);
+  });
+
+  it("não diz que abriu quando o palpite certo não abre de verdade", async () => {
+    // A senha está na lista, mas o cofre recusa: o resultado vem do cofre, não da lista.
+    const recusa = async () => null;
+    const resultado = await estimarAtaque(recusa, palpites, "certa", relogio(30));
+    assert.equal(resultado.abriu, false);
+    assert.equal(resultado.conta, "6 palpites × 10\xa0ms = 60\xa0ms");
   });
 });

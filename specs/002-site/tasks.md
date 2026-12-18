@@ -88,17 +88,17 @@ PR: 1 de 1.
 ## Etapa 4 — Nível 3
 
 Bloqueada por: Etapa 2.
-PR: 1 de 1.
+PR: #11.
 
-- [ ] `public/js/logica/palavras.js` e `public/js/logica/palpites.js` com `test/palpites.test.js`: a lista e a conta de cada combinação de finais; a senha da Dora fica fora das palavras sozinhas e entra com os finais numéricos. — RF-07, RNF-04
-- [ ] `public/js/logica/cifra.js` com `test/cifra.test.js`: PBKDF2-SHA-256 e AES-GCM pela Web Crypto; o palpite certo abre e o errado não. — RF-07, RNF-03
-- [ ] `public/js/logica/tempo.js`: a estimativa a partir de palpites medidos, com a conta em texto, testada com relógio falso. — RF-08, RNF-04
-- [ ] `python/gerar_cofres.py` gera o cofre da Dora com PBKDF2 em `public/js/dados/cofres.js`; `test/cofres.test.js` o abre com a senha dele e confere as quatro contas. — RNF-02, ADR-6
-- [ ] `python/codigos/nivel_3/`: `erro.py` (PBKDF2 com 1.000 iterações) e `correcao.py` (Argon2id), cobertos pelo `test_codigos.py`. — RF-04
-- [ ] `public/nivel-3.html` e `public/js/paginas/nivel-3.js`: o ataque em câmera lenta com "Pular para o fim", o trancar com as três senhas e os dois custos, a tabela das seis combinações, o aro do disco com `createElementNS` e o ataque que cede a vez a cada quadro. — RF-07, RF-08, RNF-08
-- [ ] `e2e/nivel-3.spec.js`: sem final, resiste; com os finais numéricos, abre e mostra a senha; "Pular para o fim" e movimento reduzido mostram o resultado sem a animação; cada célula da tabela roda e mostra o resultado; sem `crypto.subtle`, o erro do RF-03 e "Tentar de novo". — RF-07, RF-08, RF-03, RNF-05
-- [ ] `nivel-3.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
-- [ ] Portão.
+- [x] `public/js/logica/palavras.js` e `public/js/logica/palpites.js` com `test/palpites.test.js`: a lista e a conta de cada combinação de finais; a senha da Dora fica fora das palavras sozinhas e entra com os finais numéricos. — RF-07, RNF-04
+- [x] `public/js/logica/cifra.js` com `test/cifra.test.js`: PBKDF2-SHA-256 e AES-GCM pela Web Crypto; o palpite certo abre e o errado não. — RF-07, RNF-03
+- [x] `public/js/logica/tempo.js`: a estimativa a partir de palpites medidos, com a conta em texto, testada com relógio falso. — RF-08, RNF-04
+- [x] `python/gerar_cofres.py` gera o cofre da Dora com PBKDF2 em `public/js/dados/cofres.js`; `test/cofres.test.js` o abre com a senha dele e confere as quatro contas. — RNF-02, ADR-6
+- [x] `python/codigos/nivel_3/`: `erro.py` (PBKDF2 com 1.000 iterações) e `correcao.py` (Argon2id), cobertos pelo `test_codigos.py`. — RF-04
+- [x] `public/nivel-3.html` e `public/js/paginas/nivel-3.js`: o ataque em câmera lenta com "Pular para o fim", o trancar com as três senhas e os dois custos, a tabela das seis combinações, o aro do disco que gira a cada palpite (escrito no HTML, Desvio 6) e o ataque que cede a vez a cada quadro. — RF-07, RF-08, RNF-08
+- [x] `e2e/nivel-3.spec.js`: sem final, resiste; com os finais numéricos, abre e mostra a senha; "Pular para o fim" e movimento reduzido mostram o resultado sem a animação; cada célula da tabela roda e mostra o resultado; sem `crypto.subtle`, o erro do RF-03 e "Tentar de novo". — RF-07, RF-08, RF-03, RNF-05
+- [x] `nivel-3.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 281 testes no `node:test`; 96 no navegador (Chromium local; os três motores no CI); 38 no `pytest`.
 
 ## Etapa 5 — Nível 4 e licenças
 

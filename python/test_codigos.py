@@ -4,22 +4,25 @@ Executa os trechos de Python que as páginas mostram e confere o que cada um dei
 Cada nível tem um `erro.py` e um `correcao.py` em `codigos/`, iguais caractere por caractere ao
 que a página mostra (spec 002, RF-04). O trecho não confere nada sozinho (ADR-12): este teste o
 roda com `runpy`, numa pasta temporária, e inspeciona o que ele deixou: os arquivos que gravou
-(nível 1) ou as variáveis que criou (nível 2). O erro tem de deixar a senha legível, ou legível
-sem chave nenhuma; a correção, não.
+(nível 1) ou as variáveis que criou (níveis 2 e 3). O erro tem de deixar a senha legível, ou
+legível sem chave nenhuma, ou aberta pela chave barata que o atacante deriva; a correção, não.
 
 Isolamento: cada teste roda numa pasta temporária própria (`tmp_path`, com `chdir`), e os
 trechos recebem por `init_globals` as variáveis que a página já apresentou (`contas`, `chave`).
 Contas e senhas são as inventadas do site.
 """
 
+import os
 import runpy
 from base64 import b64decode
+from hashlib import pbkdf2_hmac
 from pathlib import Path
 from typing import Any
 
 import pytest
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 # ---------------------------------------------------------------------------
 # Dados
@@ -207,3 +210,77 @@ def test_nivel_2_correcao_abre_com_a_chave_e_recusa_outra(
     outra = AESGCM.generate_key(bit_length=256)
     with pytest.raises(InvalidTag):
         AESGCM(outra).decrypt(globais["iv"], globais["guardado"], None)
+
+
+# ---------------------------------------------------------------------------
+# Nível 3: PBKDF2 com 1.000 iterações e Argon2id
+# ---------------------------------------------------------------------------
+
+
+# A senha mestra da Dora, a mesma do cofre do nível 3.
+SENHA_MESTRA = "girassol123"
+
+
+def globais_do_nivel_3() -> dict[str, Any]:
+    """
+    Monta as variáveis que os trechos do nível 3 usam sem definir.
+
+    Returns:
+        dict[str, Any]: a senha, o sal e o IV sorteados, as contas e a classe do AES-GCM.
+    """
+    return {
+        "senha": SENHA_MESTRA,
+        "sal": os.urandom(16),
+        "iv": os.urandom(12),
+        "contas": BYTES_DAS_CONTAS,
+        "AESGCM": AESGCM,
+    }
+
+
+def chave_barata(sal: bytes) -> bytes:
+    """
+    Deriva a chave como o atacante do nível 3: PBKDF2-SHA-256 com 1.000 iterações.
+
+    Args:
+        sal (bytes): o sal do cofre.
+
+    Returns:
+        bytes: a chave de 32 bytes.
+    """
+    return pbkdf2_hmac("sha256", SENHA_MESTRA.encode(), sal, 1_000)
+
+
+def test_nivel_3_erro_abre_com_a_chave_barata_do_atacante(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    globais = globais_do_nivel_3()
+
+    saida = executar(CODIGOS / "nivel_3" / "erro.py", tmp_path, monkeypatch, **globais)
+
+    # Quem copiou o cofre e acertou a senha abre com 1.000 iterações, quase de graça.
+    chave = chave_barata(globais["sal"])
+    assert AESGCM(chave).decrypt(globais["iv"], saida["cofre"], None) == BYTES_DAS_CONTAS
+
+
+def test_nivel_3_correcao_recusa_a_chave_barata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    globais = globais_do_nivel_3()
+
+    saida = executar(CODIGOS / "nivel_3" / "correcao.py", tmp_path, monkeypatch, **globais)
+
+    with pytest.raises(InvalidTag):
+        AESGCM(chave_barata(globais["sal"])).decrypt(globais["iv"], saida["cofre"], None)
+
+
+def test_nivel_3_correcao_abre_com_o_argon2id_da_senha_certa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Sem isto, um trecho que guardasse lixo passaria no teste acima.
+    globais = globais_do_nivel_3()
+
+    saida = executar(CODIGOS / "nivel_3" / "correcao.py", tmp_path, monkeypatch, **globais)
+
+    kdf = Argon2id(salt=globais["sal"], length=32, iterations=2, lanes=1, memory_cost=19_456)
+    chave = kdf.derive(SENHA_MESTRA.encode())
+    assert AESGCM(chave).decrypt(globais["iv"], saida["cofre"], None) == BYTES_DAS_CONTAS

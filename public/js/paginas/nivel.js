@@ -115,13 +115,21 @@ const ERRO =
   "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
 
 /**
+ * @typedef {object} Controle O que a página do nível pode pedir de fora do botão de ação.
+ * @property {(nome: string) => void} irPara Mostra uma etapa, em repouso.
+ * @property {() => Promise<void>} agir Dispara o ataque da etapa atual, com as escolhas do
+ *   formulário dela; um ataque em andamento deixa de valer.
+ */
+
+/**
  * Liga as etapas, os formulários, o botão de ação, o visor e o status de um nível.
  *
  * Cada nome de `lados` é o `value` de um botão de `.etapas` e o `id` do formulário da etapa. A
  * primeira etapa é a que abre.
  *
  * @param {Record<string, Lado>} lados As etapas do nível, na ordem.
- * @returns {void}
+ * @returns {Controle} Como trocar de etapa e disparar o ataque, para os botões da página que não
+ *   são o de ação, como os da tabela do nível 3.
  */
 export const iniciarNivel = (lados) => {
   const botoes = /** @type {HTMLButtonElement[]} */ ([
@@ -211,4 +219,5 @@ export const iniciarNivel = (lados) => {
   }
   acao.disabled = false;
   irPara(lado);
+  return { irPara, agir };
 };
