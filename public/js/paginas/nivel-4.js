@@ -386,7 +386,7 @@ const abrirAdulterado = async (escolhas, sinal) => {
       }),
     status: n
       ? `Abriu sem reclamar, com a senha do banco trocada: era ${BANCO} e virou ${virou}. Ninguém avisou a Dora.${repita}`
-      : "O arquivo está como a Dora deixou, e abriu. Agora troque um byte e peça para ela abrir de novo.",
+      : "O arquivo está como a Dora deixou, e abriu. Agora troque um byte e deixe a Dora abrir de novo.",
   };
 };
 
@@ -396,7 +396,7 @@ const abrirAdulterado = async (escolhas, sinal) => {
 
 const nivel = iniciarNivel({
   atacar: {
-    intro: `São dois cofres em Argon2id. Sua lista é a que abriu o nível 3, com ${numero(LISTA.length)} palpites.`,
+    intro: `São dois cofres em Argon2id. A lista é a mesma que abriu o cofre da Dora no nível 3: ${numero(LISTA.length)} palpites.`,
     botao: "Atacar o cofre",
     deNovo: "Atacar de novo",
     contagem: () =>
@@ -420,7 +420,7 @@ const nivel = iniciarNivel({
       if (!n) return "Nenhum byte trocado";
       return `${numero(n)} ${n > 1 ? "bytes trocados" : "byte trocado"}`;
     },
-    dica: "Cada botão é um byte do arquivo cifrado. Clique para trocar, sem saber o que ele guarda.",
+    dica: "Cada botão é um byte do arquivo cifrado. Escolha quais trocar, sem saber o que guardam.",
     repouso: (escolhas) => {
       elemento("palpite").textContent = "senha?";
       const modo = modoEscolhido(escolhas);
@@ -455,7 +455,7 @@ const medir = /** @type {HTMLButtonElement} */ (elemento("medir"));
 medir.hidden = false;
 medir.addEventListener("click", async () => {
   medir.disabled = true;
-  medir.textContent = "Medindo";
+  medir.textContent = "Medindo…";
   try {
     await anotarCustos(await medirArgon2id());
   } catch {

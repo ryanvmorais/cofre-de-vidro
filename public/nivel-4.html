@@ -25,7 +25,7 @@
     <title>Nível 4: Argon2id | Cofre de Vidro</title>
     <meta
       name="description"
-      content="Ataque em velocidade real dois cofres fictícios em Argon2id, veja por que a senha fraca cai mesmo assim e troque bytes de um arquivo cifrado para ver qual cifra percebe a adulteração."
+      content="Ataque, em velocidade real, dois cofres fictícios em Argon2id, veja por que a senha fraca cai mesmo assim e troque bytes de um arquivo cifrado para ver qual cifra percebe a adulteração."
     />
     <!--
       Cartão social: título, descrição e a imagem de 1280 × 640 px quando o endereço é
@@ -37,7 +37,7 @@
     <meta property="og:title" content="Nível 4: Argon2id | Cofre de Vidro" />
     <meta
       property="og:description"
-      content="Ataque em velocidade real dois cofres fictícios em Argon2id, veja por que a senha fraca cai mesmo assim e troque bytes de um arquivo cifrado para ver qual cifra percebe a adulteração."
+      content="Ataque, em velocidade real, dois cofres fictícios em Argon2id, veja por que a senha fraca cai mesmo assim e troque bytes de um arquivo cifrado para ver qual cifra percebe a adulteração."
     />
     <meta property="og:image" content="/social.png" />
     <meta property="og:image:width" content="1280" />
@@ -137,7 +137,8 @@
             <p class="nivel">Nível 4 de 5: Argon2id</p>
             <h1>Agora cada palpite custa caro.</h1>
             <p id="intro">
-              São dois cofres em Argon2id. Sua lista é a que abriu o nível 3, com 500 palpites.
+              São dois cofres em Argon2id. A lista é a mesma que abriu o cofre da Dora no nível 3:
+              500 palpites.
             </p>
             <!-- As etapas são botões com aria-pressed: o iniciarNivel do nivel.js troca a etapa e
                  mostra o formulário dela. Sem JavaScript, fica a primeira. -->
@@ -881,7 +882,7 @@
                 <td data-celula="a1">a medir</td>
               </tr>
               <tr>
-                <th scope="row">237 palpites</th>
+                <th scope="row">237 palpites (a lista até a senha da Dora)</th>
                 <td data-celula="p237">a medir</td>
                 <td data-celula="a237">a medir</td>
               </tr>
@@ -898,15 +899,15 @@
           <h2>Uma boa tranca não salva uma senha ruim</h2>
           <p>
             O cofre da Dora caiu de novo, porque a senha continua na lista. O do Caio usa a mesma
-            tranca, com uma frase sorteada, e a lista acabou antes.
+            tranca, com cinco palavras sorteadas, e a lista inteira passou sem abri-lo.
           </p>
           <div class="dupla">
             <div>
               <h3>Por que exigir memória</h3>
               <p>
                 Placas de vídeo testam milhares de palpites ao mesmo tempo quando cada um é leve.
-                Com 19 MiB por palpite, uma placa de 8 GiB guarda no máximo 431 de cada vez (8.192 ÷
-                19).
+                Com 19 MiB por palpite, numa placa de 8 GiB cabem no máximo 431 palpites ao mesmo
+                tempo (8.192 ÷ 19).
               </p>
             </div>
             <div>
@@ -953,7 +954,7 @@ except InvalidTag:
         </section>
         <section class="faixa">
           <h2>E se o problema não estiver no cofre?</h2>
-          <p>O nível 5 usa este mesmo cofre, com uma senha forte. As senhas vazam assim mesmo.</p>
+          <p>O nível 5 usa este mesmo cofre, com uma senha forte. Mesmo assim, as senhas vazam.</p>
           <div class="botoes">
             <a class="botao" href="/nivel-5.html">Ir para o nível 5</a
             ><a class="botao vazado" href="/nivel-3.html">Voltar ao nível 3</a>

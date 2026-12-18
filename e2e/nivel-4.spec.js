@@ -267,7 +267,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
       await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
       await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
       await expect(page.locator("#status")).toHaveText(
-        "O arquivo está como a Dora deixou, e abriu. Agora troque um byte e peça para ela abrir de novo.",
+        "O arquivo está como a Dora deixou, e abriu. Agora troque um byte e deixe a Dora abrir de novo.",
       );
       const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
       for (const senha of SENHAS_DA_DORA) await expect(folha).toContainText(senha);
