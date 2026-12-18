@@ -1,0 +1,525 @@
+<!doctype html>
+<!--
+  Nível 2, Base64 (spec 002, RF-06). A tranca é um adesivo: o arquivo da Dora está em Base64, que
+  se desfaz sem senha, e o atacante da etapa "Disfarçar" desfaz também os outros disfarces, no
+  navegador. A lógica fica em js/logica/disfarce.js; js/paginas/nivel-2.js a liga à página. Sem
+  JavaScript, o texto, o papel embaralhado, os bits de "Sol" e o código aparecem, e o botão fica
+  desabilitado com o aviso do <noscript> (RF-02). Cada trecho Python é igual ao arquivo de
+  python/codigos/ que o data-codigo aponta (RF-04); test/paginas.test.js confere.
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      A CSP vem logo depois do charset, antes de qualquer recurso, para valer para todos. Só a
+      própria origem, sem nenhuma exceção (ADR-8): nada de rede, de recurso de fora nem de estilo
+      ou script inline (RNF-01). test/paginas.test.js confere a posição e o texto.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nível 2: Base64 | Cofre de Vidro</title>
+    <meta
+      name="description"
+      content="Um cofre que parece trancado e não é: desfaça o Base64 sem senha nenhuma, teste outros disfarces e veja três letras virarem quatro, bit a bit."
+    />
+    <!--
+      Cartão social: título, descrição e a imagem de 1280 × 640 px quando o endereço é
+      compartilhado (RF-13).
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Cofre de Vidro" />
+    <meta property="og:title" content="Nível 2: Base64 | Cofre de Vidro" />
+    <meta
+      property="og:description"
+      content="Um cofre que parece trancado e não é: desfaça o Base64 sem senha nenhuma, teste outros disfarces e veja três letras virarem quatro, bit a bit."
+    />
+    <meta property="og:image" content="/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Cofre de Vidro. Quebre cofres e descubra o que protege uma senha. Cinco cofres fictícios, do texto puro ao Argon2id, atacados no navegador."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/nivel.css" />
+    <link rel="stylesheet" href="/css/cofre.css" />
+    <link rel="stylesheet" href="/css/cofres.css" />
+  </head>
+  <body data-fase="fechado" data-nivel="2">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <!-- ============================================================
+         SEÇÃO: CABEÇALHO
+         A marca e o menu, iguais em todas as páginas. No celular, o menu é um popover nativo,
+         aberto pelo botão de três traços; a partir de 900 px, fica em linha.
+         ============================================================ -->
+    <header class="topo">
+      <a class="marca" href="/"
+        ><svg viewBox="2 2 32 32" aria-hidden="true">
+          <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect
+            x="5"
+            y="5"
+            width="26"
+            height="23"
+            rx="3"
+            fill="#2fb5a0"
+            fill-opacity=".5"
+            stroke="#d8f3ec"
+            stroke-width="2"
+          />
+          <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+          <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+          <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+          <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+          <g fill="#2b3a3c">
+            <path
+              d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+              stroke="#2b3a3c"
+              stroke-width="1.6"
+            />
+            <circle cx="22.5" cy="11.8" r="1.5" />
+            <circle cx="26.6" cy="18.85" r="1.5" />
+            <circle cx="18.4" cy="18.85" r="1.5" />
+            <circle cx="22.5" cy="16.5" r="1.6" />
+          </g></svg
+        ><span>Cofre de Vidro</span></a
+      >
+      <button class="abrir-menu" type="button" popovertarget="menu" aria-label="Menu de navegação">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="menu" popover aria-label="Principal">
+        <ul>
+          <li><a href="/">Início</a></li>
+          <li>
+            <details class="niveis aqui">
+              <summary>Níveis</summary>
+              <ol>
+                <li><a href="/nivel-1.html">Texto puro</a></li>
+                <li><a href="/nivel-2.html" aria-current="page">Base64</a></li>
+                <li><a href="/nivel-3.html">Senha mestra fraca</a></li>
+                <li><a href="/nivel-4.html">Argon2id</a></li>
+                <li><a href="/nivel-5.html">Computador infectado</a></li>
+              </ol>
+            </details>
+          </li>
+          <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+          <li>
+            <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+              >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+            >
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <!-- fim: CABEÇALHO -->
+    <!-- ============================================================
+         SEÇÃO: CONTEÚDO
+         A sala com o painel do nível e o cofre com a tranca de adesivo; abaixo dela, os bits de
+         três letras virando quatro, o que o Base64 é, o código do erro e o da correção, e a
+         chamada ao nível 3. O papel do cofre (#folha) é conteúdo, lido pelo leitor de tela; a
+         porta é desenho (aria-hidden).
+         ============================================================ -->
+    <main id="conteudo">
+      <div class="sala">
+        <div class="chao"></div>
+        <div class="bancada">
+          <div class="painel">
+            <p class="nivel">Nível 2 de 5: Base64</p>
+            <h1>Parece trancado. Será?</h1>
+            <p id="intro">
+              Dora guardou o arquivo em Base64, e de fora não dá para ler nada. Como você abriria?
+            </p>
+            <!-- As etapas são botões com aria-pressed: o iniciarNivel do nivel.js troca a etapa e
+                 mostra o formulário dela. Sem JavaScript, fica a primeira. -->
+            <div class="etapas" role="group" aria-label="Etapa do nível">
+              <button type="button" value="atacar" aria-pressed="true">1. Atacar</button>
+              <button type="button" value="disfarcar" aria-pressed="false">2. Disfarçar</button>
+            </div>
+            <form id="atacar">
+              <fieldset>
+                <legend>Por onde começar?</legend>
+                <div class="opcoes uma">
+                  <label class="opcao"
+                    ><input type="radio" name="modo" value="senhas" checked /><span
+                      >Testar senhas, uma a uma</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="modo" value="desfazer" /><span
+                      >Desfazer o Base64</span
+                    ></label
+                  >
+                </div>
+              </fieldset>
+            </form>
+            <form id="disfarcar" hidden>
+              <fieldset>
+                <legend>Qual disfarce usar?</legend>
+                <div class="opcoes uma">
+                  <label class="opcao"
+                    ><input type="radio" name="disfarce" value="b64" checked /><span
+                      >Base64</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="disfarce" value="b64b64" /><span
+                      >Base64 duas vezes</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="disfarce" value="hex" /><span
+                      >Hexadecimal</span
+                    ></label
+                  ><label class="opcao"
+                    ><input type="radio" name="disfarce" value="invb64" /><span
+                      >De trás para a frente, em Base64</span
+                    ></label
+                  >
+                </div>
+              </fieldset>
+            </form>
+            <div class="disparo">
+              <p id="contagem"></p>
+              <div class="barra">
+                <!-- Desabilitado até o nivel-2.js carregar: sem JavaScript, não há ataque. -->
+                <button id="acao" class="botao" type="button" disabled>Abrir o cofre</button>
+              </div>
+              <p id="status" role="status">
+                <noscript
+                  >Esta parte roda no seu navegador e precisa de JavaScript. Com ele ligado,
+                  recarregue a página.</noscript
+                >
+              </p>
+            </div>
+          </div>
+          <div class="palco">
+            <div class="cofre">
+              <div class="sombra"></div>
+              <div class="luz"></div>
+              <div class="f tras"></div>
+              <div class="baixo"></div>
+              <div class="esq"></div>
+              <i class="pe um"></i><i class="pe dois"></i>
+              <div class="dentro">
+                <div class="parede"></div>
+                <div class="parede"></div>
+                <div class="piso"></div>
+                <div class="prateleira"></div>
+                <div class="folha resto"></div>
+                <!-- O papel começa embaralhado com as letras do Base64 guardado, como o
+                     embaralharPapel do cofre.js o escreve; nenhuma conta se lê pelo vidro. -->
+                <ul class="folha" id="folha" aria-label="Papel dentro do cofre">
+                  <li>
+                    <b>QmFuY28gR2lyw6JuZG9sYTsg</b><span>dXN1w6FyaW86IG</span
+                    ><span>RvcmEuZXhlbX</span>
+                  </li>
+                  <li>
+                    <b>zsgc2VuaGE6IEx1YS1jaGVpY</b><span>S00NwpDb3JyZWl</span
+                    ><span>vIFBvbWJhbDs</span>
+                  </li>
+                  <li>
+                    <b>N1w6FyaW86IGRvcmFAZXhlbX</b><span>Bsby5jb207IHNl</span
+                    ><span>bmhhOiBjYWZl</span>
+                  </li>
+                  <li>
+                    <b>vbS5ib2xvCkxvamEgVGFtYW5</b><span>kdcOhOyB1c3XDo</span
+                    ><span>XJpbzogZG9yY</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="dir"></div>
+              <i class="encaixe um"></i><i class="encaixe dois"></i><i class="encaixe tres"></i
+              ><i class="encaixe-lado um"></i><i class="encaixe-lado dois"></i
+              ><i class="encaixe-lado tres"></i>
+              <div class="cima"></div>
+              <div class="f boca"></div>
+              <div class="porta" aria-hidden="true">
+                <div class="verso"></div>
+                <i class="canto l"></i><i class="canto c"></i><i class="canto b"></i
+                ><i class="canto r"></i> <i class="trinco um"></i><i class="trinco dois"></i
+                ><i class="trinco tres"></i><i class="guia um"></i><i class="guia dois"></i
+                ><i class="guia tres"></i><i class="barra-mec"></i>
+                <div class="face">
+                  <div class="brilho"></div>
+                  <!-- A tranca é um adesivo com o desenho de um disco: não gira nem pede nada
+                       (cofres.css). -->
+                  <div class="disco adesivo">
+                    <svg
+                      viewBox="-100 -100 200 200"
+                      fill="none"
+                      stroke="#0a2b2c"
+                      stroke-linecap="round"
+                    >
+                      <circle r="84" stroke-width="3" />
+                      <circle r="58" stroke-width="2" stroke-dasharray="7 8" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(0)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(30)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(60)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(90)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(120)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(150)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(180)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(210)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(240)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(270)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(300)" />
+                      <path d="M0-66V-78" stroke-width="3" transform="rotate(330)" />
+                      <circle r="12" stroke-width="3" />
+                      <path
+                        d="M0-12V-40M-7-40a7 7 0 1 0 14 0a7 7 0 1 0-14 0"
+                        stroke-width="3"
+                        transform="rotate(0)"
+                      />
+                      <path
+                        d="M0-12V-40M-7-40a7 7 0 1 0 14 0a7 7 0 1 0-14 0"
+                        stroke-width="3"
+                        transform="rotate(120)"
+                      />
+                      <path
+                        d="M0-12V-40M-7-40a7 7 0 1 0 14 0a7 7 0 1 0-14 0"
+                        stroke-width="3"
+                        transform="rotate(240)"
+                      />
+                    </svg>
+                  </div>
+                  <div class="visor"><span id="palpite">base64</span></div>
+                </div>
+                <i class="aba-dobra um"></i><i class="aba-dobra dois"></i><i class="dobra um"></i
+                ><i class="dobra dois"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="texto">
+        <!-- Os bits de "Sol" já vêm no HTML, para a seção se ler sem JavaScript; o nivel-2.js os
+             troca pelos da palavra escolhida. -->
+        <section id="trinca">
+          <h2>Como três letras viram quatro</h2>
+          <p>
+            O Base64 pega os 24 bits de três letras e corta de 6 em 6. Cada pedaço vira um dos 64
+            sinais de uma tabela pública, daí o nome. Escolha uma palavra:
+          </p>
+          <div class="escolher" role="group" aria-label="Palavra">
+            <button type="button" value="Sol" aria-pressed="true">Sol</button>
+            <button type="button" value="Mar" aria-pressed="false">Mar</button>
+            <button type="button" value="Rio" aria-pressed="false">Rio</button>
+          </div>
+          <div class="bits" id="bits">
+            <div class="fileira tres" aria-hidden="true">
+              <div>
+                <strong>S</strong><i data-letra="0">0</i><i data-letra="0">1</i
+                ><i data-letra="0">0</i><i data-letra="0">1</i><i data-letra="0">0</i
+                ><i data-letra="0">0</i><i data-letra="0">1</i><i data-letra="0">1</i>
+              </div>
+              <div>
+                <strong>o</strong><i data-letra="1">0</i><i data-letra="1">1</i
+                ><i data-letra="1">1</i><i data-letra="1">0</i><i data-letra="1">1</i
+                ><i data-letra="1">1</i><i data-letra="1">1</i><i data-letra="1">1</i>
+              </div>
+              <div>
+                <strong>l</strong><i data-letra="2">0</i><i data-letra="2">1</i
+                ><i data-letra="2">1</i><i data-letra="2">0</i><i data-letra="2">1</i
+                ><i data-letra="2">1</i><i data-letra="2">0</i><i data-letra="2">0</i>
+              </div>
+            </div>
+            <div class="fileira quatro" aria-hidden="true">
+              <div>
+                <strong>U</strong><i data-letra="0">0</i><i data-letra="0">1</i
+                ><i data-letra="0">0</i><i data-letra="0">1</i><i data-letra="0">0</i
+                ><i data-letra="0">0</i>
+              </div>
+              <div>
+                <strong>2</strong><i data-letra="0">1</i><i data-letra="0">1</i
+                ><i data-letra="1">0</i><i data-letra="1">1</i><i data-letra="1">1</i
+                ><i data-letra="1">0</i>
+              </div>
+              <div>
+                <strong>9</strong><i data-letra="1">1</i><i data-letra="1">1</i
+                ><i data-letra="1">1</i><i data-letra="1">1</i><i data-letra="2">0</i
+                ><i data-letra="2">1</i>
+              </div>
+              <div>
+                <strong>s</strong><i data-letra="2">1</i><i data-letra="2">0</i
+                ><i data-letra="2">1</i><i data-letra="2">1</i><i data-letra="2">0</i
+                ><i data-letra="2">0</i>
+              </div>
+            </div>
+          </div>
+          <p id="resumo" role="status">
+            Sol vira U29s. São os mesmos 24 bits, na mesma ordem: só mudou onde cortar.
+          </p>
+        </section>
+        <section>
+          <h2>Codificar não é criptografar</h2>
+          <p>
+            Nenhuma senha entrou no cálculo. Quem conhece a tabela desfaz tudo, e todo computador
+            conhece a tabela.
+          </p>
+          <div class="dupla">
+            <div>
+              <h3>Para que o Base64 serve</h3>
+              <p>
+                Para transportar. Ele põe uma imagem ou um anexo dentro de um texto, sem que nada se
+                perca no caminho. É um bom embrulho.
+              </p>
+            </div>
+            <div>
+              <h3>Como reconhecer</h3>
+              <p>
+                Letras, números, + e /, às vezes com um ou dois sinais de = no fim. Viu isso num
+                arquivo de senhas? Trate como texto puro.
+              </p>
+            </div>
+          </div>
+        </section>
+        <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+        <section>
+          <h2>O código do erro e o da correção</h2>
+          <div class="dupla">
+            <figure>
+              <figcaption>Com o erro: Base64</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Código com o erro"
+              ><code data-codigo="nivel-2/erro">from base64 import b64decode, b64encode
+
+guardado = b64encode(contas)
+
+# Desfazer não pede senha nem chave
+lido = b64decode(guardado)</code></pre>
+            </figure>
+            <figure>
+              <figcaption>Corrigido: AES-GCM</figcaption>
+              <pre
+                tabindex="0"
+                aria-label="Código corrigido"
+              ><code data-codigo="nivel-2/correcao">import os
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+iv = os.urandom(12)
+guardado = AESGCM(chave).encrypt(iv, contas, None)
+
+# Sem a chave certa, esta linha dá erro
+lido = AESGCM(chave).decrypt(iv, guardado, None)</code></pre>
+            </figure>
+          </div>
+        </section>
+        <section class="faixa">
+          <h2>E se para abrir fosse preciso uma senha?</h2>
+          <p>
+            No nível 3 o cofre tem tranca de verdade. O problema passa a ser a senha que a Dora
+            escolheu.
+          </p>
+          <div class="botoes">
+            <a class="botao" href="/nivel-3.html">Ir para o nível 3</a
+            ><a class="botao vazado" href="/nivel-1.html">Voltar ao nível 1</a>
+          </div>
+        </section>
+      </div>
+    </main>
+    <!-- fim: CONTEÚDO -->
+    <!-- ============================================================
+         SEÇÃO: RODAPÉ
+         Igual em todas as páginas. Os links externos abrem em nova aba e avisam o leitor de
+         tela pelo texto oculto.
+         ============================================================ -->
+    <footer>
+      <div class="ficha">
+        <div>
+          <a class="marca" href="/"
+            ><svg viewBox="2 2 32 32" aria-hidden="true">
+              <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect
+                x="5"
+                y="5"
+                width="26"
+                height="23"
+                rx="3"
+                fill="#2fb5a0"
+                fill-opacity=".5"
+                stroke="#d8f3ec"
+                stroke-width="2"
+              />
+              <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+              <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+              <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+              <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+              <g fill="#2b3a3c">
+                <path
+                  d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+                  stroke="#2b3a3c"
+                  stroke-width="1.6"
+                />
+                <circle cx="22.5" cy="11.8" r="1.5" />
+                <circle cx="26.6" cy="18.85" r="1.5" />
+                <circle cx="18.4" cy="18.85" r="1.5" />
+                <circle cx="22.5" cy="16.5" r="1.6" />
+              </g></svg
+            ><span>Cofre de Vidro</span></a
+          >
+          <p>
+            Cinco cofres fictícios para entender, no navegador, o que protege e o que não protege
+            uma senha guardada.
+          </p>
+        </div>
+        <nav aria-labelledby="r-projeto">
+          <h2 id="r-projeto">O projeto</h2>
+          <ul>
+            <li><a href="/">Início</a></li>
+            <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+            <li><a href="/licencas.html">Licenças</a></li>
+            <li>
+              <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+                >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="r-outras">
+          <h2 id="r-outras">Outras ferramentas</h2>
+          <ul>
+            <li>
+              <a href="https://tokenometro.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >Tokenômetro<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://falhaviva.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >FalhaViva<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://webvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >WebVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://mailvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >MailVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div class="aviso">
+        <p>
+          As senhas, as contas e os nomes deste site são inventados. Os ataques rodam só contra os
+          cofres daqui, dentro do seu navegador.
+        </p>
+        <p class="licenca">Código aberto · Apache-2.0</p>
+      </div>
+    </footer>
+    <!-- fim: RODAPÉ -->
+    <script type="module" src="/js/paginas/site.js"></script>
+    <script type="module" src="/js/paginas/nivel-2.js"></script>
+  </body>
+</html>

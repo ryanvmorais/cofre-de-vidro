@@ -20,6 +20,12 @@ export const CONTAS_DA_DORA = Object.freeze([
   ["Rede Varanda", "doradoexemplo", "rede&sombra22"],
 ]);
 
+// O arquivo das contas em texto, uma conta por linha, com a palavra "senha" que o atacante dos
+// níveis 1 e 2 procura: o nível 1 o esconde numa pilha de arquivos, o nível 2 o disfarça.
+export const TEXTO_DAS_CONTAS = CONTAS_DA_DORA.map(
+  ([servico, usuario, senha]) => `${servico}; usuário: ${usuario}; senha: ${senha}`,
+).join("\n");
+
 /**
  * Os quatro arquivos da pasta que o nível 1 copia, pelo nome sem a extensão `.txt`.
  *

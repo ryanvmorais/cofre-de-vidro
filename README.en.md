@@ -12,7 +12,7 @@ People learning how to store passwords read that encoding is not encryption and 
 
 It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
 
-> **Status:** under construction. The site is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo) and the shared structure of the pages, with the home page, the error page and level 1. The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
+> **Status:** under construction. The site is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo) and the shared structure of the pages, with the home page, the error page and levels 1 and 2. The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
 
 ## What it guarantees
 

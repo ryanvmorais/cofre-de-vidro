@@ -13,7 +13,7 @@
 
 // @ts-check
 
-import { mudarFase } from "./cofre.js";
+import { mudarFase, semMovimento } from "./cofre.js";
 
 /** @typedef {import("./cofre.js").Fase} Fase */
 
@@ -29,6 +29,7 @@ import { mudarFase } from "./cofre.js";
  * @property {string} visor O texto do visor.
  * @property {string} status O texto da região de status.
  * @property {string} [contagem] O texto da contagem, quando muda.
+ * @property {() => void} [depois] O que fazer depois de mostrar o resultado, como revelar o papel.
  */
 
 /**
@@ -56,19 +57,12 @@ import { mudarFase } from "./cofre.js";
 export const elemento = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /**
- * Diz se quem visita pediu menos movimento.
- *
- * @returns {boolean} Se `prefers-reduced-motion: reduce` vale agora.
- */
-export const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/**
  * Espera um tempo.
  *
  * @param {number} ms Quanto esperar, em milissegundos.
  * @returns {Promise<void>} Resolve depois do tempo.
  */
-const esperar = (ms) =>
+export const esperar = (ms) =>
   new Promise((pronto) => {
     setTimeout(pronto, ms);
   });
@@ -183,6 +177,7 @@ export const iniciarNivel = (lados) => {
       elemento("palpite").textContent = fim.visor;
       if (fim.contagem) elemento("contagem").textContent = fim.contagem;
       elemento("status").textContent = fim.status;
+      fim.depois?.();
       sinal = null;
     } catch {
       if (meu.vale) {

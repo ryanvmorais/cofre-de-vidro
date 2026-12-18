@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e o nível 1), com os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro e os níveis 1 e 2), com os testes no navegador, e os pares de código Python que as páginas dos níveis mostram.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -127,7 +127,7 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 ### Python 3.15, uv, ruff e pytest
 
-Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e outro com a correção. Os trechos são arquivos de `python/codigos/` (`nivel_1/erro.py`, `nivel_1/correcao.py`…), iguais caractere por caractere ao que a página mostra. O `python/test_codigos.py` roda cada um com `runpy`, numa pasta temporária, e confere o que ele gravou: o erro deixa a senha legível, a correção não. O `python/test_fontes.py` lê o mapa de caracteres das duas fontes de `public/fontes/` e confere que todo caractere do texto das páginas tem glifo. O `uv` instala o Python de `python/.python-version` e as dependências do `python/uv.lock`; o `ruff` faz o lint e a formatação. Nada de Python vai ao navegador: tudo roda no job `python` do CI.
+Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e outro com a correção. Os trechos são arquivos de `python/codigos/` (`nivel_1/erro.py`, `nivel_1/correcao.py`…), iguais caractere por caractere ao que a página mostra. O `python/test_codigos.py` roda cada um com `runpy`, numa pasta temporária, e confere o que ele deixou, nos arquivos gravados ou nas variáveis: o erro deixa a senha legível, ou legível sem chave, a correção não. O `python/test_fontes.py` lê o mapa de caracteres das duas fontes de `public/fontes/` e confere que todo caractere do texto das páginas tem glifo. O `uv` instala o Python de `python/.python-version` e as dependências do `python/uv.lock`; o `ruff` faz o lint e a formatação. Nada de Python vai ao navegador: tudo roda no job `python` do CI.
 
 **Por que este:** um trecho errado na tela é o defeito mais caro de um site que ensina; executado no CI, ele não fica errado em silêncio. A conferência mora no teste e não no trecho, porque um `assert` no código da página seria ruído na lição. Alternativas descartadas: um passo no job `qualidade`, que obrigaria quem só mexe no JavaScript a instalar Python, e trechos sem execução. Trade-off: dois ecossistemas no Dependabot e um check a mais. Sem mypy: anotação de tipo nos trechos atrapalharia a lição. O `exclude-newer` do `pyproject.toml` dá ao `uv lock` a mesma espera de uma semana do pnpm.
 
@@ -137,7 +137,7 @@ Cada nível mostra dois trechos de Python, um com o erro que o nível ataca e ou
 
 ### `cryptography`
 
-A biblioteca que os trechos corrigidos importam: o AES-GCM do nível 1 vem do `AESGCM` dela. Ela não vai ao navegador; o site cifra pela Web Crypto.
+A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 e 2 vem do `AESGCM` dela. Ela não vai ao navegador; o site cifra pela Web Crypto.
 
 **Por que este:** é a biblioteca de criptografia de referência do Python, mantida pela PyCA, e o projeto nunca escreve um algoritmo próprio. Alternativa descartada: PyCryptodome, menos usada e com uma API mais baixa.
 

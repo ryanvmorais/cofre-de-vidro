@@ -6,11 +6,22 @@
  * `erro`), decide se a porta gira, se os pinos recuam e o que o visor mostra. O papel dentro do
  * cofre é a lista `#folha`, reescrita linha a linha por `createElement` e `textContent`: o texto
  * dos arquivos é dado, nunca marcação.
+ *
+ * Nos níveis com tranca, o papel fica embaralhado com as letras do próprio cofre, e ao abrir as
+ * contas aparecem da esquerda para a direita, em pouco menos de um segundo e meio; com
+ * `prefers-reduced-motion`, aparecem de uma vez (RNF-05).
  */
 
 // @ts-check
 
 /** @typedef {"fechado" | "atacando" | "aberto" | "resistiu" | "erro"} Fase */
+
+/**
+ * Diz se quem visita pediu menos movimento.
+ *
+ * @returns {boolean} Se `prefers-reduced-motion: reduce` vale agora.
+ */
+export const semMovimento = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Muda a fase da página, que o CSS do cofre lê em `body[data-fase]`.
@@ -43,4 +54,84 @@ export const escreverPapel = (linhas) => {
       return item;
     }),
   );
+};
+
+// ---------------------------------------------------------------------------
+// O PAPEL EMBARALHADO
+// ---------------------------------------------------------------------------
+
+// Quantas letras tem cada campo de uma linha embaralhada e o salto entre uma linha e a seguinte.
+const CAMPOS_EMBARALHADOS = [24, 14, 12];
+const SALTO_DA_LINHA = 53;
+const SALTO_DO_CAMPO = 17;
+
+// A revelação espera a porta começar a abrir e depois leva este tempo, em milissegundos.
+const ESPERA_DA_PORTA_MS = 500;
+const REVELACAO_MS = 900;
+
+/**
+ * Tira `quantas` letras de `letras`, a partir de `salto`, voltando ao começo quando acabam.
+ *
+ * @param {string} letras As letras do cofre, como o Base64 guardado.
+ * @param {number} quantas Quantas letras tirar.
+ * @param {number} salto Onde começar.
+ * @returns {string} As letras tiradas.
+ */
+const recortar = (letras, quantas, salto) =>
+  Array.from({ length: quantas }, (_, k) => letras[(k + salto) % letras.length]).join("");
+
+/**
+ * Escreve o papel embaralhado: quatro linhas com as letras do cofre, sem nenhuma conta legível.
+ *
+ * @param {string} letras As letras do cofre, como o Base64 guardado.
+ * @returns {void}
+ */
+export const embaralharPapel = (letras) => {
+  escreverPapel(
+    [0, 1, 2, 3].map((linha) => {
+      let salto = linha * SALTO_DA_LINHA;
+      return CAMPOS_EMBARALHADOS.map((quantas) => {
+        const campo = recortar(letras, quantas, salto);
+        salto += quantas;
+        return campo;
+      });
+    }),
+  );
+};
+
+/**
+ * Revela as linhas no papel embaralhado, letra a letra, da esquerda para a direita.
+ *
+ * Para se a página sai da fase `aberto` antes do fim (a pessoa mudou de escolha). Com
+ * `prefers-reduced-motion`, escreve as linhas de uma vez.
+ *
+ * @param {readonly (readonly string[])[]} linhas As linhas que aparecem, cada uma com os campos.
+ * @param {string} letras As letras do cofre, que preenchem o que ainda não apareceu.
+ * @returns {void}
+ */
+export const revelarPapel = (linhas, letras) => {
+  if (semMovimento()) {
+    escreverPapel(linhas);
+    return;
+  }
+  const inicio = performance.now();
+  const passo = (/** @type {number} */ agora) => {
+    if (document.body.dataset.fase !== "aberto") return;
+    const feito = Math.max(0, Math.min((agora - inicio - ESPERA_DA_PORTA_MS) / REVELACAO_MS, 1));
+    if (feito === 1) {
+      escreverPapel(linhas);
+      return;
+    }
+    escreverPapel(
+      linhas.map((campos, l) =>
+        campos.map((valor, c) => {
+          const n = Math.floor(valor.length * feito);
+          const salto = l * SALTO_DA_LINHA + c * SALTO_DO_CAMPO;
+          return valor.slice(0, n) + recortar(letras, valor.length - n, salto);
+        }),
+      ),
+    );
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
 };
