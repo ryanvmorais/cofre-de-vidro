@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 # A chave vem da senha mestra e não vai para o arquivo
