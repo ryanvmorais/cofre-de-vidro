@@ -1,0 +1,73 @@
+# <img align="absmiddle" alt="Cofre de Vidro logo: a glass safe with a sheet of paper in view" src="docs/images/cofre-de-vidro-seguranca-de-senhas-logo.svg" width="30"> Cofre de Vidro
+
+**English** · [Português (Brasil)](README.md)
+
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2024-F7DF1E?logo=javascript&logoColor=black)
+[![CI](https://img.shields.io/github/actions/workflow/status/ryanvmorais/cofre-de-vidro/ci.yml?label=CI&logo=githubactions&logoColor=white)](https://github.com/ryanvmorais/cofre-de-vidro/actions/workflows/ci.yml)
+![license](https://img.shields.io/badge/license-Apache%202.0-blue?logo=apache&logoColor=white)
+
+**Cofre de Vidro ("glass safe") is a site for learning password security from the attacker's side: you break open fictional password vaults, from plain text to Argon2id, and see in your browser what protects a stored password and what does not.**
+
+People learning how to store passwords read that encoding is not encryption and that a weak master password brings down strong encryption, but they rarely see it happen. Here each vault stores its passwords a different way, and the attack runs in front of you: the plain-text file can simply be read, the Base64 comes undone in one click and the weak master password falls to a dictionary attack.
+
+It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
+
+> **Status:** under construction. The page is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo). The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
+
+## What it guarantees
+
+Each guarantee below is a lint rule over the site code, in `public/`, and each rule has a test.
+
+- **Nothing leaves the browser.** The site code opens no network connection: the linter rejects `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` and `import` from an external address.
+- **Text stays text, not markup.** The linter rejects building HTML from text (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) and running code built from text (`eval`, `new Function`).
+
+## Development
+
+Requirements: Node 26 or newer and pnpm 12.
+
+```bash
+# Clone the repository
+git clone https://github.com/ryanvmorais/cofre-de-vidro.git
+cd cofre-de-vidro
+
+# Install the development tools
+pnpm install
+
+# Enable the pre-commit hook (once per clone)
+git config core.hooksPath .githooks
+
+# Run the tests
+pnpm test
+```
+
+The quality gate is the same in the hook and in CI:
+
+```bash
+# Check formatting
+pnpm format:check
+
+# Lint
+pnpm lint
+
+# Type-check the JSDoc
+pnpm typecheck
+
+# Tests
+pnpm test
+```
+
+Other commands:
+
+```bash
+# Fix formatting
+pnpm format
+
+# Tests with coverage
+pnpm test:coverage
+```
+
+The code, the commits and the technical documentation in the repository are in Portuguese; this README is the English version of [README.md](README.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese). The stack is described in [docs/stack.md](docs/stack.md), the specs in [specs/](specs/) and the guide for Claude Code users in [CLAUDE.md](CLAUDE.md). To report a vulnerability, see [SECURITY.md](SECURITY.md), never a public issue.
+
+## License
+
+[Apache-2.0](LICENSE).

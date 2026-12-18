@@ -1,0 +1,109 @@
+# CLAUDE.md
+
+Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositório.
+
+## Visão geral do projeto
+
+**Cofre de Vidro** é um site estático para aprender segurança de senhas no papel de quem ataca: a pessoa abre cofres de senhas fictícios, do texto puro ao Argon2id, e vê no navegador o que protege uma senha guardada e o que não protege. Os cofres, o ataque e a criptografia rodam no navegador de quem visita: nada sai dele.
+
+Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento. Público, Apache-2.0. Não tem versão numerada.
+
+Estado atual: só a fundação (spec 001). Ainda não há página em `public/`; as guardas do navegador já valem para o que entrar lá.
+
+## Comandos comuns
+
+```bash
+# Instala as ferramentas de desenvolvimento
+pnpm install
+
+# Ativa o hook de pre-commit (uma vez por clone)
+git config core.hooksPath .githooks
+
+# Roda todos os testes
+pnpm test
+
+# Roda um arquivo de teste só
+node --test test/guardas-lint.test.js
+
+# Testes com cobertura
+pnpm test:coverage
+```
+
+O portão de qualidade, na ordem do CI e do pre-commit:
+
+```bash
+# Confere a formatação (sem alterar arquivos)
+pnpm format:check
+
+# Lint
+pnpm lint
+
+# Checagem de tipos do JSDoc (nada é compilado)
+pnpm typecheck
+
+# Testes
+pnpm test
+```
+
+```bash
+# Corrige a formatação
+pnpm format
+```
+
+## Arquitetura
+
+O que vai ao navegador é o código de `public/`, carregado como está; nada é compilado. A lógica fica em módulos puros, sem DOM, para rodar igual no navegador e nos testes, e os testes (`node:test`) importam os mesmos arquivos que o navegador carrega. Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nos ADRs das specs de [specs/](specs/).
+
+| Vai mexer em…                                       | Leia antes                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`            |
+| o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                       |
+| um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                 |
+| o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"     |
+| texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                        |
+| uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada |
+
+> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
+
+> ⚠️ **Não regredir: texto é dado, não marcação.** Em `public/**`, texto vira nó só por `createElement` e `textContent`: o lint recusa `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `eval`, `new Function` e o `setTimeout`/`setInterval` com texto (`test/guardas-lint.test.js`).
+
+## Convenções
+
+- **Idioma do código, comentários, commits e specs: português** (projeto público e educativo). Strings visíveis, em português. Nomes técnicos universais (`hash`, `salt`, `token`) ficam como são.
+- **Estilo dos arquivos:** siga o do restante do repositório: cabeçalho `@file` e JSDoc completo nas funções exportadas, `// @ts-check`, comentários que explicam o porquê, formatação pelo Prettier (`pnpm format`).
+- **Senhas, contas e nomes de exemplo são inventados**, em teste, documentação e na página. O site nunca pede uma senha em uso.
+- **Criptografia só de biblioteca consolidada ou da Web Crypto do navegador**, nunca um algoritmo escrito no projeto.
+- **Nenhum número inventado:** o tempo de ataque que a página mostra é medido ou calculado com a conta à vista.
+- **Interface:** mudança de interface passa antes pela spec da página, não começa pelo código.
+
+## Qualidade e automação
+
+- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade` e `seguranca` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
+
+  > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade` ou o `seguranca` do `ci.yml` trava todo PR até o ruleset ser atualizado.
+
+- **Pre-commit** (`.githooks/pre-commit`): o mesmo portão do CI em modo verificação.
+- **Hooks do Claude** em `.claude/` (scripts `.mjs` em `.claude/hooks/`, ligados por `.claude/settings.json`, com comando que parte de `$CLAUDE_PROJECT_DIR` para rodar com a sessão em qualquer pasta): `proteger-gerados` (PreToolUse, bloqueia a edição manual do `pnpm-lock.yaml`), `formatar` (PostToolUse, Prettier no arquivo editado) e `validar` (Stop, ESLint e `tsc` se há `.js`/`.mjs` alterado; testes ficam no pre-commit); `ferramentas.mjs` guarda os utilitários que os três usam. Os dois primeiros só agem em arquivo do projeto; o `test/hooks.test.js` confere isso e os comandos.
+
+  > Cuidado: o teste do hook `formatar` cria `test/tmp-hook-*` dentro do projeto e apaga no fim. Se o teste for interrompido, a pasta sobra no `git status`: apague-a. Ela não pode entrar no `.gitignore`, porque o Prettier deixaria de formatar o arquivo que o teste usa.
+
+## Fluxo de trabalho
+
+Desenvolvimento guiado por specs: requirements, design e tasks, cada um aprovado antes do seguinte, numa pasta `specs/NNN-nome/` por marco. Convenções de numeração e status em [specs/README.md](specs/README.md). Uma branch por PR; o PR é mesclado pelo mantenedor depois da revisão. Antes de abrir o PR, rode o portão de qualidade e confira se o README (nas duas línguas), este arquivo e `docs/stack.md` refletem a mudança.
+
+**Issue, PR ou spec, conforme o tamanho da mudança:**
+
+- **Simples** (escopo evidente pelo diff, sem decisão a discutir: texto, docs, dependência, CI, correção pontual): direto num PR.
+- **Complexa** (pede contexto, tem mais de uma solução, muda comportamento visível ou cabe em mais de um PR): uma issue antes, e o PR a fecha com `Closes #N`.
+- **Grande** (funcionalidade nova, arquitetura, contrato público, migração): uma spec em `specs/` (requirements → design → tasks, cada fase aprovada antes da seguinte), acompanhada por uma issue.
+
+Na dúvida, o nível de cima.
+
+## Gestão de dependências
+
+pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Hoje só há `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`); nenhuma vai ao navegador.
+
+> Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana. Uma versão publicada há menos de 7 dias não é instalada.
+
+> Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema (`npm` e `github-actions`), com espera de 7 dias. Ao fixar uma Action à mão, escolha uma versão publicada há pelo menos 7 dias e fixe pelo SHA do commit da tag. Revise cada PR pelo diff e pelo changelog.

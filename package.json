@@ -1,0 +1,28 @@
+{
+  "name": "cofre-de-vidro",
+  "private": true,
+  "description": "Quebre cofres de senhas fictícios no navegador e veja o que protege uma senha guardada.",
+  "license": "Apache-2.0",
+  "author": "Ryan Morais",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

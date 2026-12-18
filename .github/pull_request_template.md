@@ -1,0 +1,15 @@
+## O quê e por quê
+
+<!-- 1 ou 2 frases: o que muda e o motivo. Para cada teste novo ou mudado, a linha sabotada e o teste que ficou vermelho. -->
+
+Closes #
+
+## Checklist
+
+- [ ] Portão de qualidade verde (veja [README → Desenvolvimento](https://github.com/ryanvmorais/cofre-de-vidro/blob/main/README.md#desenvolvimento))
+- [ ] Todo teste novo ou mudado foi visto falhando uma vez; diga acima o que foi sabotado
+- [ ] Nada novo leva dado para fora do navegador nem carrega script, fonte ou imagem de terceiros
+- [ ] Docs e specs atualizadas, se mudou o que a página mostra, um comando ou uma regra
+- [ ] README em português e em inglês atualizados juntos, se a mudança aparece neles
+- [ ] Commits no padrão Conventional Commits
+- [ ] Toda senha, conta e nome usado em teste ou doc é inventado (nada em uso, pessoal ou de outra pessoa)
