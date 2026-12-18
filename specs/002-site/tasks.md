@@ -45,7 +45,7 @@ PR: 1 de 1 (#5).
 ## Etapa 1 — Página inicial e menu
 
 Bloqueada por: Etapa 0.
-PR: 1 de 1.
+PR: 1 de 1 (#6).
 
 - [x] Ruleset `proteger-main`: `navegador` como check exigido, depois do merge da Etapa 0. — ADR-7
 - [x] `public/index.html`, com `site.css`, `inicio.css` e `cofre.css` da Etapa 0 (o `cofres.css` passa para a Etapa 2, Desvio 3): a sala com o cofre decorativo, a faixa dos cinco cofrinhos, "Como funciona cada nível", as perguntas do fim, "O que este site não faz" e a chamada ao gerenciador. — RF-01, RF-02
