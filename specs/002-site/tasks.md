@@ -40,7 +40,7 @@ PR: 1 de 1 (#5).
 - [x] `.github/workflows/ci.yml`: job `navegador` (Chromium, Firefox e WebKit), Actions fixadas por SHA, `runs-on: ubuntu-26.04`, `persist-credentials: false`; `.gitignore` com a saída do Playwright; `tsconfig.json` com `e2e/` e `scripts/`. — ADR-7
 - [x] `404.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-09
 - [x] `CLAUDE.md`, `docs/stack.md`, `CONTRIBUTING.md` e os dois README: as páginas em `public/`, o Playwright e o comando `pnpm test:navegador`. — ADR-7
-- [x] Portão. — Prettier, ESLint e `tsc` verdes; 133 testes no `node:test`; 13 no navegador (Chromium local; os três motores no CI).
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 134 testes no `node:test`; 13 no navegador (Chromium local; os três motores no CI).
 
 ## Etapa 1 — Página inicial e menu
 

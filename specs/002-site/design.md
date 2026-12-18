@@ -286,4 +286,4 @@ Pontos de encaixe:
 - **"Código no GitHub"** leva ao repositório, em nova aba, com "(abre em nova aba)" só para leitor de tela, como os links de "Outras ferramentas". A página de erro declara `robots: noindex`.
 - **Servidor dos testes:** enquanto não há `index.html`, o Playwright espera o servidor pelo `/404.html`.
 - **Vistos falhando:** sem a CSP no `404.html`, o `test/paginas.test.js` acusou a CSP fora do lugar; sem as regras de armazenamento no `eslint.config.mjs`, os 8 casos do `test/guardas-lint.test.js` falharam; com um `<link>` para outra origem, o CSS por caminho relativo e o "Pular" apontando para uma âncora inexistente, o `e2e/` reprovou a CSP, o estilo e as fontes, e o salto ao conteúdo.
-- **Resultado da Etapa 0:** 133 testes no `node:test` e 13 no navegador (Chromium local; os três motores no CI).
+- **Resultado da Etapa 0:** 134 testes no `node:test` e 13 no navegador (Chromium local; os três motores no CI).

@@ -80,12 +80,21 @@ const MARCA =
 const ATRIBUTO = /([^\s=>/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
 /**
- * Tira os comentários do HTML.
+ * Tira os comentários do HTML. Repete até o texto parar de mudar: tirar um comentário pode juntar
+ * as pontas de outro (`<!<!-- -->-- … -->`), que uma passada só deixaria para trás.
  *
  * @param {string} html O HTML da página.
  * @returns {string} O HTML sem `<!-- … -->`.
  */
-const semComentarios = (html) => html.replace(/<!--[\s\S]*?-->/g, "");
+const semComentarios = (html) => {
+  let atual = html;
+  let anterior;
+  do {
+    anterior = atual;
+    atual = atual.replace(/<!--[\s\S]*?-->/g, "");
+  } while (atual !== anterior);
+  return atual;
+};
 
 /**
  * Lista as marcas de abertura do HTML, na ordem do documento.
@@ -507,6 +516,10 @@ describe("detectores das páginas", () => {
       "<textarea>",
       "<div contenteditable>",
     ]);
+  });
+
+  it("tiram o comentário que se forma ao tirar outro", () => {
+    assert.equal(semComentarios("a<!<!-- x -->-- y -->b"), "ab");
   });
 
   it("acham o cabeçalho diferente, mas aceitam o aria-current", () => {
