@@ -155,6 +155,17 @@ for (const caminho of PAGINAS) {
     }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(caminho);
+      // Um cartão inteiro pode levar o contorno do link que tem dentro (`li:has(:focus-visible)`).
+      // Conta o contorno de um ancestral, desde que ele não exista antes de qualquer foco: um
+      // contorno fixo não mostra onde o foco está.
+      const fixos = await page.evaluate(
+        () =>
+          [...document.querySelectorAll("*")].filter((el) => {
+            const estilo = getComputedStyle(el);
+            return estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) >= 2;
+          }).length,
+      );
+      expect(fixos).toBe(0);
       /** @type {string[]} */
       const semContorno = [];
       let alcancados = 0;
@@ -166,10 +177,21 @@ for (const caminho of PAGINAS) {
           if (!el || el === document.body) {
             return null;
           }
-          const estilo = getComputedStyle(el);
+          /** @param {Element} alvo */
+          const temContorno = (alvo) => {
+            const estilo = getComputedStyle(alvo);
+            return estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) >= 2;
+          };
+          let contorno = false;
+          for (let alvo = /** @type {Element | null} */ (el); alvo; alvo = alvo.parentElement) {
+            if (temContorno(alvo)) {
+              contorno = true;
+              break;
+            }
+          }
           return {
             nome: `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}"`,
-            contorno: estilo.outlineStyle !== "none" && parseFloat(estilo.outlineWidth) >= 2,
+            contorno,
             primeiro: el === document.querySelector("a, button, summary"),
           };
         });

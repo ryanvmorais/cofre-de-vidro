@@ -1,0 +1,1139 @@
+<!doctype html>
+<!--
+  Página inicial do Cofre de Vidro (spec 002, RF-01). A sala mostra o cofre fechado, decorativo, e
+  abaixo dela vêm os cinco níveis, como cada um funciona, o que se aprende e o que o site não faz.
+  O cabeçalho e o rodapé são iguais aos das outras páginas (ADR-3), com o item Início marcado. O
+  único script é o do menu (site.js), e a página funciona inteira sem ele (RF-02).
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      A CSP vem logo depois do charset, antes de qualquer recurso, para valer para todos. Só a
+      própria origem, sem nenhuma exceção (ADR-8): nada de rede, de recurso de fora nem de estilo
+      ou script inline (RNF-01). test/paginas.test.js confere a posição e o texto.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cofre de Vidro: quebre cofres e descubra o que protege uma senha</title>
+    <meta
+      name="description"
+      content="Cinco cofres de senhas fictícios, do texto puro ao Argon2id, para atacar no navegador e ver o que protege e o que não protege uma senha guardada."
+    />
+    <!--
+      Cartão social: título, descrição e a imagem de 1280 × 640 px quando o endereço é
+      compartilhado (RF-13).
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Cofre de Vidro" />
+    <meta
+      property="og:title"
+      content="Cofre de Vidro: quebre cofres e descubra o que protege uma senha"
+    />
+    <meta
+      property="og:description"
+      content="Cinco cofres de senhas fictícios, do texto puro ao Argon2id, para atacar no navegador e ver o que protege e o que não protege uma senha guardada."
+    />
+    <meta property="og:image" content="/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Cofre de Vidro. Quebre cofres e descubra o que protege uma senha. Cinco cofres fictícios, do texto puro ao Argon2id, atacados no navegador."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/inicio.css" />
+    <link rel="stylesheet" href="/css/cofre.css" />
+  </head>
+  <body data-fase="fechado">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <!-- ============================================================
+         SEÇÃO: CABEÇALHO
+         A marca e o menu, iguais em todas as páginas. No celular, o menu é um popover nativo,
+         aberto pelo botão de três traços; a partir de 900 px, fica em linha.
+         ============================================================ -->
+    <header class="topo">
+      <a class="marca" href="/"
+        ><svg viewBox="2 2 32 32" aria-hidden="true">
+          <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+          <rect
+            x="5"
+            y="5"
+            width="26"
+            height="23"
+            rx="3"
+            fill="#2fb5a0"
+            fill-opacity=".5"
+            stroke="#d8f3ec"
+            stroke-width="2"
+          />
+          <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+          <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+          <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+          <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+          <g fill="#2b3a3c">
+            <path
+              d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+              stroke="#2b3a3c"
+              stroke-width="1.6"
+            />
+            <circle cx="22.5" cy="11.8" r="1.5" />
+            <circle cx="26.6" cy="18.85" r="1.5" />
+            <circle cx="18.4" cy="18.85" r="1.5" />
+            <circle cx="22.5" cy="16.5" r="1.6" />
+          </g></svg
+        ><span>Cofre de Vidro</span></a
+      >
+      <button class="abrir-menu" type="button" popovertarget="menu" aria-label="Menu de navegação">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="menu" popover aria-label="Principal">
+        <ul>
+          <li><a href="/" aria-current="page">Início</a></li>
+          <li>
+            <details class="niveis">
+              <summary>Níveis</summary>
+              <ol>
+                <li><a href="/nivel-1.html">Texto puro</a></li>
+                <li><a href="/nivel-2.html">Base64</a></li>
+                <li><a href="/nivel-3.html">Senha mestra fraca</a></li>
+                <li><a href="/nivel-4.html">Argon2id</a></li>
+                <li><a href="/nivel-5.html">Computador infectado</a></li>
+              </ol>
+            </details>
+          </li>
+          <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+          <li>
+            <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+              >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+            >
+          </li>
+        </ul>
+      </nav>
+    </header>
+    <!-- fim: CABEÇALHO -->
+    <!-- ============================================================
+         SEÇÃO: CONTEÚDO
+         A sala com a apresentação e o cofre fechado, com a folha embaralhada lá dentro. O
+         desenho é decorativo (aria-hidden): tudo o que ele diz está no texto ao lado.
+         ============================================================ -->
+    <main id="conteudo">
+      <div class="sala">
+        <div class="chao"></div>
+        <div class="bancada">
+          <div class="apresentacao">
+            <h1>Quebre cofres e descubra o que protege uma senha</h1>
+            <p>
+              O Cofre de Vidro é um site gratuito para aprender segurança no papel do atacante. São
+              cinco cofres de senhas fictícios, do texto puro ao Argon2id, e dá para ver tudo o que
+              acontece lá dentro.
+            </p>
+            <div class="botoes">
+              <a class="botao" href="/nivel-1.html">Começar pelo nível 1</a
+              ><a class="botao vazado" href="#niveis">Ver os cinco níveis</a>
+            </div>
+            <p>Sem cadastro. Nenhuma senha sua é pedida.</p>
+          </div>
+          <div class="palco" aria-hidden="true">
+            <div class="cofre">
+              <div class="sombra"></div>
+              <div class="luz"></div>
+              <div class="f tras"></div>
+              <div class="baixo"></div>
+              <div class="esq"></div>
+              <i class="pe um"></i><i class="pe dois"></i>
+              <div class="dentro">
+                <div class="parede"></div>
+                <div class="parede"></div>
+                <div class="piso"></div>
+                <div class="prateleira"></div>
+                <div class="folha resto"></div>
+                <ul class="folha">
+                  <li>
+                    <b>9He5kjIjFrfxcrXOhS4/7k4c</b><span>wMw4UVL+7Drsw6</span
+                    ><span>voyAQYbxRk94</span>
+                  </li>
+                  <li>
+                    <b>Zc0uB5ekG1LCNxOyfyz6ZHSr</b><span>cOz73EIyaj9YdB</span
+                    ><span>Yu8kVh75yn43</span>
+                  </li>
+                  <li>
+                    <b>ABAwoyZd9SMrVRqI4JVaT72Y</b><span>kynz6lYN6wxW9E</span
+                    ><span>PSqJdZlF6HQg</span>
+                  </li>
+                  <li>
+                    <b>t93xMTGr+fnjX4WTkchPdaS7</b><span>ahf1q2rgfEiUBv</span
+                    ><span>BfU2vtDtpET0</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="dir"></div>
+              <i class="encaixe um"></i><i class="encaixe dois"></i><i class="encaixe tres"></i
+              ><i class="encaixe-lado um"></i><i class="encaixe-lado dois"></i
+              ><i class="encaixe-lado tres"></i>
+              <div class="cima"></div>
+              <div class="f boca"></div>
+              <div class="porta" aria-hidden="true">
+                <div class="verso"></div>
+                <i class="canto l"></i><i class="canto c"></i><i class="canto b"></i
+                ><i class="canto r"></i> <i class="trinco um"></i><i class="trinco dois"></i
+                ><i class="trinco tres"></i><i class="guia um"></i><i class="guia dois"></i
+                ><i class="guia tres"></i><i class="barra-mec"></i>
+                <div class="face">
+                  <div class="brilho"></div>
+                  <div class="disco">
+                    <svg viewBox="-100 -100 200 200">
+                      <g class="aro">
+                        <circle
+                          r="97"
+                          fill="none"
+                          stroke="#1c2b2e"
+                          stroke-opacity=".5"
+                          stroke-width="1.5"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(0)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(6)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(12)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(18)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(24)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(30)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(36)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(42)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(48)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(54)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(60)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(66)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(72)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(78)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(84)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(90)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(96)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(102)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(108)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(114)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(120)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(126)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(132)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(138)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(144)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(150)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(156)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(162)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(168)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(174)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(180)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(186)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(192)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(198)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(204)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(210)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(216)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(222)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(228)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(234)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(240)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(246)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(252)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(258)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(264)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(270)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(276)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(282)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(288)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(294)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(300)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(306)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(312)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(318)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(324)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-78V-92"
+                          transform="rotate(330)"
+                          stroke="#1c2b2e"
+                          stroke-width="2.4"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(336)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(342)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(348)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <path
+                          d="M0-82V-92"
+                          transform="rotate(354)"
+                          stroke="#1c2b2e"
+                          stroke-width="1.2"
+                        />
+                        <text
+                          y="-64"
+                          transform="rotate(0)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          0
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(30)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          5
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(60)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          10
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(90)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          15
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(120)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          20
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(150)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          25
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(180)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          30
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(210)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          35
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(240)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          40
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(270)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          45
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(300)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          50
+                        </text>
+                        <text
+                          y="-64"
+                          transform="rotate(330)"
+                          text-anchor="middle"
+                          font-family="Familjen Grotesk"
+                          font-weight="700"
+                          font-size="11"
+                          fill="#1c2b2e"
+                        >
+                          55
+                        </text>
+                        <circle
+                          r="54"
+                          fill="none"
+                          stroke="#1c2b2e"
+                          stroke-opacity=".55"
+                          stroke-width="1.5"
+                        />
+                      </g>
+                      <g class="volante">
+                        <defs>
+                          <linearGradient id="aco" x1="0" y1="0" x2="1" y2="1">
+                            <stop stop-color="#fbfdfd" />
+                            <stop offset=".5" stop-color="#8f9c9e" />
+                            <stop offset="1" stop-color="#4a595d" />
+                          </linearGradient>
+                        </defs>
+                        <g transform="rotate(0)">
+                          <path
+                            d="M0-14V-44"
+                            stroke="#2b3a3e"
+                            stroke-width="15"
+                            stroke-linecap="round"
+                          />
+                          <path
+                            d="M0-14V-44"
+                            stroke="url(#aco)"
+                            stroke-width="12"
+                            stroke-linecap="round"
+                          />
+                          <circle
+                            cy="-46"
+                            r="10"
+                            fill="url(#aco)"
+                            stroke="#2b3a3e"
+                            stroke-width="1.5"
+                          />
+                        </g>
+                        <g transform="rotate(120)">
+                          <path
+                            d="M0-14V-44"
+                            stroke="#2b3a3e"
+                            stroke-width="15"
+                            stroke-linecap="round"
+                          />
+                          <path
+                            d="M0-14V-44"
+                            stroke="url(#aco)"
+                            stroke-width="12"
+                            stroke-linecap="round"
+                          />
+                          <circle
+                            cy="-46"
+                            r="10"
+                            fill="url(#aco)"
+                            stroke="#2b3a3e"
+                            stroke-width="1.5"
+                          />
+                        </g>
+                        <g transform="rotate(240)">
+                          <path
+                            d="M0-14V-44"
+                            stroke="#2b3a3e"
+                            stroke-width="15"
+                            stroke-linecap="round"
+                          />
+                          <path
+                            d="M0-14V-44"
+                            stroke="url(#aco)"
+                            stroke-width="12"
+                            stroke-linecap="round"
+                          />
+                          <circle
+                            cy="-46"
+                            r="10"
+                            fill="url(#aco)"
+                            stroke="#2b3a3e"
+                            stroke-width="1.5"
+                          />
+                        </g>
+                        <circle r="22" fill="url(#aco)" stroke="#2b3a3e" stroke-width="1.5" />
+                        <circle r="9" fill="#5d6b6d" />
+                      </g>
+                      <path d="M-8-112h16L0-92z" fill="#071f21" />
+                    </svg>
+                  </div>
+                  <div class="visor"><span>senha?</span></div>
+                </div>
+                <i class="aba-dobra um"></i><i class="aba-dobra dois"></i><i class="dobra um"></i
+                ><i class="dobra dois"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!--
+        Abaixo da sala: os cinco níveis, cada um com o seu cofrinho (desenho decorativo, aria-hidden)
+        e o link pelo título; depois, como funciona, o que se aprende e o que o site não faz.
+      -->
+      <div class="texto">
+        <section id="niveis">
+          <h2>Os cinco níveis</h2>
+          <p>Siga a ordem ou abra direto o que interessa. Todos estão liberados desde o começo.</p>
+          <ol class="prateleira-niveis">
+            <li>
+              <div class="objeto">
+                <svg viewBox="0 0 190 146" aria-hidden="true">
+                  <path class="p-fundo" d="M40 12v108h112M40 120l-22 18" />
+                  <path class="tampa" d="M18 30l22-18h112l-22 18z" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <rect class="p-pe" x="28" y="138" width="14" height="7" rx="2" />
+                  <rect class="p-pe" x="104" y="138" width="14" height="7" rx="2" />
+                  <path class="p-vidro" d="M18 30h112v108H18z" />
+                  <path class="p-brilho" d="M26 132 64 36h11L37 132z" />
+                  <path class="papel" d="M40 52h56v66h-56z" />
+                  <path class="letra" d="M49 66h34" />
+                  <path class="letra" d="M49 79h24" />
+                  <path class="letra" d="M49 92h38" />
+                  <path class="letra" d="M49 105h28" />
+                  <path class="p-aro" d="M18 30h112v108H18z" />
+                </svg>
+              </div>
+              <h3><a href="/nivel-1.html">1. Texto puro</a></h3>
+              <p>Abra o arquivo e leia. Quem pega o arquivo pega tudo.</p>
+            </li>
+            <li>
+              <div class="objeto">
+                <svg viewBox="0 0 190 146" aria-hidden="true">
+                  <path class="p-fundo" d="M40 12v108h112M40 120l-22 18" />
+                  <path class="tampa" d="M18 30l22-18h112l-22 18z" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <rect class="p-pe" x="28" y="138" width="14" height="7" rx="2" />
+                  <rect class="p-pe" x="104" y="138" width="14" height="7" rx="2" />
+                  <path class="p-vidro" d="M18 30h112v108H18z" />
+                  <path class="p-brilho" d="M26 132 64 36h11L37 132z" />
+                  <path class="papel" d="M40 52h56v66h-56z" />
+                  <text class="p-b64" x="46" y="69">ZG9yYS5l</text>
+                  <text class="p-b64" x="46" y="83">eGVtcGxv</text>
+                  <text class="p-b64" x="46" y="97">THVhLWNo</text>
+                  <text class="p-b64" x="46" y="111">ZWlhLTQ3</text>
+                  <path class="p-aro" d="M18 30h112v108H18z" />
+                </svg>
+              </div>
+              <h3><a href="/nivel-2.html">2. Base64</a></h3>
+              <p>Parece cifrado, mas volta ao normal com um clique.</p>
+            </li>
+            <li>
+              <div class="objeto">
+                <svg viewBox="0 0 190 146" aria-hidden="true">
+                  <path class="p-fundo" d="M40 12v108h112M40 120l-22 18" />
+                  <path class="tampa" d="M18 30l22-18h112l-22 18z" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <rect class="p-pe" x="28" y="138" width="14" height="7" rx="2" />
+                  <rect class="p-pe" x="104" y="138" width="14" height="7" rx="2" />
+                  <path class="p-vidro" d="M18 30h112v108H18z" />
+                  <path class="p-brilho" d="M26 132 64 36h11L37 132z" />
+                  <path class="papel" d="M34 52h56v66h-56z" />
+                  <path class="letra" d="M43 66l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 79l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <path class="letra" d="M43 92l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 105l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <rect class="p-porta" x="24" y="36" width="100" height="96" rx="2" />
+                  <circle class="p-disco" cx="96" cy="84" r="16" />
+                  <path class="p-haste" d="M96 84V71M96 84l11.3 6.5M96 84l-11.3 6.5" />
+                  <circle class="p-bola" cx="96" cy="70" r="3.2" />
+                  <circle class="p-bola" cx="108.1" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="83.9" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="96" cy="84" r="3.6" />
+                  <path class="p-aro" d="M18 30h112v108H18z" />
+                  <rect class="p-metal" x="12" y="48" width="8" height="22" rx="3.5" />
+                  <rect class="p-metal" x="12" y="98" width="8" height="22" rx="3.5" />
+                </svg>
+              </div>
+              <h3><a href="/nivel-3.html">3. Senha mestra fraca</a></h3>
+              <p>Monte uma lista de palpites e veja a senha cair.</p>
+            </li>
+            <li>
+              <div class="objeto">
+                <svg viewBox="0 0 190 146" aria-hidden="true">
+                  <path class="p-fundo" d="M40 12v108h112M40 120l-22 18" />
+                  <path class="tampa" d="M18 30l22-18h112l-22 18z" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <rect class="p-pe" x="28" y="138" width="14" height="7" rx="2" />
+                  <rect class="p-pe" x="104" y="138" width="14" height="7" rx="2" />
+                  <path class="p-vidro" d="M18 30h112v108H18z" />
+                  <path class="p-brilho" d="M26 132 64 36h11L37 132z" />
+                  <path class="papel" d="M34 52h56v66h-56z" />
+                  <path class="letra" d="M43 66l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 79l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <path class="letra" d="M43 92l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 105l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <rect class="p-porta forte" x="24" y="36" width="100" height="96" rx="2" />
+                  <path class="traco" d="M33 45h82v78H33z" />
+                  <circle class="p-disco" cx="96" cy="84" r="16" />
+                  <path class="p-haste" d="M96 84V71M96 84l11.3 6.5M96 84l-11.3 6.5" />
+                  <circle class="p-bola" cx="96" cy="70" r="3.2" />
+                  <circle class="p-bola" cx="108.1" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="83.9" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="96" cy="84" r="3.6" />
+                  <path class="p-aro" d="M18 30h112v108H18z" />
+                  <rect class="p-metal" x="12" y="48" width="8" height="22" rx="3.5" />
+                  <rect class="p-metal" x="12" y="98" width="8" height="22" rx="3.5" />
+                  <path class="p-encaixe" d="M134 46l9-7v13l-9 7z" />
+                  <path class="p-encaixe" d="M134 78l9-7v13l-9 7z" />
+                  <path class="p-encaixe" d="M134 110l9-7v13l-9 7z" />
+                  <rect class="p-metal" x="114" y="48.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal" x="114" y="80.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal" x="114" y="112.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal-escuro" x="113" y="50" width="4" height="68" rx="2" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                </svg>
+              </div>
+              <h3><a href="/nivel-4.html">4. Argon2id</a></h3>
+              <p>Repita o ataque contra um cofre bem trancado e tente adulterar o arquivo.</p>
+            </li>
+            <li>
+              <div class="objeto">
+                <svg viewBox="0 0 190 146" aria-hidden="true">
+                  <path class="p-fundo" d="M40 12v108h112M40 120l-22 18" />
+                  <path class="tampa" d="M18 30l22-18h112l-22 18z" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <rect class="p-pe" x="28" y="138" width="14" height="7" rx="2" />
+                  <rect class="p-pe" x="104" y="138" width="14" height="7" rx="2" />
+                  <path class="p-vidro" d="M18 30h112v108H18z" />
+                  <path class="p-brilho" d="M26 132 64 36h11L37 132z" />
+                  <path class="papel" d="M34 52h56v66h-56z" />
+                  <path class="letra" d="M43 66l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 79l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <path class="letra" d="M43 92l5-5 5 8 5-8 5 8 5-8 5 8 4-6" />
+                  <path class="letra" d="M43 105l5-5 5 8 5-8 5 8 5-8 5 8 " />
+                  <rect class="p-porta forte" x="24" y="36" width="100" height="96" rx="2" />
+                  <path class="traco" d="M33 45h82v78H33z" />
+                  <circle class="p-disco" cx="96" cy="84" r="16" />
+                  <path class="p-haste" d="M96 84V71M96 84l11.3 6.5M96 84l-11.3 6.5" />
+                  <circle class="p-bola" cx="96" cy="70" r="3.2" />
+                  <circle class="p-bola" cx="108.1" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="83.9" cy="91" r="3.2" />
+                  <circle class="p-bola" cx="96" cy="84" r="3.6" />
+                  <path class="p-aro" d="M18 30h112v108H18z" />
+                  <rect class="p-metal" x="12" y="48" width="8" height="22" rx="3.5" />
+                  <rect class="p-metal" x="12" y="98" width="8" height="22" rx="3.5" />
+                  <path class="p-encaixe" d="M134 46l9-7v13l-9 7z" />
+                  <path class="p-encaixe" d="M134 78l9-7v13l-9 7z" />
+                  <path class="p-encaixe" d="M134 110l9-7v13l-9 7z" />
+                  <rect class="p-metal" x="114" y="48.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal" x="114" y="80.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal" x="114" y="112.5" width="26" height="7" rx="3.5" />
+                  <rect class="p-metal-escuro" x="113" y="50" width="4" height="68" rx="2" />
+                  <path class="lado" d="M130 30l22-18v108l-22 18z" />
+                  <path class="p-vaza" d="M110 74c12-16 26-18 38-10" />
+                  <path class="p-ponta" d="m151 59 2 12-11-3z" />
+                  <g transform="rotate(9 150 100)">
+                    <path class="papel" d="M126 68h56v66h-56z" />
+                    <path class="letra" d="M135 82h34" />
+                    <path class="letra" d="M135 95h24" />
+                    <path class="letra" d="M135 108h38" />
+                    <path class="letra" d="M135 121h28" />
+                  </g>
+                </svg>
+              </div>
+              <h3><a href="/nivel-5.html">5. Computador infectado</a></h3>
+              <p>O cofre segue intacto. As senhas vazam mesmo assim.</p>
+            </li>
+          </ol>
+        </section>
+        <section>
+          <h2>Como funciona cada nível</h2>
+          <ol class="passos">
+            <li>
+              <h3>Ataque</h3>
+              <p>
+                O cofre está na tela, e o ataque é de verdade: roda no seu navegador, contra um
+                cofre inventado.
+              </p>
+            </li>
+            <li>
+              <h3>Entenda</h3>
+              <p>
+                A página mostra o que caiu, o que resistiu e quanto tempo levou no seu aparelho.
+              </p>
+            </li>
+            <li>
+              <h3>Corrija</h3>
+              <p>No fim vem o código em Python: com o erro e com a correção, lado a lado.</p>
+            </li>
+          </ol>
+        </section>
+        <section>
+          <h2>O que você vai saber responder no fim</h2>
+          <p>
+            Não precisa saber criptografia para começar: os dois primeiros níveis partem do zero.
+          </p>
+          <ul class="perguntas">
+            <li>
+              <h3>Codificar é o mesmo que criptografar?</h3>
+              <p>
+                Você descobre no <a href="/nivel-2.html">nível 2</a>, abrindo um cofre com um
+                clique.
+              </p>
+            </li>
+            <li>
+              <h3>Maiúscula e símbolo deixam a senha forte?</h3>
+              <p>
+                Você descobre no <a href="/nivel-3.html">nível 3</a>, dos dois lados: o do atacante
+                e o do dono.
+              </p>
+            </li>
+            <li>
+              <h3>Por que o Argon2id exige memória?</h3>
+              <p>
+                Você descobre no <a href="/nivel-4.html">nível 4</a>, repetindo o ataque contra um
+                cofre bem trancado.
+              </p>
+            </li>
+            <li>
+              <h3>O que nem o melhor cofre resolve?</h3>
+              <p>
+                Você descobre no <a href="/nivel-5.html">nível 5</a>, com o cofre intacto e as
+                senhas perdidas.
+              </p>
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>O que este site não faz</h2>
+          <dl class="garantias">
+            <div>
+              <dt>Não pede senha sua</dt>
+              <dd>Você só escolhe entre senhas inventadas. Não há campo para digitar.</dd>
+            </div>
+            <div>
+              <dt>Não envia o que você faz</dt>
+              <dd>Os ataques rodam dentro do seu navegador, e nada do que você testa sai dele.</dd>
+            </div>
+            <div>
+              <dt>Não ataca nada de fora</dt>
+              <dd>Os ataques só alcançam os cofres fictícios deste site.</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="faixa">
+          <h2>E as suas senhas de verdade?</h2>
+          <p>
+            Este site ensina, mas não guarda senhas. Para isso, use um gerenciador pronto e
+            auditado.
+          </p>
+          <a class="botao" href="/gerenciador.html">Como escolher um gerenciador</a>
+        </section>
+      </div>
+    </main>
+    <!-- fim: CONTEÚDO -->
+    <!-- ============================================================
+         SEÇÃO: RODAPÉ
+         Igual em todas as páginas. Os links externos abrem em nova aba e avisam o leitor de
+         tela pelo texto oculto.
+         ============================================================ -->
+    <footer>
+      <div class="ficha">
+        <div>
+          <a class="marca" href="/"
+            ><svg viewBox="2 2 32 32" aria-hidden="true">
+              <rect x="8" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect x="23" y="27" width="5" height="4" rx="1" fill="#aab6b7" />
+              <rect
+                x="5"
+                y="5"
+                width="26"
+                height="23"
+                rx="3"
+                fill="#2fb5a0"
+                fill-opacity=".5"
+                stroke="#d8f3ec"
+                stroke-width="2"
+              />
+              <path d="M7 26.5 16.5 6h3.5L10.5 26.5z" fill="#fff" fill-opacity=".3" />
+              <rect x="8.5" y="9.5" width="6.5" height="14" rx="1" fill="#fff" />
+              <path d="M10 13h3.5M10 16h3.5M10 19h2.5" stroke="#0b4a4b" stroke-width="1.2" />
+              <circle cx="22.5" cy="16.5" r="6.5" fill="#e8eeee" stroke="#66757a" />
+              <g fill="#2b3a3c">
+                <path
+                  d="M22.5 16.5V12M22.5 16.5l3.9 2.25M22.5 16.5l-3.9 2.25"
+                  stroke="#2b3a3c"
+                  stroke-width="1.6"
+                />
+                <circle cx="22.5" cy="11.8" r="1.5" />
+                <circle cx="26.6" cy="18.85" r="1.5" />
+                <circle cx="18.4" cy="18.85" r="1.5" />
+                <circle cx="22.5" cy="16.5" r="1.6" />
+              </g></svg
+            ><span>Cofre de Vidro</span></a
+          >
+          <p>
+            Cinco cofres fictícios para entender, no navegador, o que protege e o que não protege
+            uma senha guardada.
+          </p>
+        </div>
+        <nav aria-labelledby="r-projeto">
+          <h2 id="r-projeto">O projeto</h2>
+          <ul>
+            <li><a href="/" aria-current="page">Início</a></li>
+            <li><a href="/gerenciador.html">Como escolher um gerenciador</a></li>
+            <li><a href="/licencas.html">Licenças</a></li>
+            <li>
+              <a href="https://github.com/ryanvmorais/cofre-de-vidro" target="_blank" rel="noopener"
+                >Código no GitHub<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="r-outras">
+          <h2 id="r-outras">Outras ferramentas</h2>
+          <ul>
+            <li>
+              <a href="https://tokenometro.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >Tokenômetro<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://falhaviva.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >FalhaViva<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://webvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >WebVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+            <li>
+              <a href="https://mailvigil.ryanmorais.com.br/" target="_blank" rel="noopener"
+                >MailVigil<span class="oculto">&nbsp;(abre em nova aba)</span></a
+              >
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div class="aviso">
+        <p>
+          As senhas, as contas e os nomes deste site são inventados. Os ataques rodam só contra os
+          cofres daqui, dentro do seu navegador.
+        </p>
+        <p class="licenca">Código aberto · Apache-2.0</p>
+      </div>
+    </footer>
+    <!-- fim: RODAPÉ -->
+    <script type="module" src="/js/paginas/site.js"></script>
+  </body>
+</html>

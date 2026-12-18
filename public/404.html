@@ -3,8 +3,8 @@
   Página de erro do Cofre de Vidro (spec 002, RF-13). O servidor devolve este mesmo arquivo em
   qualquer endereço que não leva a uma página, inclusive dentro de pastas que não existem; por
   isso folhas de estilo, fontes, ícones e links usam caminho a partir da raiz (ADR-10). O
-  cabeçalho e o rodapé são iguais aos das outras páginas (ADR-3), e a página não tem script:
-  funciona inteira sem JavaScript (RF-02). test/paginas.test.js confere tudo isso.
+  cabeçalho e o rodapé são iguais aos das outras páginas (ADR-3). O único script é o do menu
+  (site.js), e a página funciona inteira sem ele (RF-02). test/paginas.test.js confere tudo isso.
 -->
 <html lang="pt-BR">
   <head>
@@ -860,5 +860,6 @@
       </div>
     </footer>
     <!-- fim: RODAPÉ -->
+    <script type="module" src="/js/paginas/site.js"></script>
   </body>
 </html>

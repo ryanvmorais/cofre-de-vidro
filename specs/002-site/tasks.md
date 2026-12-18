@@ -47,12 +47,12 @@ PR: 1 de 1 (#5).
 Bloqueada por: Etapa 0.
 PR: 1 de 1.
 
-- [ ] Ruleset `proteger-main`: `navegador` como check exigido, depois do merge da Etapa 0. — ADR-7
-- [ ] `public/index.html`, `public/css/inicio.css` e `public/css/cofres.css`: a sala com o cofre decorativo, a faixa dos cinco cofrinhos, "Como funciona cada nível", as perguntas do fim, "O que este site não faz" e a chamada ao gerenciador. — RF-01, RF-02
-- [ ] `public/js/paginas/site.js`: o menu "Níveis" fecha com Esc e com clique fora; o menu do celular é `popover` nativo, sem JavaScript. — RF-01
-- [ ] `e2e/inicio.spec.js`: abaixo de 900 px, o botão abre o painel e vira X; a partir de 900 px, o "Níveis" abre e fecha com Esc e com clique fora; a marca leva ao início. — RF-01
-- [ ] `index.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, com o menu fechado e aberto, elemento por elemento. — RNF-09
-- [ ] Portão.
+- [x] Ruleset `proteger-main`: `navegador` como check exigido, depois do merge da Etapa 0. — ADR-7
+- [x] `public/index.html`, com `site.css`, `inicio.css` e `cofre.css` da Etapa 0 (o `cofres.css` passa para a Etapa 2, Desvio 3): a sala com o cofre decorativo, a faixa dos cinco cofrinhos, "Como funciona cada nível", as perguntas do fim, "O que este site não faz" e a chamada ao gerenciador. — RF-01, RF-02
+- [x] `public/js/paginas/site.js`, carregado também pelo `404.html`: o menu "Níveis" fecha com Esc, com clique fora e quando o foco sai dele; o menu do celular é `popover` nativo, sem JavaScript. — RF-01
+- [x] `e2e/inicio.spec.js`: abaixo de 900 px, o botão abre o painel e vira X; a partir de 900 px, o "Níveis" abre e fecha com Esc e com clique fora; a marca leva ao início. — RF-01
+- [x] `index.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, com o menu fechado e aberto, elemento por elemento. — RNF-09
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 141 testes no `node:test`; 28 no navegador (Chromium local; os três motores no CI).
 
 ## Etapa 2 — Nível 1, o padrão dos níveis e os pares Python
 
@@ -64,7 +64,7 @@ PR: 2 (2a: `python/`, o job `python`, o Dependabot do `uv`, os pares do nível 1
 - [ ] `python/test_fontes.py`: todo caractere do texto de `public/**/*.html` tem glifo nas duas fontes; visto falhando com um caractere fora do recorte. — ADR-4
 - [ ] `.github/workflows/ci.yml`: job `python`; `.github/dependabot.yml`: ecossistema `uv` em `python/`, agrupado e com espera de 7 dias. — RNF-10, ADR-5
 - [ ] `public/js/logica/esconderijo.js` e `public/js/logica/tempo.js` (formato do tempo), com `test/esconderijo.test.js` e `test/tempo.test.js` e relógio injetado; `public/js/dados/arquivos.js` com os quatro arquivos. — RF-05, RNF-04, ADR-9
-- [ ] `public/css/nivel.css`, `public/css/cofre.css`, `public/js/paginas/nivel.js` e `public/js/paginas/cofre.js`: etapas, botão de ação, visor, região de status, fases em `body[data-fase]`, rolagem ao cofre abaixo de 900 px e o pulo da animação com `prefers-reduced-motion`. — RF-02, RNF-05
+- [ ] `public/css/nivel.css`, `public/css/cofres.css`, `public/js/paginas/nivel.js` e `public/js/paginas/cofre.js`: etapas, botão de ação, visor, região de status, fases em `body[data-fase]`, rolagem ao cofre abaixo de 900 px e o pulo da animação com `prefers-reduced-motion`. — RF-02, RNF-05
 - [ ] `public/nivel-1.html` e `public/js/paginas/nivel-1.js`: "Levar este arquivo" e "Esconder e deixar procurar"; o código Python em `<pre><code data-codigo>`; o `<noscript>` e o botão desabilitado até o módulo carregar. — RF-05, RF-02, RF-04
 - [ ] `test/paginas.test.js`: cada `data-codigo` é idêntico ao `.py` correspondente; visto falhando com um espaço a mais no trecho. — RF-04
 - [ ] `e2e/nivel-1.spec.js`: o arquivo das contas mostra as senhas e os outros não; cada disfarce é achado; nenhum disfarce dá o aviso; o status é anunciado. — RF-05, RNF-05

@@ -43,8 +43,7 @@ export default defineConfig({
   projects: TODOS_OS_NAVEGADORES ? NAVEGADORES : NAVEGADORES.slice(0, 1),
   webServer: {
     command: `node e2e/servidor.mjs ${PORTA}`,
-    // A raiz ainda responde 404 enquanto não há página inicial; o 404.html sempre responde 200.
-    url: `${ENDERECO}/404.html`,
+    url: `${ENDERECO}/`,
     reuseExistingServer: !NO_CI,
   },
 });
