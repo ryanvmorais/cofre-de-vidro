@@ -26,7 +26,8 @@ public/
     site.css                    cores, tipos, cabeçalho, menu, sala do cofre e rodapé
     cofre.css                   o cofre de vidro em 3D e os estados dele
     nivel.css                   o padrão dos níveis: etapas, visor, status, código
-    inicio.css  cofres.css      a página inicial e a faixa dos cinco cofrinhos
+    inicio.css                  a página inicial e a faixa dos cinco cofrinhos
+    cofres.css                  as portas dos níveis 1, 2, 4 e 5 e as peças que só eles usam
     paginas.css                 gerenciador, licenças e erro
   fontes/
     familjen-grotesk/           FamiljenGrotesk-latin.woff2 e OFL.txt
@@ -278,12 +279,17 @@ Pontos de encaixe:
 
 1. **ADR-3, RNF-09: o `inicio.css`, o `cofre.css` e o `paginas.css` inteiro entram na Etapa 0.** A página de erro usa a apresentação da página inicial e o cofre aberto, então as duas folhas vêm do desenho de referência já na primeira etapa, inteiras, e o `paginas.css` traz também as regras do gerenciador e das licenças. As Etapas 1, 2, 5 e 7 usam essas folhas sem criá-las.
 2. **RF-13: a imagem social tem 1280 × 640 px, não 1200 × 630.** É a imagem do desenho de referência, na proporção 2:1 do cartão grande; o `og:image:width` e o `og:image:height` declaram o tamanho real.
+3. **Layout: o `cofres.css` é das portas dos níveis, não da página inicial.** No desenho de referência, a faixa dos cinco cofrinhos está no `inicio.css`, e o `cofres.css` guarda as portas dos níveis 1, 2, 4 e 5 (o furo, o adesivo, a cinta de aço, o papel que vaza) e as peças que só eles usam. A página inicial carrega `site.css`, `inicio.css` e `cofre.css`; o `cofres.css` entra na Etapa 2, com o nível 1.
 
 ## Notas de implementação
 
 - **Fontes:** os TTF vêm do commit `f8656d9` do google/fonts (Familjen Grotesk 2.002, Martian Mono 1.000), reduzidos pelo `fonttools` 4.69.1 com os eixos variáveis inteiros: 17.764 e 36.652 bytes. O comando de `scripts/reduzir-fontes.md`, rodado de novo, gera arquivos idênticos byte a byte.
 - **Comparação com o desenho de referência:** o `404.html` ficou igual em 6 pares (390, 1024 e 1280 px, temas claro e escuro), elemento por elemento. Os controles positivos reprovaram: um parágrafo deslocado 3 px e a borda do chão com outra cor. O comparador recusa página com status 404 e por isso mede o `/404.html`; o endereço fundo inexistente fica com o `e2e/erro.spec.js`, que confere o estilo e as duas fontes carregadas.
 - **"Código no GitHub"** leva ao repositório, em nova aba, com "(abre em nova aba)" só para leitor de tela, como os links de "Outras ferramentas". A página de erro declara `robots: noindex`.
-- **Servidor dos testes:** enquanto não há `index.html`, o Playwright espera o servidor pelo `/404.html`.
+- **Servidor dos testes:** o Playwright espera o servidor pela raiz, `/`, desde a Etapa 1; antes dela, sem `index.html`, esperava pelo `/404.html`.
+- **Menu:** o `site.js` é um módulo ES carregado no fim do `<body>` de toda página, também da de erro, como no desenho de referência. Os links da faixa dos cinco níveis passam o contorno de foco ao cartão inteiro (`li:has(:focus-visible)`); o teste de foco do `e2e/geral.spec.js` aceita o contorno de um ancestral, desde que nenhum elemento tenha contorno antes do primeiro Tab.
 - **Vistos falhando:** sem a CSP no `404.html`, o `test/paginas.test.js` acusou a CSP fora do lugar; sem as regras de armazenamento no `eslint.config.mjs`, os 8 casos do `test/guardas-lint.test.js` falharam; com um `<link>` para outra origem, o CSS por caminho relativo e o "Pular" apontando para uma âncora inexistente, o `e2e/` reprovou a CSP, o estilo e as fontes, e o salto ao conteúdo.
 - **Resultado da Etapa 0:** 134 testes no `node:test` e 13 no navegador (Chromium local; os três motores no CI).
+- **Comparação da Etapa 1:** o `index.html` ficou igual em 16 pares (390, 900, 1024 e 1280 px, temas claro e escuro, menu fechado e aberto), elemento por elemento, e o `404.html` continuou igual nos 6 pares da Etapa 0 com o script do menu. Os controles positivos reprovaram: um título de pergunta deslocado 3 px, o suspenso aberto com outro fundo e um cofrinho com a porta deslocada.
+- **Vistos falhando na Etapa 1:** cada guarda do `site.js` retirada ou invertida (os níveis abertos no painel, o fechamento ao passar de 900 px, o Esc, a volta do foco, o clique fora e dentro, o Tab que sai e o que anda pelos níveis), o X sem o deslocamento do traço, a marca do 404 apontando para outra página, um link da faixa trocado, o cartão sem contorno e o contorno fixo: 14 sabotagens, cada uma reprovou o teste que a guarda.
+- **Resultado da Etapa 1:** 141 testes no `node:test` e 28 no navegador (Chromium local; os três motores no CI).

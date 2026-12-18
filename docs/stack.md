@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, e a estrutura comum das páginas (o CSS, as fontes e a página de erro), com os testes no navegador.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, e a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial e a página de erro), com os testes no navegador.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -49,7 +49,7 @@ Os tipos vivem em comentários JSDoc (`@param {string}`, `@returns`, `@typedef`)
 
 ### HTML e CSS escritos à mão, com a CSP na própria página
 
-Cada página de `public/` é um HTML completo, com o mesmo cabeçalho e o mesmo rodapé, e o CSS é dividido por papel (`site.css` para o que é comum, `cofre.css` para o cofre de vidro em 3D, uma folha por grupo de páginas). O tema claro ou escuro segue o do sistema pelo `light-dark()` dos tokens de cor. A política de segurança de conteúdo (CSP) vem num `<meta http-equiv>` logo depois do `charset`: só a própria origem, sem estilo nem script inline. Folhas, fontes, ícones e links usam caminho a partir da raiz (`/css/site.css`), porque a página de erro é servida em qualquer endereço. `test/paginas.test.js` lê cada HTML e confere a CSP, os caminhos, os metadados e o cabeçalho e o rodapé iguais.
+Cada página de `public/` é um HTML completo, com o mesmo cabeçalho e o mesmo rodapé, e o CSS é dividido por papel (`site.css` para o que é comum, `cofre.css` para o cofre de vidro em 3D, uma folha por grupo de páginas). O tema claro ou escuro segue o do sistema pelo `light-dark()` dos tokens de cor. A política de segurança de conteúdo (CSP) vem num `<meta http-equiv>` logo depois do `charset`: só a própria origem, sem estilo nem script inline. Folhas, fontes, ícones e links usam caminho a partir da raiz (`/css/site.css`), porque a página de erro é servida em qualquer endereço. `test/paginas.test.js` lê cada HTML e confere a CSP, os caminhos, os metadados e o cabeçalho e o rodapé iguais. O menu também funciona sem JavaScript: no celular, o painel é um `popover` nativo; no desktop, o "Níveis" é um `<details>`. O módulo `js/paginas/site.js` só acrescenta fechar o suspenso com Esc, com um clique fora ou quando o foco sai dele.
 
 **Por que este:** o arquivo do repositório é o que o navegador recebe, e a página funciona sem JavaScript. Alternativas descartadas: um gerador que monta as páginas a partir de partes, e o cabeçalho montado por JavaScript. Trade-off: mudar o cabeçalho é mudar todas as páginas; o teste diz qual ficou para trás.
 
@@ -127,7 +127,7 @@ Formata JavaScript, JSON, YAML e Markdown. O `pnpm format:check` falha se algum 
 
 ### GitHub Actions
 
-O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova) e o job `navegador` (os testes do Playwright nos três motores). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade` e `seguranca` são checks exigidos para o merge na `main`.
+O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova) e o job `navegador` (os testes do Playwright nos três motores). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade`, `seguranca` e `navegador` são checks exigidos para o merge na `main`.
 
 **Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
 

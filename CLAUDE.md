@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador. Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social) e a página de erro, `404.html`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
+Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, e a página de erro, `404.html`; as outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
 ## Comandos comuns
 
@@ -92,10 +92,10 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 ## Qualidade e automação
 
-- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit; ainda não é check exigido). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
-- **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade` e `seguranca` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
+- **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam. Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca` e `navegador` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
-  > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade` ou o `seguranca` do `ci.yml` trava todo PR até o ruleset ser atualizado.
+  > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca` ou o `navegador` do `ci.yml` trava todo PR até o ruleset ser atualizado.
 
 - **Pre-commit** (`.githooks/pre-commit`): o mesmo portão do CI em modo verificação.
 - **Hooks do Claude** em `.claude/` (scripts `.mjs` em `.claude/hooks/`, ligados por `.claude/settings.json`, com comando que parte de `$CLAUDE_PROJECT_DIR` para rodar com a sessão em qualquer pasta): `proteger-gerados` (PreToolUse, bloqueia a edição manual do `pnpm-lock.yaml`), `formatar` (PostToolUse, Prettier no arquivo editado) e `validar` (Stop, ESLint e `tsc` se há `.js`/`.mjs` alterado; testes ficam no pre-commit); `ferramentas.mjs` guarda os utilitários que os três usam. Os dois primeiros só agem em arquivo do projeto; o `test/hooks.test.js` confere isso e os comandos.
