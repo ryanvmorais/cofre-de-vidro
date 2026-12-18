@@ -6,9 +6,9 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 **Cofre de Vidro** é um site estático para aprender segurança de senhas no papel de quem ataca: a pessoa abre cofres de senhas fictícios, do texto puro ao Argon2id, e vê no navegador o que protege uma senha guardada e o que não protege. Os cofres, o ataque e a criptografia rodam no navegador de quem visita: nada sai dele.
 
-Stack: JavaScript puro (módulos ES, sem build), HTML e CSS; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
+Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, com o Argon2id da `hash-wasm` (WebAssembly) copiado para `public/vendor/`; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, e os níveis 1 a 3, `nivel-1.html` a `nivel-3.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; o cofre da Dora do nível 3 é gerado por `python/gerar_cofres.py` em `js/dados/cofres.js`. As outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
+Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, e os níveis 1 a 3, `nivel-1.html` a `nivel-3.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`. A base do nível 4 já está: o Worker `js/argon2-trabalhador.js`, o AES-CTR e a troca de bits em `js/logica/cifra.js` e os pares Python. As outras páginas entram uma por etapa do `specs/002-site/tasks.md`.
 
 ## Comandos comuns
 
@@ -32,6 +32,9 @@ pnpm test:coverage
 pnpm exec playwright install chromium   # uma vez, na versão do lockfile
 pnpm test:navegador
 NAVEGADORES=todos pnpm test:navegador
+
+# Copia o Argon2id e a licença da hash-wasm para public/vendor/ (depois de cada bump dela)
+pnpm vendor
 
 # Serve public/ em http://127.0.0.1:4173/ (o 404.html a endereço desconhecido)
 node e2e/servidor.mjs
@@ -79,6 +82,8 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                 |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"     |
 | texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                        |
+| a `hash-wasm`, `public/vendor/` ou o Worker         | `scripts/vendor.mjs`, `test/vendor.test.js` e os ADR-1, 2 e 11 da spec 002             |
+| os cofres (`python/gerar_cofres.py`)                | o docstring do gerador: regerar muda o papel embaralhado do `nivel-3.html`             |
 | um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada |
 
@@ -127,7 +132,9 @@ Na dúvida, o nível de cima.
 
 ## Gestão de dependências
 
-pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Hoje só há `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`, Playwright e axe); nenhuma vai ao navegador.
+pnpm 12 (campo `packageManager` do `package.json`); `package.json` e `pnpm-lock.yaml` sempre juntos no commit. Uma só dependência vai ao navegador: a `hash-wasm`, em `dependencies` com a versão exata, da qual o site usa só o Argon2id. As `devDependencies` (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node`, Playwright e axe) não vão.
+
+> Cuidado: depois de instalar ou atualizar a `hash-wasm` (também por um PR do Dependabot), rode `pnpm vendor` e commite `public/vendor/hash-wasm/` junto. O `test/vendor.test.js` compara o sha256 da cópia com o do pacote e reprova a cópia velha.
 
 Em `python/`, `uv` com `pyproject.toml` e `uv.lock` sempre juntos no commit: `cryptography`, que os trechos importam, e `pytest`, `ruff` e `fonttools[woff]` em dev. O `exclude-newer` de 7 dias do `pyproject.toml` é a mesma espera do pnpm; o Dependabot tem um bloco `uv` para `/python`.
 

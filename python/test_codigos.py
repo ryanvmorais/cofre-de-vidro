@@ -4,8 +4,9 @@ Executa os trechos de Python que as páginas mostram e confere o que cada um dei
 Cada nível tem um `erro.py` e um `correcao.py` em `codigos/`, iguais caractere por caractere ao
 que a página mostra (spec 002, RF-04). O trecho não confere nada sozinho (ADR-12): este teste o
 roda com `runpy`, numa pasta temporária, e inspeciona o que ele deixou: os arquivos que gravou
-(nível 1) ou as variáveis que criou (níveis 2 e 3). O erro tem de deixar a senha legível, ou
-legível sem chave nenhuma, ou aberta pela chave barata que o atacante deriva; a correção, não.
+(nível 1) ou as variáveis que criou (níveis 2 a 4). O erro tem de deixar a senha legível, ou
+legível sem chave nenhuma, ou aberta pela chave barata que o atacante deriva, ou aceitar o arquivo
+adulterado; a correção, não.
 
 Isolamento: cada teste roda numa pasta temporária própria (`tmp_path`, com `chdir`), e os
 trechos recebem por `init_globals` as variáveis que a página já apresentou (`contas`, `chave`).
@@ -21,7 +22,10 @@ from typing import Any
 
 import pytest
 from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers import Cipher
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.ciphers.algorithms import AES
+from cryptography.hazmat.primitives.ciphers.modes import CTR
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 # ---------------------------------------------------------------------------
@@ -284,3 +288,120 @@ def test_nivel_3_correcao_abre_com_o_argon2id_da_senha_certa(
     kdf = Argon2id(salt=globais["sal"], length=32, iterations=2, lanes=1, memory_cost=19_456)
     chave = kdf.derive(SENHA_MESTRA.encode())
     assert AESGCM(chave).decrypt(globais["iv"], saida["cofre"], None) == BYTES_DAS_CONTAS
+
+
+# ---------------------------------------------------------------------------
+# Nível 4: AES-CTR sem conferência e AES-GCM com etiqueta
+# ---------------------------------------------------------------------------
+
+
+# Onde começa a senha do banco nas contas: o atacante troca um bit do primeiro byte dela.
+POSICAO_DA_SENHA = BYTES_DAS_CONTAS.index(b"Lua-cheia-47")
+
+
+def adulterar(cifrado: bytes) -> bytes:
+    """
+    Troca o último bit do primeiro byte da senha do banco, sem saber o que ele guarda.
+
+    Args:
+        cifrado (bytes): o arquivo cifrado.
+
+    Returns:
+        bytes: o arquivo com um bit trocado.
+    """
+    trocado = bytearray(cifrado)
+    trocado[POSICAO_DA_SENHA] ^= 1
+    return bytes(trocado)
+
+
+def cifrar_com_ctr(chave: bytes, contador: bytes) -> bytes:
+    """
+    Cifra as contas com AES-CTR, como o arquivo que o trecho do erro abre.
+
+    Args:
+        chave (bytes): a chave de 32 bytes.
+        contador (bytes): o contador inicial, de 16 bytes.
+
+    Returns:
+        bytes: as contas cifradas, do mesmo tamanho, sem etiqueta.
+    """
+    return Cipher(AES(chave), CTR(contador)).encryptor().update(BYTES_DAS_CONTAS)
+
+
+def test_nivel_4_erro_abre_o_arquivo_adulterado_sem_aviso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chave, contador = os.urandom(32), os.urandom(16)
+    arquivo = adulterar(cifrar_com_ctr(chave, contador))
+
+    saida = executar(
+        CODIGOS / "nivel_4" / "erro.py",
+        tmp_path,
+        monkeypatch,
+        chave=chave,
+        contador=contador,
+        arquivo=arquivo,
+    )
+
+    # Nenhum erro: a senha do banco sai trocada, de "Lua" para "Mua", e o resto fica igual.
+    esperado = BYTES_DAS_CONTAS.replace(b"Lua-cheia-47", b"Mua-cheia-47")
+    assert saida["contas"] == esperado
+
+
+def test_nivel_4_erro_abre_o_arquivo_intacto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Controle positivo do teste acima: sem a troca, as contas saem como foram guardadas.
+    chave, contador = os.urandom(32), os.urandom(16)
+
+    saida = executar(
+        CODIGOS / "nivel_4" / "erro.py",
+        tmp_path,
+        monkeypatch,
+        chave=chave,
+        contador=contador,
+        arquivo=cifrar_com_ctr(chave, contador),
+    )
+
+    assert saida["contas"] == BYTES_DAS_CONTAS
+
+
+def test_nivel_4_correcao_recusa_o_arquivo_adulterado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chave, iv = AESGCM.generate_key(bit_length=256), os.urandom(12)
+    arquivo = adulterar(AESGCM(chave).encrypt(iv, BYTES_DAS_CONTAS, None))
+
+    saida = executar(
+        CODIGOS / "nivel_4" / "correcao.py",
+        tmp_path,
+        monkeypatch,
+        chave=chave,
+        iv=iv,
+        arquivo=arquivo,
+        contas=None,
+    )
+
+    # A senha certa não basta: a etiqueta não bate, e nenhuma conta sai do arquivo.
+    assert saida["contas"] is None
+    assert capsys.readouterr().out == "Senha errada ou arquivo adulterado.\n"
+
+
+def test_nivel_4_correcao_abre_o_arquivo_intacto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Controle positivo do teste acima: sem a troca, a mesma chave abre.
+    chave, iv = AESGCM.generate_key(bit_length=256), os.urandom(12)
+
+    saida = executar(
+        CODIGOS / "nivel_4" / "correcao.py",
+        tmp_path,
+        monkeypatch,
+        chave=chave,
+        iv=iv,
+        arquivo=AESGCM(chave).encrypt(iv, BYTES_DAS_CONTAS, None),
+        contas=None,
+    )
+
+    assert saida["contas"] == BYTES_DAS_CONTAS
+    assert capsys.readouterr().out == ""

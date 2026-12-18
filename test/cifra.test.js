@@ -1,6 +1,6 @@
 /**
- * @file Testes de `public/js/logica/cifra.js`: PBKDF2 e AES-GCM pela Web Crypto (spec 002,
- * RF-07, RNF-03).
+ * @file Testes de `public/js/logica/cifra.js`: PBKDF2, AES-GCM e AES-CTR pela Web Crypto
+ * (spec 002, RF-07, RF-10, RNF-03).
  *
  * A Web Crypto do Node é a mesma interface da do navegador, então os testes trancam e abrem
  * cofres de verdade, com as contas inventadas escritas aqui. Cada recusa tem o controle positivo
@@ -13,11 +13,17 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  abrirArquivo,
   abrirCofre,
+  abrirComChave,
+  cifrarArquivo,
   deBase64,
   lerCofre,
+  lerCofreArgon2id,
   paraBase64,
+  posicaoDaSenha,
   trancarCofre,
+  trocarBits,
 } from "../public/js/logica/cifra.js";
 
 // Contas inventadas para os testes, com acento, para a volta do UTF-8 aparecer.
@@ -82,5 +88,98 @@ describe("trancarCofre e abrirCofre", () => {
       iteracoes: 1000,
     };
     assert.deepEqual(await abrirCofre("palavra123", lerCofre(guardado)), CONTAS);
+  });
+});
+
+describe("abrirComChave e lerCofreArgon2id", () => {
+  // A chave chega pronta do Worker do Argon2id; aqui, uma chave sorteada faz o papel dela.
+  const bruta = crypto.getRandomValues(new Uint8Array(32));
+
+  it("a chave certa abre o cofre guardado em Base64, e outra não", async () => {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const chave = await crypto.subtle.importKey("raw", bruta, "AES-GCM", false, ["encrypt"]);
+    const dados = new TextEncoder().encode(JSON.stringify(CONTAS));
+    const cifrado = new Uint8Array(
+      await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chave, dados),
+    );
+    const parametros = { memoria: 19456, passadas: 2, vias: 1, bytes: 32 };
+    const cofre = lerCofreArgon2id({
+      sal: "AAECAwQFBgcICQoLDA0ODw==",
+      iv: paraBase64(iv),
+      cifrado: paraBase64(cifrado),
+      ...parametros,
+    });
+    assert.deepEqual(
+      cofre.sal,
+      Uint8Array.from({ length: 16 }, (_, k) => k),
+    );
+    const { memoria, passadas, vias, bytes } = cofre;
+    assert.deepEqual({ memoria, passadas, vias, bytes }, parametros);
+    assert.deepEqual(await abrirComChave(bruta, cofre), CONTAS);
+    const outra = crypto.getRandomValues(new Uint8Array(32));
+    assert.equal(await abrirComChave(outra, cofre), null);
+  });
+});
+
+describe("a adulteração: cifrarArquivo, trocarBits e abrirArquivo", () => {
+  // As contas da Dora, com acento antes da senha do banco: a posição é contada em bytes.
+  const DORA = [
+    ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],
+    ["Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"],
+  ];
+  const bruta = crypto.getRandomValues(new Uint8Array(32));
+
+  it("posicaoDaSenha aponta o primeiro byte da senha do banco", () => {
+    const posicao = posicaoDaSenha(DORA);
+    const bytes = new TextEncoder().encode(JSON.stringify(DORA));
+    const senha = new TextDecoder().decode(bytes.subarray(posicao, posicao + 12));
+    assert.equal(senha, "Lua-cheia-47");
+  });
+
+  it("sem troca, os dois modos abrem as contas como estão", async () => {
+    for (const modo of /** @type {const} */ (["AES-GCM", "AES-CTR"])) {
+      const arquivo = await cifrarArquivo(bruta, modo, DORA);
+      assert.deepEqual(await abrirArquivo(bruta, arquivo), DORA, modo);
+      assert.deepEqual(await abrirArquivo(bruta, trocarBits(arquivo, [])), DORA, modo);
+    }
+  });
+
+  it("o AES-CTR abre o arquivo adulterado sem aviso, com a senha do banco mudada", async () => {
+    const arquivo = await cifrarArquivo(bruta, "AES-CTR", DORA);
+    const posicao = posicaoDaSenha(DORA);
+    const contas = await abrirArquivo(bruta, trocarBits(arquivo, [posicao, posicao + 4]));
+    // O L vira M, e o c vira b: o último bit de cada letra trocou. O resto fica igual.
+    assert.deepEqual(contas, [["Banco Girândola", "dora.exemplo", "Mua-bheia-47"], DORA[1]]);
+  });
+
+  it("o AES-GCM recusa o mesmo arquivo adulterado, mesmo com a chave certa", async () => {
+    const arquivo = await cifrarArquivo(bruta, "AES-GCM", DORA);
+    const posicao = posicaoDaSenha(DORA);
+    assert.equal(await abrirArquivo(bruta, trocarBits(arquivo, [posicao, posicao + 4])), null);
+  });
+
+  it("trocarBits troca só o último bit dos bytes escolhidos e não mexe no original", async () => {
+    const arquivo = await cifrarArquivo(bruta, "AES-GCM", DORA);
+    const original = Uint8Array.from(arquivo.cifrado);
+    const trocado = trocarBits(arquivo, [3, 7]);
+    assert.deepEqual(arquivo.cifrado, original);
+    const diferencas = original.map((byte, k) => byte ^ (trocado.cifrado[k] ?? 0));
+    assert.deepEqual(
+      [...diferencas.entries()].filter(([, d]) => d !== 0),
+      [
+        [3, 1],
+        [7, 1],
+      ],
+    );
+  });
+
+  it("sorteia o IV do AES-GCM e o começo do contador do AES-CTR, com o fim zerado", async () => {
+    const gcm = await cifrarArquivo(bruta, "AES-GCM", DORA);
+    const ctr = await cifrarArquivo(bruta, "AES-CTR", DORA);
+    const outro = await cifrarArquivo(bruta, "AES-CTR", DORA);
+    assert.equal(gcm.vetor.length, 12);
+    assert.equal(ctr.vetor.length, 16);
+    assert.deepEqual(ctr.vetor.subarray(8), new Uint8Array(8));
+    assert.notDeepEqual(ctr.vetor.subarray(0, 8), outro.vetor.subarray(0, 8));
   });
 });

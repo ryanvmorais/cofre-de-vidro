@@ -6,7 +6,7 @@ Contribuições são bem-vindas: correções de erros, textos que podem ficar ma
 
 ## Desenvolvimento
 
-O projeto usa [pnpm](https://pnpm.io/pt/). `pnpm install` instala só as ferramentas de desenvolvimento (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node` e o Playwright com o axe, para os testes no navegador). O site **não tem build**: o que vai ao navegador são os arquivos de `public/` como estão no repositório. O código Python que as páginas mostram fica em `python/`, gerenciado pelo [uv](https://docs.astral.sh/uv/); ele só roda nos testes, nunca no navegador.
+O projeto usa [pnpm](https://pnpm.io/pt/). `pnpm install` instala as ferramentas de desenvolvimento (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node` e o Playwright com o axe, para os testes no navegador) e a `hash-wasm`, a única biblioteca que vai ao navegador, da qual o site usa só o Argon2id. O site **não tem build**: o que vai ao navegador são os arquivos de `public/` como estão no repositório, e a cópia da `hash-wasm` em `public/vendor/` sai do pacote pelo `pnpm vendor`, que se roda de novo depois de cada atualização dela (o `test/vendor.test.js` reprova a cópia velha). O código Python que as páginas mostram fica em `python/`, gerenciado pelo [uv](https://docs.astral.sh/uv/); ele só roda nos testes, nunca no navegador.
 
 O preparo do ambiente e os comandos do portão de qualidade estão na seção [Desenvolvimento](README.md#desenvolvimento) do README.
 

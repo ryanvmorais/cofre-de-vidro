@@ -103,19 +103,19 @@ PR: #11.
 ## Etapa 5 — Nível 4 e licenças
 
 Bloqueada por: Etapa 4.
-PR: 2 (5a: `hash-wasm`, `pnpm vendor`, Worker, cofres Argon2id, AES-CTR e os pares do nível 4; 5b: a página do nível 4 e a de licenças).
+PR: 2 (5a, #12: `hash-wasm`, `pnpm vendor`, Worker, cofres Argon2id, AES-CTR e os pares do nível 4; 5b: a página do nível 4 e a de licenças).
 
-- [ ] `package.json`: `hash-wasm` em `dependencies`, com versão exata, e o script `vendor`; `scripts/vendor.mjs` copia o Argon2id e a licença para `public/vendor/hash-wasm/`; `test/vendor.test.js` compara o sha256; visto falhando com um byte a mais na cópia. — RNF-03, ADR-1, ADR-2
-- [ ] `eslint.config.mjs` (globais de Worker, `public/vendor/` ignorado), `tsconfig.json` e `.prettierignore` sem `public/vendor/`. — ADR-2, ADR-11
-- [ ] `public/js/argon2-trabalhador.js`: uma derivação por mensagem, com o tempo medido dentro do Worker e o erro devolvido. — RF-09, RNF-08, ADR-11
-- [ ] `python/gerar_cofres.py`: os cofres da Dora e do Caio com Argon2id; `test/cofres.test.js` os abre pela `hash-wasm` e confere a senha da Dora no 237º palpite e a do Caio fora dos 500 (o controle positivo da ausência). — RF-09, ADR-6
-- [ ] `public/js/logica/cifra.js`: AES-CTR e a troca de um bit por byte escolhido; `test/cifra.test.js` confere que o AES-CTR abre o adulterado com a senha mudada, que o AES-GCM o recusa e que, sem troca, os dois abrem. — RF-10
-- [ ] `python/codigos/nivel_4/`: `erro.py` (AES-CTR sem conferência) e `correcao.py` (AES-GCM com `InvalidTag`), cobertos pelo `test_codigos.py`. — RF-04
+- [x] `package.json`: `hash-wasm` em `dependencies`, com versão exata, e o script `vendor`; `scripts/vendor.mjs` copia o Argon2id e a licença para `public/vendor/hash-wasm/`; `test/vendor.test.js` compara o sha256; visto falhando com um byte a mais na cópia. — RNF-03, ADR-1, ADR-2
+- [x] `eslint.config.mjs` (globais de Worker, `public/vendor/` ignorado), `tsconfig.json` e `.prettierignore` sem `public/vendor/`. — ADR-2, ADR-11
+- [x] `public/js/argon2-trabalhador.js`: uma derivação por mensagem, com o tempo medido dentro do Worker e o erro devolvido. — RF-09, RNF-08, ADR-11
+- [x] `python/gerar_cofres.py`: os cofres da Dora e do Caio com Argon2id; `test/cofres.test.js` os abre pela `hash-wasm` e confere a senha da Dora no 237º palpite e a do Caio fora dos 500 (o controle positivo da ausência). — RF-09, ADR-6
+- [x] `public/js/logica/cifra.js`: AES-CTR e a troca de um bit por byte escolhido; `test/cifra.test.js` confere que o AES-CTR abre o adulterado com a senha mudada, que o AES-GCM o recusa e que, sem troca, os dois abrem. — RF-10
+- [x] `python/codigos/nivel_4/`: `erro.py` (AES-CTR sem conferência) e `correcao.py` (AES-GCM com `InvalidTag`), cobertos pelo `test_codigos.py`. — RF-04
 - [ ] `public/nivel-4.html` e `public/js/paginas/nivel-4.js`: o ataque aos dois cofres, "Pular para o fim" com a estimativa, "Medir neste aparelho" e a adulteração dos doze bytes. — RF-09, RF-10, RF-03
 - [ ] `public/licencas.html`: o código, a lista de palavras e as contas sob a Apache-2.0; a `hash-wasm` e as duas fontes com origem, versão, arquivo e licença completa. — RF-13, RNF-03
 - [ ] `e2e/nivel-4.spec.js`, nos três motores: a Dora cai no 237º palpite; "Pular" no cofre do Caio estima com a conta; a tabela de custos é preenchida; o AES-CTR abre o adulterado e o AES-GCM recusa; sem Worker, o erro do RF-03; nenhuma violação de CSP com o WebAssembly no Worker. — RF-09, RF-10, RF-03, ADR-8
 - [ ] `nivel-4.html` e `licencas.html` iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
-- [ ] `CLAUDE.md` e `docs/stack.md`: a primeira dependência que vai ao navegador e o `pnpm vendor` depois de cada atualização dela. — ADR-2
+- [x] `CLAUDE.md` e `docs/stack.md`: a primeira dependência que vai ao navegador e o `pnpm vendor` depois de cada atualização dela. — ADR-2
 - [ ] Portão.
 
 ## Etapa 6 — Nível 5
