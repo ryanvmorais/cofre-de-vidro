@@ -43,10 +43,15 @@ const MSG_ARMAZENAMENTO =
 const MSG_IMPORT_EXTERNO =
   "Importe só módulos do próprio site, por caminho relativo: código de outra origem não entra.";
 
+// O Worker do Argon2id é um script clássico (spec 002, ADR-11): roda no escopo de um Worker, sem
+// `document` nem `window`, e carrega a biblioteca com `importScripts`, não com `import`.
+const TRABALHADOR = "public/js/argon2-trabalhador.js";
+
 export default [
   {
-    // O ESLint já ignora `node_modules/`; a cobertura e a saída do Playwright são geradas.
-    ignores: ["coverage/", "test-results/", "playwright-report/"],
+    // O ESLint já ignora `node_modules/`; a cobertura e a saída do Playwright são geradas, e
+    // `public/vendor/` é cópia de biblioteca (`pnpm vendor`), conferida byte a byte com o pacote.
+    ignores: ["coverage/", "test-results/", "playwright-report/", "public/vendor/"],
   },
   js.configs.recommended,
   {
@@ -66,11 +71,24 @@ export default [
     },
   },
   {
-    // O código do site, que roda no navegador.
+    // O código do site que roda na página.
     files: ["public/**/*.js"],
+    ignores: [TRABALHADOR],
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    // O que roda no Worker: os globais do escopo dele, sem os da página.
+    files: [TRABALHADOR],
+    languageOptions: {
+      sourceType: "script",
+      globals: globals.worker,
+    },
+  },
+  {
+    // As guardas valem para todo o código do site, na página e no Worker.
+    files: ["public/**/*.js"],
     rules: {
       "no-restricted-properties": [
         "error",

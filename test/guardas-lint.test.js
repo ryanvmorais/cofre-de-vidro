@@ -253,4 +253,41 @@ describe("guardas do navegador: escopo", () => {
     );
     assert.deepEqual(await lintar(trecho, ARQUIVO_TESTE), []);
   });
+
+  it("ignora public/vendor/, a cópia da biblioteca, e só ela", async () => {
+    assert.equal(await eslint.isPathIgnored("public/vendor/hash-wasm/argon2.umd.min.js"), true);
+    // Controle positivo: o código do site ao lado continua conferido (pré-condição acima).
+    assert.equal(await eslint.isPathIgnored(ARQUIVO_SITE), false);
+  });
+});
+
+describe("guardas do navegador: o Worker do Argon2id", () => {
+  const TRABALHADOR = "public/js/argon2-trabalhador.js";
+
+  it("aceita importScripts local e self, os globais de um Worker, sem declarar", async () => {
+    const trecho = "importScripts('/vendor/x.js');\nself.onmessage = () => postMessage(1);";
+    assert.deepEqual(await lintar(trecho, TRABALHADOR), []);
+  });
+
+  it("não vê os globais da página: document fica indefinido", async () => {
+    const trecho = "self.onmessage = () =>\n  document.title;";
+    assert.deepEqual(
+      (await lintar(trecho, TRABALHADOR)).map((m) => [m.ruleId, m.line]),
+      [["no-undef", 2]],
+    );
+    // Controle positivo: na página, o mesmo document é global.
+    assert.deepEqual(await lintar(trecho), []);
+  });
+
+  it("leva as mesmas guardas: recusa rede e importScripts de outra origem", async () => {
+    const trecho =
+      "self.onmessage = () =>\n  fetch('/x');\nimportScripts('https://exemplo.invalid/x.js');";
+    assert.deepEqual(
+      (await lintar(trecho, TRABALHADOR)).map((m) => [m.ruleId, m.line]),
+      [
+        ["no-restricted-globals", 2],
+        ["no-restricted-syntax", 3],
+      ],
+    );
+  });
 });
