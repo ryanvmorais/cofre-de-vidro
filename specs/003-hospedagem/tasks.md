@@ -54,7 +54,7 @@ PR: 1 de 1 (#21).
 ## Etapa 2 — Configuração, prévia e buscador
 
 Bloqueada por: Etapa 0.
-PR: 1 de 1.
+PR: 1 de 1 (#22).
 
 - [x] `wrangler.json`: só `public/`, um endereço, a página de erro, `workers_dev` e `preview_urls` desligados; `test/hospedagem.test.js` confere cada chave; visto falhando com o `workers_dev` ligado. — RF-01, RF-03, RNF-03, ADR-1, ADR-2
 - [x] Na versão do `wrangler` que o workflow vai fixar, o `wrangler deploy --dry-run` aceita a configuração, e o `wrangler dev` aceita o `_headers`, que o `--dry-run` não lê. — RF-01, ADR-1
