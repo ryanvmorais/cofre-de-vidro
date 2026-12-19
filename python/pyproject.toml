@@ -58,9 +58,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Os trechos são o que a página mostra, caractere por caractere: sem docstring (D100) e com as
-# variáveis que a página já apresentou e o teste injeta (F821).
-"codigos/**" = ["D100", "F821"]
+# Os trechos são o que a página mostra, caractere por caractere: sem docstring no módulo (D100)
+# nem na função do nível 5 (D103), e com as variáveis que a página já apresentou e o teste
+# injeta (F821).
+"codigos/**" = ["D100", "D103", "F821"]
 # O nome do teste diz o que ele prova (D103), e o `assert` é a forma do pytest (S101).
 "test_*.py" = ["D103", "S101"]
 
