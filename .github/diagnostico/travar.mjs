@@ -34,6 +34,18 @@ const servidor = createServer((pedido, resposta) => {
   resposta.on("close", () => {
     if (abertos.delete(id)) historico.push(`x${id}`);
   });
+  const escrever = resposta.writeHead.bind(resposta);
+  // @ts-expect-error -- só a forma (status, cabeçalhos) que o servidor do projeto usa.
+  resposta.writeHead = (status, cabecalhos) =>
+    escrever(
+      status,
+      Object.fromEntries(
+        Object.entries(cabecalhos).filter(
+          ([nome]) =>
+            !(variante.includes("sem-coop") && nome.toLowerCase() === "cross-origin-opener-policy"),
+        ),
+      ),
+    );
   original(pedido, resposta);
 });
 servidor.on("connection", () => conexoes++);
@@ -44,6 +56,7 @@ const navegador = await webkit.launch();
 const fim = Date.now() + Number(minutos) * 60_000;
 let cargas = 0;
 let travas = 0;
+let naAbertura = 0;
 let maior = 0;
 /** @type {string} */
 let anterior = "nenhum";
@@ -81,10 +94,14 @@ while (Date.now() < fim) {
     } else anterior = "só a página";
   } catch (erro) {
     travas++;
+    if (String(erro).includes("page.goto")) naAbertura++;
     const responde = await Promise.race([
       pagina
         .evaluate(() => [
           document.readyState,
+          document.getElementById("contagem")?.textContent,
+          document.getElementById("status")?.textContent?.slice(0, 160),
+          document.body.dataset.fase,
           performance.getEntriesByType("resource").map((r) => [r.name, Math.round(r.duration)]),
         ])
         .catch((e) => `erro ${e.message.split("\n")[0]}`),
@@ -110,7 +127,10 @@ while (Date.now() < fim) {
   if (TRACE) await contexto.tracing.stop();
   await contexto.close();
 }
-console.log("RESUMO", JSON.stringify({ variante, cargas, travas, maiorCargaMs: maior }));
+console.log(
+  "RESUMO",
+  JSON.stringify({ variante, cargas, travas, naAbertura, maiorCargaMs: maior }),
+);
 await navegador.close();
 servidor.closeAllConnections();
 servidor.close();

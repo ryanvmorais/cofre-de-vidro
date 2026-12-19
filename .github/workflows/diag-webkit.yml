@@ -16,8 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [completa, sem-coop, completa-close, minima-com-coop, minima]
-        replica: [1, 2, 3]
+        variante: [ataque-sem-trace, ataque-sem-trace-sem-coop]
+        replica: [1, 2, 3, 4, 5]
     steps:
       - name: Baixar o repositório
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +36,7 @@ jobs:
         run: pnpm exec playwright install --with-deps webkit
       - name: Medir, com três processos
         run: |
-          node .github/diagnostico/abrir.mjs ${{ matrix.variante }} 28 4273 &
-          node .github/diagnostico/abrir.mjs ${{ matrix.variante }} 28 4274 &
-          node .github/diagnostico/abrir.mjs ${{ matrix.variante }} 28 4275 &
+          node .github/diagnostico/travar.mjs ${{ matrix.variante }} 28 4273 &
+          node .github/diagnostico/travar.mjs ${{ matrix.variante }} 28 4274 &
+          node .github/diagnostico/travar.mjs ${{ matrix.variante }} 28 4275 &
           wait
