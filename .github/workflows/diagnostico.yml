@@ -38,19 +38,10 @@ jobs:
 
       - name: Máquina
         run: nproc && free -m
-      - name: Custo da Web Crypto
-        run: node .github/diagnostico/subtle.mjs "$PWD" webkit
-      - name: Ataque e câmera, sozinho
-        run: node .github/diagnostico/medir.mjs "$PWD" chromium firefox webkit webkit
-      - name: Ataque e câmera, com a CPU ocupada
-        run: |
-          for i in $(seq "$(nproc)"); do timeout 100 sh -c 'while :; do :; done' & done
-          node .github/diagnostico/medir.mjs "$PWD" webkit webkit
-          wait || true
       - name: Barra do gerenciador
-        run: node .github/diagnostico/barra.mjs "$PWD" webkit 60
-      - name: Os dois testes repetidos
+        run: node .github/diagnostico/barra.mjs "$PWD" webkit,chromium 3
+      - name: Testes da barra repetidos
+        run: pnpm exec playwright test --project=webkit --repeat-each=15 -g "a barra presa no pé" --reporter=dot
+      - name: Testes do nível 3 repetidos
         if: always()
-        env:
-          PW_TEST_HTML_REPORT_OPEN: never
-        run: pnpm exec playwright test --project=webkit --repeat-each=25 -g "a 1280 px, aparece quando uma ficha" --reporter=line
+        run: pnpm exec playwright test --project=webkit --repeat-each=8 -g "câmera lenta" --reporter=list

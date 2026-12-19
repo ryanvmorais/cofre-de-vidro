@@ -29,6 +29,16 @@ for (const motor of process.argv[3].split(",")) {
                 window.medidas.push([
                   e.target.className,
                   +e.intersectionRatio.toFixed(4),
+                  [
+                    e.intersectionRect.width,
+                    e.intersectionRect.height,
+                    e.boundingClientRect.width,
+                    e.boundingClientRect.height,
+                    e.target.offsetWidth,
+                    e.target.offsetHeight,
+                  ]
+                    .map(Math.round)
+                    .join("/"),
                   Math.round(e.boundingClientRect.bottom * 10) / 10,
                   innerHeight,
                   Math.round(performance.now()),
