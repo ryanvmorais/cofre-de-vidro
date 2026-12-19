@@ -12,7 +12,36 @@ People learning how to store passwords read that encoding is not encryption and 
 
 It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
 
-> **Status:** under construction. The site is not online yet: what exists today is the foundation (the quality gate, the browser guards, CI and the logo) and the shared structure of the pages, with the home page, the five levels, the guide to choosing a password manager, the licenses page and the error page. The progress of each part is in the [specs roadmap](specs/README.md#roadmap).
+> **Status:** the site's pages are complete and run locally (see below). The site is not published at a public address yet. What each part covers is in the [specs roadmap](specs/README.md#roadmap).
+
+## The pages
+
+The site is in Portuguese (Brazil); the page names below are translated.
+
+| Page                             | What you do there                                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                             | Pick where to start among the five levels.                                                                                                                |
+| Level 1: plain text              | Read the passwords in a safe with no lock, try to hide the file and watch a search find it.                                                               |
+| Level 2: Base64                  | Undo the Base64 with no password at all, try other disguises and watch three letters turn into four, bit by bit.                                          |
+| Level 3: weak master password    | Attack a safe whose master password is a common word and learn, from the guess count, what holds the attack back: the password or the cost of each guess. |
+| Level 4: Argon2id                | Attack two Argon2id safes at real speed and swap bytes in an encrypted file to see which cipher notices the tampering.                                    |
+| Level 5: infected computer       | Watch the passwords of an intact safe leak through a virus, a fake page and a forgotten master password, and pick the fix for each case.                  |
+| How to choose a password manager | Answer six questions, learn where to find each answer on the manager's site and follow the steps to switch without losing anything.                       |
+| Licenses                         | Read the project's license and the third-party ones: the Argon2id library and the two fonts, with origin and version.                                     |
+
+Each level also shows the Python code that stores the passwords that way and the code that fixes it. Levels 3 and 4 run the attack for real, with the time math in plain view; without JavaScript, the text and the code show up and the attack is turned off.
+
+## Running locally
+
+The site is static and only needs Node 26 or newer to be served; no dependency has to be installed:
+
+```bash
+git clone https://github.com/ryanvmorais/cofre-de-vidro.git
+cd cofre-de-vidro
+node e2e/servidor.mjs
+```
+
+Then open http://127.0.0.1:4173/ in the browser. The server only listens on your own computer and returns the error page for an address that leads to no page, as the hosting will.
 
 ## What it guarantees
 

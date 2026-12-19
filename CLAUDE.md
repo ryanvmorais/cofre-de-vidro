@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, com o Argon2id da `hash-wasm` (WebAssembly) copiado para `public/vendor/`; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) em andamento. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O andamento de cada etapa está no `specs/002-site/tasks.md`.
+Estado atual: spec 002 (o site) concluída; o site ainda não está publicado. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O que cada etapa entregou está no `specs/002-site/tasks.md`, e onde o site difere do texto dos requisitos, na seção "Desvios" do `specs/002-site/design.md`.
 
 ## Comandos comuns
 
@@ -73,19 +73,19 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 
 O que vai ao navegador é o código de `public/`, carregado como está; nada é compilado. A lógica fica em módulos puros, sem DOM, para rodar igual no navegador e nos testes, e os testes (`node:test`) importam os mesmos arquivos que o navegador carrega. Detalhe da stack em [docs/stack.md](docs/stack.md); o porquê de cada decisão, nos ADRs das specs de [specs/](specs/).
 
-| Vai mexer em…                                       | Leia antes                                                                             |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`            |
-| uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js` e os ADR-3, 8 e 10 da spec 002             |
-| o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec         |
-| o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                       |
-| um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                 |
-| o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"     |
-| texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                        |
-| a `hash-wasm`, `public/vendor/` ou o Worker         | `scripts/vendor.mjs`, `test/vendor.test.js` e os ADR-1, 2 e 11 da spec 002             |
-| os cofres (`python/gerar_cofres.py`)                | o docstring do gerador: regerar muda o papel embaralhado do `nivel-3.html`             |
-| um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra |
-| uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada |
+| Vai mexer em…                                       | Leia antes                                                                                      |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`                     |
+| uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js`, `e2e/links.spec.js` e os ADR-3, 8 e 10 da spec 002 |
+| o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
+| o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
+| um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
+| o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"              |
+| texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                                 |
+| a `hash-wasm`, `public/vendor/` ou o Worker         | `scripts/vendor.mjs`, `test/vendor.test.js` e os ADR-1, 2 e 11 da spec 002                      |
+| os cofres (`python/gerar_cofres.py`)                | o docstring do gerador: regerar muda o papel embaralhado do `nivel-3.html`                      |
+| um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra          |
+| uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada          |
 
 > ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
 
