@@ -66,7 +66,7 @@ PR: 1 de 1 (#22).
 ## Etapa 3 — Deploy e conferência
 
 Bloqueada por: Etapa 1, Etapa 2.
-PR: 2 (3a: a conferência; 3b: o workflow e o Lighthouse).
+PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse).
 
 - [x] `scripts/conferir-hospedagem.mjs` e o script `hospedagem:conferir`: as verificações do design, a repetição com a espera por parâmetro e a tabela no terminal e no resumo do run. — RF-10, ADR-7
 - [x] `test/conferir-hospedagem.test.js`: passa com as respostas certas e falha com cada controle positivo do design; aceita o bloco gerenciado do `robots.txt`; a repetição sem relógio. — RF-10, RNF-04
