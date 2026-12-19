@@ -1,0 +1,28 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "https://cofre-de-vidro.ryanmorais.com.br/",
+        "https://cofre-de-vidro.ryanmorais.com.br/nivel-4"
+      ],
+      "numberOfRuns": 3,
+      "settings": {
+        "formFactor": "mobile"
+      }
+    },
+    "assert": {
+      "aggregationMethod": "median-run",
+      "assertions": {
+        "categories:accessibility": ["error", { "minScore": 1 }],
+        "total-byte-weight": ["error", { "maxNumericValue": 150000 }],
+        "categories:performance": ["warn", { "minScore": 0.9 }],
+        "categories:best-practices": ["warn", { "minScore": 0.9 }],
+        "categories:seo": ["warn", { "minScore": 0.9 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci/relatorio-celular"
+    }
+  }
+}

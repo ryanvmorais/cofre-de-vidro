@@ -18,6 +18,8 @@ coverage/
 # Resultados e relatório do Playwright, recriáveis com `pnpm test:navegador`.
 test-results/
 playwright-report/
+# Medidas do Lighthouse CI, quando ele roda à mão.
+.lighthouseci/
 
 # --- 4. SEGREDOS E AMBIENTE ---
 # O projeto não usa variável de ambiente nem segredo; a proteção existe para o dia em que
