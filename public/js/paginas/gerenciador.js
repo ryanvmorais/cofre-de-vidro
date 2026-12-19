@@ -89,28 +89,34 @@ atualizar();
 const palco = /** @type {HTMLElement} */ (document.querySelector(".palco"));
 const fundo = /** @type {HTMLElement} */ (document.querySelector(".fichas"));
 const desktop = matchMedia("(min-width: 900px)");
-const visto = { palco: true, fichas: true };
 
 /**
- * Marca no `<body>` se o cofre está à vista; a folha esconde a barra enquanto está.
+ * Mede a fração da altura de um elemento que está à vista na tela.
+ *
+ * Pela caixa desenhada, e não pelo `IntersectionObserver`: as fichas ficam recuadas em 3D no fundo
+ * do cofre, e o WebKit calcula a interseção delas menor que a caixa. Com as fichas inteiras à
+ * vista, ele responde 0,87, e a barra aparecia com o cofre na tela.
+ *
+ * @param {HTMLElement} alvo O elemento.
+ * @returns {number} De 1, inteiro à vista, a 0 ou menos, fora da tela.
+ */
+const fracaoAVista = (alvo) => {
+  const { top, bottom, height } = alvo.getBoundingClientRect();
+  const tela = document.documentElement.clientHeight;
+  return (Math.min(bottom, tela) - Math.max(top, 0)) / height;
+};
+
+/**
+ * Marca no `<body>` se o cofre está à vista; a folha esconde a barra enquanto está. No celular
+ * conta o cofre inteiro, que fica acima das perguntas; no desktop, as fichas.
  *
  * @returns {void}
  */
 const marcar = () => {
-  document.body.toggleAttribute("data-cofre-visivel", desktop.matches ? visto.fichas : visto.palco);
+  const aVista = desktop.matches ? fracaoAVista(fundo) >= 0.98 : fracaoAVista(palco) >= 0.4;
+  document.body.toggleAttribute("data-cofre-visivel", aVista);
 };
 
-// No celular conta o cofre inteiro, que fica acima das perguntas; no desktop, as fichas.
-const vigia = new IntersectionObserver(
-  (entradas) => {
-    for (const entrada of entradas) {
-      if (entrada.target === fundo) visto.fichas = entrada.intersectionRatio >= 0.98;
-      else visto.palco = entrada.intersectionRatio >= 0.4;
-    }
-    marcar();
-  },
-  { threshold: [0.4, 0.98] },
-);
-vigia.observe(palco);
-vigia.observe(fundo);
-desktop.addEventListener("change", marcar);
+marcar();
+addEventListener("scroll", marcar, { passive: true });
+addEventListener("resize", marcar);

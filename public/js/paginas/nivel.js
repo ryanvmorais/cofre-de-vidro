@@ -24,6 +24,13 @@ import { mudarFase, semMovimento } from "./cofre.js";
  */
 
 /**
+ * @typedef {object} Relogio O tempo da câmera lenta.
+ * @property {() => number} [agora] O relógio, em milissegundos.
+ * @property {() => Promise<unknown>} [quadro] Espera o próximo quadro.
+ * @property {(ms: number) => Promise<void>} [pausar] Espera um tempo, em milissegundos.
+ */
+
+/**
  * @typedef {object} Fim O resultado de um ataque, que a página mostra.
  * @property {Fase} fase A fase em que o cofre fica.
  * @property {string} visor O texto do visor.
@@ -74,11 +81,13 @@ export const esperar = (ms) =>
  *
  * @returns {Promise<number>} Resolve no quadro seguinte.
  */
-const quadro = () => new Promise(requestAnimationFrame);
+const proximoQuadro = () => new Promise(requestAnimationFrame);
 
-// A pausa de cada passo devagar da câmera lenta e quantos passos do meio ela mostra.
+// A pausa de cada passo devagar da câmera lenta, quantos passos do meio ela mostra, no máximo, e
+// quanto dura cada um: um quadro a 60 por segundo.
 const PASSO_DEVAGAR_MS = 230;
 const PASSOS_DO_MEIO = 210;
+const PASSO_DO_MEIO_MS = 1000 / 60;
 
 // ---------------------------------------------------------------------------
 // A CÂMERA LENTA
@@ -86,24 +95,39 @@ const PASSOS_DO_MEIO = 210;
 
 /**
  * Mostra os passos de 0 a `fim` em câmera lenta: os primeiros e os últimos devagar, um a um, e o
- * meio em saltos, um por quadro, em uns 3,5 s.
+ * meio em saltos, em até 3,5 s.
+ *
+ * O meio avança pelo relógio, e não um salto por quadro: num navegador que desenha devagar, a
+ * câmera mostra menos passos, e não dura mais.
  *
  * Para quando o sinal pede para pular ou deixa de valer; se ainda vale, mostra o último passo.
  *
  * @param {number} fim O último passo.
  * @param {(passo: number) => void} mostrar Mostra um passo na página.
  * @param {Sinal} sinal O controle do ataque.
+ * @param {Relogio} [relogio={}] O relógio; nos testes, um falso.
  * @returns {Promise<void>} Resolve quando a câmera chega ao fim ou é interrompida.
  */
-export const cameraLenta = async (fim, mostrar, sinal) => {
+export const cameraLenta = async (
+  fim,
+  mostrar,
+  sinal,
+  { agora = () => performance.now(), quadro = proximoQuadro, pausar = esperar } = {},
+) => {
   const salto = Math.max(1, Math.ceil((fim - 12) / PASSOS_DO_MEIO));
   let i = 0;
+  let inicioDoMeio = 0;
   while (i <= fim && !sinal.pular && sinal.vale) {
     mostrar(i);
-    const devagar = i < 8 || i >= fim - 4;
-    if (devagar) await esperar(PASSO_DEVAGAR_MS);
-    else await quadro();
-    i += i >= 8 && i < fim - 4 ? Math.min(salto, fim - 4 - i) : 1;
+    if (i < 8 || i >= fim - 4) {
+      await pausar(PASSO_DEVAGAR_MS);
+      i += 1;
+      if (i === 8) inicioDoMeio = agora();
+    } else {
+      await quadro();
+      const saltos = Math.round((agora() - inicioDoMeio) / PASSO_DO_MEIO_MS);
+      i = Math.min(8 + saltos * salto, fim - 4);
+    }
   }
   if (sinal.vale) mostrar(fim);
 };

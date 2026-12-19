@@ -183,6 +183,20 @@ test.describe("gerenciador: as perguntas", () => {
 // ---------------------------------------------------------------------------
 
 /**
+ * Espera a página decidir se mostra a barra: até dois quadros depois de abrir ou de rolar. A barra
+ * já nasce escondida no HTML, e um `toBeHidden` sem esta espera passaria antes da decisão, mesmo
+ * com ela errada.
+ *
+ * @param {Page} page A página.
+ * @returns {Promise<void>} Resolve depois dos quadros, com folga para a tarefa que vem deles.
+ */
+const esperarDecisao = (page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+    await new Promise((pronto) => setTimeout(pronto, 0));
+  });
+
+/**
  * Rola a página até sobrar à vista, no alto da tela, só uma fração de um elemento.
  *
  * Rolar demais leva a barra junto com o fim da coluna das perguntas, onde ela para de ficar presa;
@@ -208,10 +222,12 @@ test.describe("gerenciador: a barra presa no pé", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/gerenciador");
     const barra = page.locator(".placar-fixo");
+    await esperarDecisao(page);
     await expect(barra).toBeHidden();
 
     // No celular, a barra espera o cofre ficar com menos de 40% à vista.
     await rolarAteSair(page, ".palco", 0.5);
+    await esperarDecisao(page);
     await expect(barra).toBeHidden();
     await rolarAteSair(page, ".palco", 0.35);
 
@@ -229,6 +245,7 @@ test.describe("gerenciador: a barra presa no pé", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/gerenciador");
     const barra = page.locator(".placar-fixo");
+    await esperarDecisao(page);
     await expect(barra).toBeHidden();
 
     await rolarAteSair(page, ".fichas", 0.9);
