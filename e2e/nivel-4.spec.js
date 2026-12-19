@@ -31,6 +31,15 @@ const TEMPO = "(?:menos de )?[\\d.,]+\\xa0(?:ms|s|min)";
 const ERRO =
   "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
 
+// O que o status diz quando o Worker não responde ao primeiro pedido, e o prazo dele (RF-03). O
+// prazo é escrito aqui, e não lido da página: mudá-lo pede uma medida nova.
+const SEM_RESPOSTA =
+  "O cálculo do Argon2id não respondeu, e a página parou de esperar. Tente de novo: ele recomeça do zero.";
+const PRAZO_MS = 20_000;
+
+// O script do Worker, que os testes do prazo calam ou atrasam.
+const TRABALHADOR = "**/js/argon2-trabalhador.js";
+
 // Os textos do fim de cada ataque, sem a frase do tempo.
 const DORA_CAIU =
   "O Argon2id atrasou o ataque, mas a senha estava na lista. Tente o cofre do Caio.";
@@ -104,6 +113,37 @@ const trocarBytes = async (page, numeros) => {
     await byte.click();
     await expect(byte).toHaveAttribute("aria-pressed", "true");
   }
+};
+
+/**
+ * Troca o script do primeiro Worker por um que recebe os pedidos e nunca responde; os seguintes são
+ * os de verdade.
+ *
+ * @param {import("@playwright/test").Page} page A página, antes de carregar.
+ * @returns {Promise<() => number>} Diz quantos Workers a página já pediu.
+ */
+const calarPrimeiroWorker = async (page) => {
+  let pedidos = 0;
+  await page.route(TRABALHADOR, (rota) => {
+    pedidos += 1;
+    if (pedidos > 1) return rota.continue();
+    return rota.fulfill({ contentType: "text/javascript", body: "self.onmessage = () => {};" });
+  });
+  return () => pedidos;
+};
+
+/**
+ * Abre o nível 4 com o relógio da página parado: o prazo só anda quando o teste manda, sem espera
+ * real. O relógio do Worker não muda.
+ *
+ * @param {import("@playwright/test").Page} page A página.
+ * @returns {Promise<void>} Resolve com a página pronta para atacar.
+ */
+const abrirComRelogioParado = async (page) => {
+  await page.clock.install();
+  await page.goto("/nivel-4");
+  await expect(page.locator("#acao")).toBeEnabled();
+  await page.clock.pauseAt(Date.now() + 60_000);
 };
 
 // ---------------------------------------------------------------------------
@@ -379,6 +419,91 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
+  });
+});
+
+test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test('o ataque para no fim do prazo, e "Tentar de novo" abre o cofre com um Worker novo', async ({
+    page,
+  }) => {
+    const pedidos = await calarPrimeiroWorker(page);
+    await abrirComRelogioParado(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect.poll(() => page.workers().length).toBe(1);
+    // Um milissegundo antes do prazo, a página ainda espera.
+    await page.clock.runFor(PRAZO_MS - 1);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
+    await page.clock.runFor(1);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(SEM_RESPOSTA);
+    // O Worker calado foi encerrado, e não ficou ocupando memória.
+    await expect.poll(() => page.workers().length).toBe(0);
+    expect(pedidos()).toBe(1);
+
+    await page.clock.resume();
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    expect(pedidos()).toBe(2);
+  });
+
+  test("um Worker lento, que responde dentro do prazo, ataca até o fim sem aviso", async ({
+    page,
+  }) => {
+    /** @type {() => void} */
+    let soltar = () => {};
+    const solto = new Promise((pronto) => {
+      soltar = () => pronto(undefined);
+    });
+    await page.route(TRABALHADOR, async (rota) => {
+      await solto;
+      await rota.continue();
+    });
+    await abrirComRelogioParado(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await page.clock.runFor(PRAZO_MS - 1);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
+    soltar();
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+    // Depois da primeira resposta não há mais prazo: o ataque passa dele e segue.
+    await page.clock.runFor(PRAZO_MS);
+    await page.clock.resume();
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+  });
+
+  test('"Medir neste aparelho" avisa no botão, que mede no segundo clique', async ({ page }) => {
+    await calarPrimeiroWorker(page);
+    await abrirComRelogioParado(page);
+    const medir = page.locator("#medir");
+    await medir.click();
+    await expect(medir).toHaveText("Medindo…");
+    await page.clock.runFor(PRAZO_MS);
+    await expect(medir).toHaveText("Sem resposta. Tentar de novo");
+    await page.clock.resume();
+    await medir.click();
+    await expect(medir).toBeHidden();
+    await expect(page.locator('[data-celula="a1"]')).toHaveText(new RegExp(`^${TEMPO}$`));
+  });
+
+  test('"Deixar a Dora abrir" avisa no status, e a nova tentativa abre o arquivo', async ({
+    page,
+  }) => {
+    await calarPrimeiroWorker(page);
+    await abrirComRelogioParado(page);
+    // A etapa já pede a chave ao abrir, para mostrar os bytes: o clique espera o mesmo Worker.
+    await page.getByRole("button", { name: "2. Adulterar" }).click();
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
+    await page.clock.runFor(PRAZO_MS);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(SEM_RESPOSTA);
+    await page.clock.resume();
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
   });
 });
 

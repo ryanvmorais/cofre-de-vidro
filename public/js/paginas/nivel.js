@@ -136,6 +136,11 @@ export const cameraLenta = async (
 // AS ETAPAS E O BOTÃO
 // ---------------------------------------------------------------------------
 
+/**
+ * Uma falha do ataque com explicação própria: a mensagem dela vai ao status, no lugar de `ERRO`.
+ */
+export class FalhaExplicada extends Error {}
+
 // O que o status diz quando o navegador não roda a criptografia da página (RF-03).
 const ERRO =
   "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
@@ -197,9 +202,9 @@ export const iniciarNivel = (lados) => {
     repouso();
   };
 
-  const falhar = () => {
+  const falhar = (/** @type {unknown} */ erro) => {
     fase("erro", "Tentar de novo");
-    elemento("status").textContent = ERRO;
+    elemento("status").textContent = erro instanceof FalhaExplicada ? erro.message : ERRO;
   };
 
   const agir = async () => {
@@ -216,10 +221,10 @@ export const iniciarNivel = (lados) => {
       elemento("status").textContent = fim.status;
       fim.depois?.();
       sinal = null;
-    } catch {
+    } catch (erro) {
       if (meu.vale) {
         sinal = null;
-        falhar();
+        falhar(erro);
       }
     }
   };
