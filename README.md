@@ -39,7 +39,9 @@ cd cofre-de-vidro
 node e2e/servidor.mjs
 ```
 
-Depois, abra http://127.0.0.1:4173/ no navegador. O servidor só escuta no próprio computador e devolve a página de erro a um endereço que não leva a nenhuma página, como a hospedagem fará.
+Depois, abra http://127.0.0.1:4173/ no navegador. O servidor só escuta no próprio computador e devolve a página de erro a um endereço que não leva a nenhuma página.
+
+O endereço de cada página não tem `.html` (`/nivel-1`), e o endereço com `.html` redireciona para ele. Para ver o site, use o servidor do repositório: um servidor estático que só entrega o arquivo com o nome exato não segue os links entre as páginas.
 
 ## O que ele garante
 
