@@ -4,7 +4,8 @@
  * Cada HTML declara a mesma CSP logo depois do `charset` (ADR-8), não carrega nada de outra
  * origem nem tem estilo, script ou atributo de evento inline (RNF-01), aponta cada recurso por
  * caminho a partir da raiz para um arquivo que existe (ADR-10), é `pt-BR`, traz título,
- * descrição, cartão social e ícones (RF-13), repete o cabeçalho e o rodapé da primeira página a
+ * descrição, cartão social e ícones (RF-13), declara o próprio endereço público no `canonical` e no
+ * `og:url`, menos a de erro (spec 003, RF-12), repete o cabeçalho e o rodapé da primeira página a
  * menos do `aria-current` (ADR-3) e não tem campo de texto, `<textarea>` nem envio de arquivo
  * (RNF-02). Cada trecho de código com `data-codigo` é igual ao arquivo Python que ele aponta, e
  * cada página de nível mostra o erro e a correção do seu nível (RF-04). Na página de licenças,
@@ -25,7 +26,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
-import { enderecoDe } from "../scripts/hospedagem.mjs";
+import { enderecoDe, origemPublica } from "../scripts/hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // ARQUIVOS E CONTRATO
@@ -41,8 +42,14 @@ const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; " +
   "worker-src 'self'; base-uri 'none'; form-action 'none'";
 
-// O cartão social e os ícones que toda página declara (RF-13), com o caminho a partir da raiz.
-const IMAGEM_SOCIAL = "/social.png";
+// A origem do site, da rota do `wrangler.json` (spec 003, ADR-2).
+const ORIGEM = origemPublica(
+  JSON.parse(readFileSync(new URL("../wrangler.json", import.meta.url), "utf8")),
+);
+
+// O cartão social e os ícones que toda página declara (RF-13). A imagem tem endereço absoluto,
+// porque quem monta a prévia de um link não resolve o caminho (spec 003, RF-12).
+const IMAGEM_SOCIAL = `${ORIGEM}/social.png`;
 const ICONE_SVG = "/favicon.svg";
 const ICONE_APPLE = "/apple-touch-icon.png";
 
@@ -175,18 +182,27 @@ const problemasDaCsp = (html) => {
 
 /**
  * Acha recurso de outra origem: um atributo que busca algo (fora do `href` de `<a>`) com
- * endereço absoluto, e `url()` ou `@import` de fora num estilo.
+ * endereço absoluto, e `url()` ou `@import` de fora num estilo. A única exceção é o
+ * `<link rel="canonical">` com o endereço exato da página, que o navegador não carrega (spec 003,
+ * ADR-9).
  *
  * @param {string} html O HTML da página, ou o CSS de uma folha.
+ * @param {string} [endereco] O endereço público da página; sem ele, nenhum `canonical` passa.
  * @returns {string[]} Os endereços achados, com o elemento e o atributo.
  */
-const recursosDeFora = (html) => [
+const recursosDeFora = (html, endereco) => [
   ...marcas(html).flatMap((m) =>
     [...m.atributos]
       .filter(
         ([nome, valor]) =>
           ATRIBUTOS_DE_RECURSO.has(nome) &&
           !(m.nome === "a" && nome === "href") &&
+          !(
+            m.nome === "link" &&
+            nome === "href" &&
+            m.atributos.get("rel") === "canonical" &&
+            valor === endereco
+          ) &&
           valor.split(",").some((parte) => ENDERECO_ABSOLUTO.test(parte)),
       )
       .map(([nome, valor]) => `<${m.nome} ${nome}="${valor}">`),
@@ -288,6 +304,33 @@ const metadadosAusentes = (html) => {
     ],
   ];
   return regras.filter(([, cumpre]) => !cumpre).map(([nome]) => nome);
+};
+
+/**
+ * Confere o endereço que a página declara ao buscador e à prévia (spec 003, RF-12): um
+ * `canonical` e um `og:url`, os dois com o endereço público dela. A página de erro, que não tem
+ * endereço, não declara nenhum dos dois e fica fora do buscador.
+ *
+ * @param {string} html O HTML da página.
+ * @param {string | undefined} endereco O endereço público da página; `undefined` na de erro.
+ * @returns {string[]} Os problemas achados.
+ */
+const problemasDoEndereco = (html, endereco) => {
+  const lista = marcas(html);
+  const esperado = endereco === undefined ? "" : endereco;
+  const canonicos = lista
+    .filter((m) => m.nome === "link" && m.atributos.get("rel") === "canonical")
+    .map((m) => m.atributos.get("href"));
+  const daPrevia = lista
+    .filter((m) => m.nome === "meta" && m.atributos.get("property") === "og:url")
+    .map((m) => m.atributos.get("content"));
+  const foraDoBuscador =
+    acharMarca(lista, "meta", { name: "robots", content: "noindex" }) !== undefined;
+  return [
+    ...(canonicos.join(" ") === esperado ? [] : [`canonical: ${canonicos.join(" ")}`]),
+    ...(daPrevia.join(" ") === esperado ? [] : [`og:url: ${daPrevia.join(" ")}`]),
+    ...(foraDoBuscador === (endereco === undefined) ? [] : [`noindex: ${foraDoBuscador}`]),
+  ];
 };
 
 /**
@@ -430,6 +473,15 @@ const PAGINAS = (await readdir(PUBLICO))
   .sort((a, b) => (a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b)));
 const FOLHAS = (await readdir(new URL("css/", PUBLICO))).filter((nome) => nome.endsWith(".css"));
 
+/**
+ * Diz o endereço público de uma página.
+ *
+ * @param {string} nome O arquivo, como `nivel-1.html`.
+ * @returns {string | undefined} O endereço; `undefined` na página de erro, que não tem um.
+ */
+const enderecoPublicoDe = (nome) =>
+  nome === "404.html" ? undefined : `${ORIGEM}${enderecoDe(nome)}`;
+
 /** @type {Map<string, string>} */
 const HTML = new Map(
   await Promise.all(
@@ -492,7 +544,7 @@ for (const [nome, html] of HTML) {
     });
 
     it("não carrega nada de outra origem (RNF-01)", () => {
-      assert.deepEqual(recursosDeFora(html), []);
+      assert.deepEqual(recursosDeFora(html, enderecoPublicoDe(nome)), []);
     });
 
     it("não tem estilo, script nem atributo de evento inline", () => {
@@ -505,6 +557,10 @@ for (const [nome, html] of HTML) {
 
     it("é pt-BR e traz título, descrição, cartão social e ícones (RF-13)", () => {
       assert.deepEqual(metadadosAusentes(html), []);
+    });
+
+    it("declara o endereço dela ao buscador e à prévia, menos a de erro (RF-12 da 003)", () => {
+      assert.deepEqual(problemasDoEndereco(html, enderecoPublicoDe(nome)), []);
     });
 
     it("não tem campo de texto, <textarea> nem envio de arquivo (RNF-02)", () => {
@@ -598,10 +654,12 @@ for (const nome of FOLHAS) {
 // Uma página ruim, escrita aqui, que cada detector precisa recusar.
 // ---------------------------------------------------------------------------
 
+const ENDERECO = `${ORIGEM}/exemplo`;
 const BOA = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <title>Exemplo</title><meta name="description" content="Uma página de exemplo.">
+<link rel="canonical" href="${ENDERECO}"><meta property="og:url" content="${ENDERECO}">
 <meta property="og:title" content="Exemplo"><meta property="og:description" content="Exemplo.">
 <meta property="og:image" content="${IMAGEM_SOCIAL}"><meta property="og:image:alt" content="Exemplo.">
 <link rel="icon" type="image/svg+xml" href="${ICONE_SVG}"><link rel="apple-touch-icon" href="${ICONE_APPLE}">
@@ -612,10 +670,11 @@ const BOA = `<!doctype html>
 describe("detectores das páginas", () => {
   it("a página boa de exemplo passa em todos, com o link para fora e o comentário", () => {
     assert.deepEqual(problemasDaCsp(BOA), []);
-    assert.deepEqual(recursosDeFora(BOA), []);
+    assert.deepEqual(recursosDeFora(BOA, ENDERECO), []);
     assert.deepEqual(inline(BOA), []);
     assert.deepEqual(caminhosRuins(BOA, existeEmPublico), []);
     assert.deepEqual(metadadosAusentes(BOA), []);
+    assert.deepEqual(problemasDoEndereco(BOA, ENDERECO), []);
     assert.deepEqual(camposDeTexto(BOA), []);
   });
 
@@ -643,11 +702,57 @@ describe("detectores das páginas", () => {
 <img srcset="/a.png 1x, https://exemplo.invalid/c.png 2x" alt=""><svg><image href="data:image/png;base64,AA"/></svg>
 <link rel="stylesheet" href="HTTPS://exemplo.invalid/d.css"></body>`,
     );
-    assert.equal(recursosDeFora(ruim).length, 5, recursosDeFora(ruim).join("\n"));
+    const achados = recursosDeFora(ruim, ENDERECO);
+    assert.equal(achados.length, 5, achados.join("\n"));
     const folha = `@import "https://exemplo.invalid/e.css";\n.x{background:url('https://exemplo.invalid/f.png')}\n.y{mask:url(#local)}`;
     assert.deepEqual(recursosDeFora(folha), [
       "url(https://exemplo.invalid/f.png)",
       "@import https://exemplo.invalid/e.css",
+    ]);
+  });
+
+  it("aceitam com endereço absoluto só o canonical da própria página", () => {
+    const marca = `<link rel="canonical" href="${ENDERECO}">`;
+    for (const outra of [
+      `<link rel="canonical" href="${ORIGEM}/outra">`,
+      `<link rel="stylesheet" href="${ENDERECO}">`,
+      `<link rel="canonical stylesheet" href="${ENDERECO}">`,
+      `<script rel="canonical" href="${ENDERECO}">`,
+      `<link rel="canonical" src="${ENDERECO}">`,
+    ]) {
+      const achados = recursosDeFora(BOA.replace(marca, outra), ENDERECO);
+      assert.equal(achados.length, 1, outra);
+    }
+    assert.deepEqual(recursosDeFora(marca), [`<link href="${ENDERECO}">`]);
+  });
+
+  it("acham o canonical e o og:url ausentes, de outra página ou repetidos", () => {
+    const canonico = `<link rel="canonical" href="${ENDERECO}">`;
+    const previa = `<meta property="og:url" content="${ENDERECO}">`;
+    for (const [marca, nome] of /** @type {const} */ ([
+      [canonico, "canonical"],
+      [previa, "og:url"],
+    ])) {
+      const deOutra = marca.replace(ENDERECO, `${ORIGEM}/outra`);
+      assert.deepEqual(problemasDoEndereco(BOA.replace(marca, ""), ENDERECO), [`${nome}: `]);
+      assert.deepEqual(problemasDoEndereco(BOA.replace(marca, deOutra), ENDERECO), [
+        `${nome}: ${ORIGEM}/outra`,
+      ]);
+      assert.deepEqual(problemasDoEndereco(BOA.replace(marca, marca + marca), ENDERECO), [
+        `${nome}: ${ENDERECO} ${ENDERECO}`,
+      ]);
+    }
+  });
+
+  it("acham o noindex numa página de conteúdo, e a página de erro com endereço e sem ele", () => {
+    const fora = `<meta name="robots" content="noindex">`;
+    const escondida = BOA.replace("<title>", `${fora}<title>`);
+    assert.deepEqual(problemasDoEndereco(escondida, ENDERECO), ["noindex: true"]);
+    assert.deepEqual(problemasDoEndereco(fora, undefined), []);
+    assert.deepEqual(problemasDoEndereco(BOA, undefined), [
+      `canonical: ${ENDERECO}`,
+      `og:url: ${ENDERECO}`,
+      "noindex: false",
     ]);
   });
 
