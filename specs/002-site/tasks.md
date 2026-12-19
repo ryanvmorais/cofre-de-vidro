@@ -1,6 +1,6 @@
 ---
 feature: O site, com a página inicial, os cinco cofres, o guia do gerenciador, as licenças e a página de erro
-status: em andamento
+status: concluído
 date: 2026-12-18
 related:
   - 002-site/requirements.md
@@ -146,8 +146,8 @@ PR: 1 de 1.
 Bloqueada por: Etapas 1, 3, 5, 6 e 7.
 PR: 1 de 1.
 
-- [ ] `e2e/links.spec.js`: todo link interno de toda página leva a uma página que existe, e cada nível liga ao seguinte e ao anterior (o 5 ao gerenciador, o 1 ao início). — RF-01
-- [ ] Os dois README: o que o site faz, as páginas e como rodá-lo localmente. — RF-01, RNF-01
-- [ ] Conferência da rastreabilidade (todo RF e ADR citado existe, todo RF tem tarefa) e conferência de aderência do site contra os requisitos. — RF-01 a RF-13
-- [ ] `status: concluído` nos três arquivos e no roadmap de `specs/README.md`. — RF-01 a RF-13
-- [ ] Portão.
+- [x] `e2e/links.spec.js`: todo link interno de toda página leva a uma página que existe, e cada nível liga ao seguinte e ao anterior (o 5 ao gerenciador, o 1 ao início, e o fim do 5 também volta ao início, Desvio 8). — RF-01
+- [x] Os dois README: o que o site faz, as páginas e como rodá-lo localmente. — RF-01, RNF-01
+- [x] Conferência da rastreabilidade (todo RF e ADR citado existe, todo RF tem tarefa) e conferência de aderência do site contra os requisitos (Desvios 8 a 11; a origem da `hash-wasm` na página de licenças corrigida). — RF-01 a RF-13
+- [x] `status: concluído` nos três arquivos e no roadmap de `specs/README.md`. — RF-01 a RF-13
+- [x] Portão.

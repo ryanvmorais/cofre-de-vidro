@@ -103,7 +103,7 @@ O Node só roda as ferramentas e os testes; ele não está no site. O executor n
 
 ### Playwright e axe-core
 
-O Playwright abre as páginas num navegador de verdade e testa o que o `node:test` não alcança: a CSP aplicada, os pedidos de rede, o foco pelo teclado, a página sem JavaScript e a largura de 360 px. O `playwright.config.mjs` sobe o `e2e/servidor.mjs`, que serve `public/` e devolve o `404.html` a endereço desconhecido, e todo pedido a outra origem é cortado e reprova o teste. O `@axe-core/playwright` passa o axe nas regras da WCAG 2.2 AA, nos temas claro e escuro. No CI rodam o Chromium, o Firefox e o WebKit; localmente, `pnpm test:navegador` roda só o Chromium, e `NAVEGADORES=todos pnpm test:navegador`, os três.
+O Playwright abre as páginas num navegador de verdade e testa o que o `node:test` não alcança: a CSP aplicada, os pedidos de rede, o foco pelo teclado, a página sem JavaScript, a largura de 360 px e os links entre as páginas. O `playwright.config.mjs` sobe o `e2e/servidor.mjs`, que serve `public/` e devolve o `404.html` a endereço desconhecido, e todo pedido a outra origem é cortado e reprova o teste. O `@axe-core/playwright` passa o axe nas regras da WCAG 2.2 AA, nos temas claro e escuro. No CI rodam o Chromium, o Firefox e o WebKit; localmente, `pnpm test:navegador` roda só o Chromium, e `NAVEGADORES=todos pnpm test:navegador`, os três.
 
 **Por que este:** quase todo o código do site é ligação com a página, e um DOM simulado (jsdom) não tem Web Crypto, Worker, WebAssembly, CSP nem leiaute. O WebKit cobre o motor do Safari. Trade-off: o job do CI baixa três navegadores e leva minutos.
 
@@ -171,7 +171,7 @@ A biblioteca que os trechos corrigidos importam: o AES-GCM dos níveis 1 a 4 vem
 
 ### GitHub Actions
 
-O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova), o job `navegador` (os testes do Playwright nos três motores) e o job `python` (ruff e pytest em `python/`). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade`, `seguranca` e `navegador` são checks exigidos para o merge na `main`.
+O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência do pre-commit), o job `seguranca` (`pnpm audit --audit-level high`: só severidade alta ou crítica reprova), o job `navegador` (os testes do Playwright nos três motores) e o job `python` (ruff e pytest em `python/`). Toda `uses:` é fixada por SHA de commit, com a versão no comentário, e o runner é `ubuntu-26.04`, nunca `ubuntu-latest`. Os jobs `qualidade`, `seguranca`, `navegador` e `python` são checks exigidos para o merge na `main`.
 
 **Por que este:** é grátis em repositório público e fica ao lado do código. Fixar por SHA impede que uma tag movida troque o código que roda no CI sem ninguém ver.
 

@@ -1,6 +1,6 @@
 ---
 feature: O site, com a página inicial, os cinco cofres, o guia do gerenciador, as licenças e a página de erro
-status: em andamento
+status: concluído
 date: 2026-12-18
 related: [001-fundacao/requirements.md]
 origin: concepção

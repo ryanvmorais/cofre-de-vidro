@@ -12,7 +12,34 @@ Quem estuda como guardar senhas lê que codificar não é criptografar e que uma
 
 Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
 
-> **Status:** em construção. O site ainda não está no ar: o que existe hoje é a fundação (o portão de qualidade, as guardas do navegador, o CI e a marca) e a estrutura comum das páginas, com a página inicial, os cinco níveis, o guia para escolher um gerenciador de senhas, a página de licenças e a página de erro. O andamento de cada parte está no [roadmap das specs](specs/README.md#roadmap).
+> **Status:** as páginas do site estão completas e rodam localmente (veja abaixo). O site ainda não está publicado num endereço público. O que cada parte cobre está no [roadmap das specs](specs/README.md#roadmap).
+
+## As páginas
+
+| Página                                 | O que você faz nela                                                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Início                                 | Escolhe por onde começar entre os cinco níveis.                                                                                                      |
+| Nível 1: texto puro                    | Lê as senhas de um cofre sem tranca, tenta esconder o arquivo e vê uma busca achá-lo.                                                                |
+| Nível 2: Base64                        | Desfaz o Base64 sem senha nenhuma, testa outros disfarces e vê três letras virarem quatro, bit a bit.                                                |
+| Nível 3: senha mestra fraca            | Ataca um cofre cuja senha mestra é uma palavra comum e descobre, pela conta dos palpites, o que segura o ataque: a senha ou o custo de cada palpite. |
+| Nível 4: Argon2id                      | Ataca, em velocidade real, dois cofres em Argon2id e troca bytes de um arquivo cifrado para ver qual cifra percebe a adulteração.                    |
+| Nível 5: computador infectado          | Vê as senhas de um cofre intacto vazarem por um vírus, por uma página falsa e pela senha mestra esquecida, e escolhe a proteção de cada caso.        |
+| Como escolher um gerenciador de senhas | Responde seis perguntas, descobre onde achar cada resposta no site do gerenciador e segue os passos para mudar sem perder nada.                      |
+| Licenças                               | Lê a licença do projeto e as de terceiros: a biblioteca do Argon2id e as duas fontes, com origem e versão.                                           |
+
+Cada nível mostra também o código Python que guarda as senhas daquele jeito e o que o corrige. Os níveis 3 e 4 rodam o ataque de verdade, com a conta do tempo à vista; sem JavaScript, o texto e o código aparecem e o ataque fica desligado.
+
+## Rodar localmente
+
+O site é estático e só pede o Node 26 ou mais novo para ser servido; nenhuma dependência precisa ser instalada:
+
+```bash
+git clone https://github.com/ryanvmorais/cofre-de-vidro.git
+cd cofre-de-vidro
+node e2e/servidor.mjs
+```
+
+Depois, abra http://127.0.0.1:4173/ no navegador. O servidor só escuta no próprio computador e devolve a página de erro a um endereço que não leva a nenhuma página, como a hospedagem fará.
 
 ## O que ele garante
 
