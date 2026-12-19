@@ -4,8 +4,9 @@
  * Responde com os endereços da hospedagem (spec 003, ADR-3): a página atende sem `.html`, o
  * endereço com `.html` redireciona para o sem, cada outro arquivo atende no próprio caminho, e o
  * resto recebe o `404.html`, com status 404. Só escuta em 127.0.0.1 e só serve o que está na lista
- * de arquivos de `public/`: um caminho com `..` ou com `//` não está nela e cai no 404. Não manda
- * cabeçalho de segurança: a CSP de cada página vem na própria página (spec 002, ADR-8).
+ * de arquivos de `public/`: um caminho com `..` ou com `//` não está nela e cai no 404. As
+ * respostas 200 e 404 levam os cabeçalhos do `public/_headers` (ADR-5): uma política que quebraria
+ * uma página reprova nos testes, antes do deploy.
  *
  * Uso: `node e2e/servidor.mjs [porta]`, com a porta 4173 se nenhuma for dada.
  */
@@ -17,7 +18,7 @@ import { createServer } from "node:http";
 import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { enderecoDe } from "../scripts/hospedagem.mjs";
+import { cabecalhosDe, enderecoDe, lerRegras } from "../scripts/hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // CONFIGURAÇÃO
@@ -25,6 +26,9 @@ import { enderecoDe } from "../scripts/hospedagem.mjs";
 
 // Relativo a este arquivo (e não ao diretório atual), para o servidor subir de qualquer pasta.
 const PUBLICO = fileURLToPath(new URL("../public/", import.meta.url));
+
+// O arquivo dos cabeçalhos, que a hospedagem lê e não serve.
+const CABECALHOS = "_headers";
 
 // Só os tipos que o site serve; o arquivo sem extensão (uma licença) ou de extensão desconhecida
 // vai como binário genérico.
@@ -46,8 +50,8 @@ const TIPOS = {
 // ---------------------------------------------------------------------------
 
 /**
- * Lista os arquivos de `public/`. Roda a cada pedido, para um arquivo criado com o servidor no ar
- * aparecer sem reiniciá-lo.
+ * Lista os arquivos de `public/` que a hospedagem serve. Roda a cada pedido, para um arquivo
+ * criado com o servidor no ar aparecer sem reiniciá-lo.
  *
  * @returns {Promise<string[]>} Os caminhos a partir de `public/`, com `/`, como `css/site.css`.
  */
@@ -55,7 +59,8 @@ const listarArquivos = async () => {
   const itens = await readdir(PUBLICO, { recursive: true, withFileTypes: true });
   return itens
     .filter((item) => item.isFile())
-    .map((item) => relative(PUBLICO, join(item.parentPath, item.name)).replaceAll(sep, "/"));
+    .map((item) => relative(PUBLICO, join(item.parentPath, item.name)).replaceAll(sep, "/"))
+    .filter((nome) => nome !== CABECALHOS);
 };
 
 /**
@@ -86,12 +91,16 @@ export const criarServidor = () =>
   createServer(async (pedido, resposta) => {
     const { caminho, busca } = separar(pedido.url ?? "/");
     const arquivos = await listarArquivos();
+    // Lido a cada pedido, como a lista. Um `_headers` com erro derruba o servidor com a mensagem:
+    // responder sem os cabeçalhos esconderia o erro.
+    const regras = lerRegras(await readFile(join(PUBLICO, CABECALHOS), "utf8"));
+    const cabecalhos = cabecalhosDe(regras, caminho ?? "/");
 
     // 1. O endereço de um arquivo.
     const arquivo = arquivos.find((nome) => enderecoDe(nome) === caminho);
     if (arquivo !== undefined) {
       const tipo = TIPOS[extname(arquivo)] ?? "application/octet-stream";
-      resposta.writeHead(200, { "Content-Type": tipo });
+      resposta.writeHead(200, { "content-type": tipo, ...cabecalhos });
       resposta.end(await readFile(join(PUBLICO, arquivo)));
       return;
     }
@@ -106,7 +115,7 @@ export const criarServidor = () =>
     }
 
     // 3. Nenhum arquivo.
-    resposta.writeHead(404, { "Content-Type": TIPOS[".html"] });
+    resposta.writeHead(404, { "content-type": TIPOS[".html"], ...cabecalhos });
     resposta.end(await readFile(join(PUBLICO, "404.html")));
   });
 

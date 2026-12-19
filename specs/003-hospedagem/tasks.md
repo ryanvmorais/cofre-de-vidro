@@ -41,15 +41,15 @@ PR: 1 de 1 (#20).
 ## Etapa 1 — Cabeçalhos de segurança
 
 Bloqueada por: Etapa 0.
-PR: 1 de 1.
+PR: 1 de 1 (#21).
 
-- [ ] `scripts/hospedagem.mjs`: `lerRegras` e `cabecalhosDe`, com testes do que o leitor aceita (`/*`, caminho exato, comentário, `!`) e do que recusa (outro padrão, cabeçalho que somaria, `!` sem espaço, cabeçalho fora de regra); visto falhando com o `!` ignorado. — RF-04, RF-05, ADR-5
-- [ ] `public/_headers`: a regra `/*` e a do `/js/argon2-trabalhador.js`. — RF-04, RF-05, RF-06, ADR-4
-- [ ] `test/cabecalhos.test.js`: a CSP do cabeçalho é a da `<meta>` de cada página mais `frame-ancestors 'none'`; só o arquivo do Worker recebe `'wasm-unsafe-eval'`; o HSTS sem `includeSubDomains` e sem `preload`; nenhum `Cache-Control`; visto falhando com uma diretiva a mais e com a permissão na regra `/*`. — RF-04, RF-05, RF-06
-- [ ] `e2e/servidor.mjs`: os cabeçalhos do `_headers` nas respostas 200 e 404, e 404 para `/_headers`. — RF-04, ADR-5
-- [ ] `e2e/nivel-4.spec.js` e `e2e/geral.spec.js` com os cabeçalhos aplicados, nos três motores; o ataque do nível 4 visto falhando sem a regra do Worker. — RF-05
-- [ ] O `CLAUDE.md` e o `docs/stack.md`: os cabeçalhos, a exceção do Worker e o que quebra se o arquivo dele mudar de nome. — RF-13, ADR-4
-- [ ] Portão.
+- [x] `scripts/hospedagem.mjs`: `lerRegras` e `cabecalhosDe`, com testes do que o leitor aceita (`/*`, caminho exato, comentário, `!`) e do que recusa (outro padrão, cabeçalho que somaria, `!` sem espaço, cabeçalho fora de regra); visto falhando com o `!` ignorado. — RF-04, RF-05, ADR-5
+- [x] `public/_headers`: a regra `/*` e a do `/js/argon2-trabalhador.js`. — RF-04, RF-05, RF-06, ADR-4
+- [x] `test/cabecalhos.test.js`: a CSP do cabeçalho é a da `<meta>` de cada página mais `frame-ancestors 'none'`; só o arquivo do Worker recebe `'wasm-unsafe-eval'`; o HSTS sem `includeSubDomains` e sem `preload`; nenhum `Cache-Control`; visto falhando com uma diretiva a mais e com a permissão na regra `/*`. — RF-04, RF-05, RF-06
+- [x] `e2e/servidor.mjs`: os cabeçalhos do `_headers` nas respostas 200 e 404, e 404 para `/_headers`. — RF-04, ADR-5
+- [x] `e2e/nivel-4.spec.js` e `e2e/geral.spec.js` com os cabeçalhos aplicados, nos três motores; o ataque do nível 4 visto falhando sem a regra do Worker. — RF-05
+- [x] O `CLAUDE.md` e o `docs/stack.md`: os cabeçalhos, a exceção do Worker e o que quebra se o arquivo dele mudar de nome. — RF-13, ADR-4
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 422 testes no `node:test`; 220 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 2 — Configuração, prévia e buscador
 
