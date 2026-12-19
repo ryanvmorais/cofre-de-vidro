@@ -1,15 +1,63 @@
 /**
- * @file Testes das regras da hospedagem: o endereço de cada arquivo (spec 003, RF-02 e ADR-3) e a
- * leitura do `_headers` (RF-04, RF-05 e ADR-5), com textos montados aqui. O `public/_headers` de
- * verdade é conferido no `test/cabecalhos.test.js`.
+ * @file Testes da hospedagem: o `wrangler.json` (spec 003, RF-01, RF-03 e RNF-03), o endereço de
+ * cada arquivo (RF-02 e ADR-3), a origem do site (ADR-2) e a leitura do `_headers` (RF-04, RF-05 e
+ * ADR-5).
+ *
+ * As regras são testadas com textos montados aqui; o `public/_headers` de verdade é conferido no
+ * `test/cabecalhos.test.js`. O `wrangler.json` é lido como está no repositório, sem rede e sem o
+ * `wrangler`.
  */
 
 // @ts-check
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { cabecalhosDe, enderecoDe, lerRegras } from "../scripts/hospedagem.mjs";
+import { cabecalhosDe, enderecoDe, lerRegras, origemPublica } from "../scripts/hospedagem.mjs";
+
+// ---------------------------------------------------------------------------
+// CONFIGURAÇÃO
+// ---------------------------------------------------------------------------
+
+describe("wrangler.json", () => {
+  const { compatibility_date: data, ...configuracao } = JSON.parse(
+    readFileSync(new URL("../wrangler.json", import.meta.url), "utf8"),
+  );
+
+  it("envia só public/, num endereço só, com a página de erro e sem endereço alternativo", () => {
+    // Comparado inteiro: uma chave a mais também reprova. Um `main`, por exemplo, poria código de
+    // servidor no ar (ADR-1).
+    assert.deepEqual(configuracao, {
+      name: "cofre-de-vidro",
+      // Sem o `*.workers.dev` nem as pré-visualizações, que serviriam o site em outro endereço.
+      workers_dev: false,
+      preview_urls: false,
+      routes: [{ pattern: "cofre-de-vidro.ryanmorais.com.br", custom_domain: true }],
+      assets: {
+        directory: "./public",
+        not_found_handling: "404-page",
+        html_handling: "auto-trailing-slash",
+      },
+      observability: { enabled: false },
+    });
+  });
+
+  it("tem uma data de compatibilidade que existe e já passou", () => {
+    assert.equal(new Date(`${data}T00:00:00Z`).toISOString(), `${data}T00:00:00.000Z`);
+    assert.ok(Date.parse(data) <= Date.now(), `${data} está no futuro`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ENDEREÇOS
+// ---------------------------------------------------------------------------
+
+describe("origemPublica", () => {
+  it("é a rota em https, sem a barra final", () => {
+    assert.equal(origemPublica({ routes: [{ pattern: "a.invalid" }] }), "https://a.invalid");
+  });
+});
 
 describe("enderecoDe", () => {
   it("a página inicial é a raiz", () => {
