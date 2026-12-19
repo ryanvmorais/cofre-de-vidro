@@ -73,6 +73,10 @@ const SENTINELA = "sentinela-da-csp";
  * em que foram enfileirados: quando o da sentinela chega, os da página já chegaram. O aviso da
  * sentinela fica fora da lista.
  *
+ * A página tem duas políticas, a da `<meta>` e a do cabeçalho, e cada uma avisa da sentinela. O
+ * segundo aviso chega com ela já fora da página, e o navegador o entrega ao documento: por isso a
+ * lista é copiada no primeiro.
+ *
  * @param {import("@playwright/test").Page} page A página do teste.
  * @param {string} caminho O endereço a abrir.
  * @returns {Promise<string[]>} As diretivas violadas, com o recurso bloqueado.
@@ -100,7 +104,7 @@ const violacoesDaCsp = async (page, caminho) => {
           if (e.target !== sentinela) return;
           document.removeEventListener("securitypolicyviolation", ouvir);
           sentinela.remove();
-          pronto(/** @type {string[]} */ (Reflect.get(window, "__violacoes")));
+          pronto([.../** @type {string[]} */ (Reflect.get(window, "__violacoes"))]);
         });
         document.body.append(sentinela);
       }),

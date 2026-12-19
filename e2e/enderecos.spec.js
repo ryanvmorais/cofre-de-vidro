@@ -128,6 +128,7 @@ test.describe("endereço que não existe", () => {
     ["um arquivo do repositório, por .. codificado", "/%2e%2e/package.json"],
     ["um arquivo do repositório, por .. depois de uma pasta", "/css/../../package.json"],
     ["uma codificação inválida", "/%"],
+    ["o arquivo dos cabeçalhos, que a hospedagem lê e não serve", "/_headers"],
   ]) {
     test(`${caso} recebe a página de erro com status 404: ${caminho}`, async ({ baseURL }) => {
       expect(await pedir(baseURL, String(caminho))).toEqual({

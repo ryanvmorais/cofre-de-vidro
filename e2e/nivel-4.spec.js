@@ -382,7 +382,9 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
   });
 });
 
-test("o WebAssembly roda no Worker sem violar a CSP da página (ADR-8)", async ({ page }) => {
+test("o WebAssembly roda no Worker com os cabeçalhos da hospedagem, sem violar a CSP", async ({
+  page,
+}) => {
   /** @type {string[]} */
   const avisos = [];
   page.on("console", (mensagem) => {
@@ -397,7 +399,9 @@ test("o WebAssembly roda no Worker sem violar a CSP da página (ADR-8)", async (
       violacoes.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
   });
-  await page.goto("/nivel-4");
+  const resposta = await page.goto("/nivel-4");
+  // Sem os cabeçalhos, o Worker não teria política nenhuma, e o teste passaria sem provar nada.
+  expect(resposta?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await page.getByRole("button", { name: "Atacar o cofre" }).click();
   await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
   await page.getByRole("button", { name: "Pular para o fim" }).click();
