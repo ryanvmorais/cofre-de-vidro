@@ -88,7 +88,7 @@ Quatro pontos do site atual dependem da hospedagem:
 
 - **Given** qualquer resposta com um arquivo de `public/`, ou com a página de erro
   **When** os cabeçalhos são examinados
-  **Then** trazem `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` desligando o que o site não usa e o isolamento entre origens (`Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy`).
+  **Then** trazem `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` desligando o que o site não usa e `Cross-Origin-Resource-Policy`, que impede outra origem de embutir os arquivos.
 - **Given** a CSP do cabeçalho e a da `<meta>` de cada página
   **When** são comparadas
   **Then** têm as mesmas diretivas, e o cabeçalho acrescenta `frame-ancestors 'none'`.
@@ -235,6 +235,7 @@ Nenhuma.
 6. O Lighthouse mede a página inicial, que é a porta de entrada, e a do nível 4, a mais pesada.
 7. O `Strict-Transport-Security` não leva `includeSubDomains` nem `preload`: os dois alcançariam outros endereços, e o `preload` é difícil de desfazer.
 8. O relatório de erro de rede da plataforma (NEL) fica ligado, porque ajuda a perceber que quem visita não está conseguindo chegar ao site (DNS, conexão ou certificado). Ele não leva nada do que a pessoa faz nos níveis.
+9. O site não manda `Cross-Origin-Opener-Policy`. Com ela, o WebKit às vezes não abre a página e deixa a tela em branco ([bug 325840](https://bugs.webkit.org/show_bug.cgi?id=325840)). Ela separa a página da janela que a abriu, e o site não tem login nem dado que essa separação proteja.
 
 ## Testes
 

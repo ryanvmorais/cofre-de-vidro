@@ -59,11 +59,11 @@ Cada página de `public/` é um HTML completo, com o mesmo cabeçalho e o mesmo 
 
 ### Cabeçalhos de segurança no `_headers`
 
-O `public/_headers` diz que cabeçalhos a hospedagem manda em cada resposta: a CSP das páginas mais `frame-ancestors 'none'` (que impede outro site de embutir a página e só vale como cabeçalho), HTTPS obrigatório por um ano, o tipo do arquivo sem adivinhação, nenhum `Referer`, os recursos do aparelho desligados e o isolamento entre origens. O `js/argon2-trabalhador.js` tem uma regra própria: um Worker segue a CSP da resposta do arquivo dele, e compilar WebAssembly pede `'wasm-unsafe-eval'`. A permissão fica só ali, e renomear o arquivo sem mudar a regra quebra o nível 4. O `scripts/hospedagem.mjs` lê o arquivo, e o `e2e/servidor.mjs` manda os mesmos cabeçalhos, então os testes no navegador rodam com a política que vai ao ar.
+O `public/_headers` diz que cabeçalhos a hospedagem manda em cada resposta: a CSP das páginas mais `frame-ancestors 'none'` (que impede outro site de embutir a página e só vale como cabeçalho), HTTPS obrigatório por um ano, o tipo do arquivo sem adivinhação, nenhum `Referer`, os recursos do aparelho desligados e os arquivos fechados a outra origem. O `js/argon2-trabalhador.js` tem uma regra própria: um Worker segue a CSP da resposta do arquivo dele, e compilar WebAssembly pede `'wasm-unsafe-eval'`. A permissão fica só ali, e renomear o arquivo sem mudar a regra quebra o nível 4. O `scripts/hospedagem.mjs` lê o arquivo, e o `e2e/servidor.mjs` manda os mesmos cabeçalhos, então os testes no navegador rodam com a política que vai ao ar.
 
 **Por que este:** os cabeçalhos ficam num arquivo do repositório, revisados por PR e testados antes do deploy. Alternativas descartadas: liberar o WebAssembly no site inteiro, que daria às páginas uma permissão que nenhuma usa, e só a `<meta>`, que não tem `frame-ancestors` nem alcança o Worker. Trade-off: o formato é da Cloudflare, e o leitor daqui aceita só a parte que o site usa; o resto ele recusa com erro.
 
-**Estudar:** `frame-ancestors`, `'wasm-unsafe-eval'`, `Strict-Transport-Security`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`.
+**Estudar:** `frame-ancestors`, `'wasm-unsafe-eval'`, `Strict-Transport-Security`, `Permissions-Policy`, `Cross-Origin-Resource-Policy`.
 
 **Docs:** [Cloudflare: `_headers` (em inglês)](https://developers.cloudflare.com/workers/static-assets/headers/), [MDN: cabeçalhos HTTP](https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Reference/Headers).
 
