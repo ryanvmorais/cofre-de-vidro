@@ -10,6 +10,13 @@
 
 **Use agora:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br). Não precisa instalar nada nem criar conta.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-parada.png">
+  <img alt="Cinco passos do nível 3 do Cofre de Vidro: o cofre de vidro trancado com as contas embaralhadas, a lista de 100 palavras que não abre, a escolha de juntar 1, 12, 123 e 1234 a cada palavra, os palpites passando no visor enquanto o disco gira e a porta aberta no palpite 237, com a senha girassol123 e as quatro contas fictícias à vista" src="docs/images/cofre-de-vidro-ataque-de-dicionario-demo.gif">
+</picture>
+
+_Prints reais do nível 3 no site no ar. O ataque roda de verdade e depois se repete em câmera lenta._
+
 Quem estuda como guardar senhas lê que codificar não é criptografar e que uma senha mestra fraca derruba uma criptografia boa, mas raramente vê isso acontecer. Aqui cada cofre guarda as senhas de um jeito, e o ataque roda na sua frente: o arquivo em texto puro se lê, o Base64 se desfaz com um clique e a senha mestra fraca cai num ataque de dicionário.
 
 Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem código de servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
