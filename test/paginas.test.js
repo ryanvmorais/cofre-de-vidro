@@ -323,7 +323,9 @@ const atuaisDeOutraPagina = (html, endereco) =>
 
 /**
  * Recorta um bloco do HTML, sem comentários, sem o `aria-current` e sem a classe `aqui`, que só
- * marcam a página atual (a classe destaca o "Níveis" do menu nas páginas de nível).
+ * marcam a página atual (a classe destaca o "Níveis" do menu nas páginas de nível). Sai também a
+ * linha que ficou em branco: o `<!-- prettier-ignore -->` que segura na mesma linha um link longo
+ * demais com o `aria-current` deixa uma ao ser tirado.
  *
  * @param {string} html O HTML da página.
  * @param {RegExp} bloco A expressão que acha o bloco inteiro.
@@ -332,6 +334,7 @@ const atuaisDeOutraPagina = (html, endereco) =>
 const recortar = (html, bloco) =>
   semComentarios(html)
     .match(bloco)?.[0]
+    .replace(/\n[ \t]*(?=\n)/g, "")
     .replace(/\s+aria-current="[^"]*"/g, "")
     .replace(/(\sclass="[^"]*?)\s+aqui(?=[\s"])/g, "$1");
 
