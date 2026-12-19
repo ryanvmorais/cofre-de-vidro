@@ -255,7 +255,7 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 | `.githooks/`                      | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                               |
 | `.claude/`                        | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                             |
 | `.gitattributes`                  | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux; `public/vendor/` fica como o pacote, byte a byte.                                                |
-| `docs/images/`                    | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.             |
+| `docs/images/`                    | Logo oficial em SVG (conferido por `test/logo.test.js`), imagem de social preview e demonstração dos README (GIF do ataque do nível 3 e a tela parada dele).        |
 
 ---
 

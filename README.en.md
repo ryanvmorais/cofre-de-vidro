@@ -10,6 +10,13 @@
 
 **Use it now:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br) (in Brazilian Portuguese). Nothing to install and no account to create.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-parada.png">
+  <img alt="Five steps of level 3 of Cofre de Vidro: the locked glass safe with its accounts scrambled, the list of 100 words that fails to open it, the choice to add 1, 12, 123 and 1234 to each word, the guesses running through the display while the dial turns, and the door open at guess 237, with the password girassol123 (sunflower123) and the four fictional accounts in view" src="docs/images/cofre-de-vidro-ataque-de-dicionario-demo.gif">
+</picture>
+
+_Real screenshots of level 3 on the live site, in Portuguese. The attack runs for real, then replays in slow motion._
+
 People learning how to store passwords read that encoding is not encryption and that a weak master password brings down strong encryption, but they rarely see it happen. Here each vault stores its passwords a different way, and the attack runs in front of you: the plain-text file can simply be read, the Base64 comes undone in one click and the weak master password falls to a dictionary attack.
 
 It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server code: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
