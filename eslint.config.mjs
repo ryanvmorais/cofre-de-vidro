@@ -49,10 +49,17 @@ const TRABALHADOR = "public/js/argon2-trabalhador.js";
 
 export default [
   {
-    // O ESLint já ignora `node_modules/`; a cobertura, a saída do Playwright e o estado local do
-    // `wrangler dev` são gerados, e `public/vendor/` é cópia de biblioteca (`pnpm vendor`),
-    // conferida byte a byte com o pacote.
-    ignores: ["coverage/", "test-results/", "playwright-report/", ".wrangler/", "public/vendor/"],
+    // O ESLint já ignora `node_modules/`; a cobertura, a saída do Playwright, as medidas do
+    // Lighthouse CI e o estado local do `wrangler dev` são gerados, e `public/vendor/` é cópia de
+    // biblioteca (`pnpm vendor`), conferida byte a byte com o pacote.
+    ignores: [
+      "coverage/",
+      "test-results/",
+      "playwright-report/",
+      ".lighthouseci/",
+      ".wrangler/",
+      "public/vendor/",
+    ],
   },
   js.configs.recommended,
   {

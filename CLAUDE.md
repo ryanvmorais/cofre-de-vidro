@@ -88,6 +88,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"              |
+| o deploy ou os limites do Lighthouse                | `.github/workflows/deploy.yml`, `test/deploy.test.js` e os ADR-6, 8 e 10 da spec 003            |
 | texto versionado (documentação, comentários, specs) | `test/impessoalidade.test.js`: o que ele recusa                                                 |
 | a `hash-wasm`, `public/vendor/` ou o Worker         | `scripts/vendor.mjs`, `test/vendor.test.js` e os ADR-1, 2 e 11 da spec 002                      |
 | os cofres (`python/gerar_cofres.py`)                | o docstring do gerador: regerar muda o papel embaralhado do `nivel-3.html`                      |
@@ -116,6 +117,10 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 ## Qualidade e automação
 
 - **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit) e job `python` (ruff e pytest em `python/`). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam, e o `pip-audit` semanal do `python/uv.lock` (`pip-audit.yml`, segunda às 09:00 de São Paulo), que reprova só em severidade alta, crítica ou desconhecida (`python/auditoria_severidade.py`). Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
+- **Deploy** (`.github/workflows/deploy.yml`): depois do CI verde na `main`, ou à mão (também só com o CI verde na ponta), publica `public/` na Cloudflare, roda a conferência (`pnpm hospedagem:conferir`) e mede `/` e `/nivel-4` com o Lighthouse, que reprova só por acessibilidade abaixo de 100 ou peso acima de 150 kB (`.github/lighthouse/`). Usa o ambiente `producao` do GitHub, restrito à `main`, com os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`. Uma falha depois de publicar deixa o run vermelho e não desfaz o deploy.
+
+  > Cuidado: o deploy exige o run do `CI` inteiro verde, inclusive um job que não seja check exigido. E o `workflow_run` usa o `deploy.yml` da `main`: uma mudança nele só se prova depois do merge.
+
 - **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca`, `navegador` e `python` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
   > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca`, o `navegador` ou o `python` do `ci.yml` trava todo PR até o ruleset ser atualizado.
@@ -155,4 +160,4 @@ Em `python/`, `uv` com `pyproject.toml` e `uv.lock` sempre juntos no commit: `cr
 
 > Cuidado: `pnpm-workspace.yaml` guarda a configuração do pnpm 12 (o campo `pnpm` do `package.json` é ignorado): `minimumReleaseAge` de uma semana. Uma versão publicada há menos de 7 dias não é instalada.
 
-> Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema (`npm`, `uv` e `github-actions`), com espera de 7 dias. Ao fixar uma Action à mão, escolha uma versão publicada há pelo menos 7 dias e fixe pelo SHA do commit da tag. Revise cada PR pelo diff e pelo changelog.
+> Cuidado: o Dependabot agrupa minor e patch num PR por ecossistema (`npm`, `uv` e `github-actions`), com espera de 7 dias. Ele não vê as versões do `wrangler` e do `@lhci/cli`, que o `deploy.yml` baixa por `npx`: a revisão delas é manual. Ao fixar uma Action ou uma dessas versões à mão, escolha uma versão publicada há pelo menos 7 dias e fixe a Action pelo SHA do commit da tag. Revise cada PR pelo diff e pelo changelog.

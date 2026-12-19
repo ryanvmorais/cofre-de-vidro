@@ -112,7 +112,7 @@ As respostas 200 e 404 levam os cabeçalhos do `_headers`. O servidor continua e
 Dispara quando o workflow `CI` termina na `main` e à mão. O job `publicar` só roda se o disparo manual vier da `main`, ou se o run do CI terminou com sucesso, veio de `push` e é do próprio repositório. Passos:
 
 1. Baixa o commit que o CI aprovou, sem deixar o token do GitHub no disco.
-2. Confere que ele ainda é a ponta da `main`. Se não for, avisa e pula o resto (RF-07).
+2. Confere que ele ainda é a ponta da `main`. Se não for, avisa e pula o resto (RF-07). No disparo à mão, confere também que o CI passou nele e, se não passou, falha sem publicar.
 3. Instala o Node.
 4. Baixa o `wrangler`, sem segredo no ambiente.
 5. Publica, com os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` só neste passo e o commit na mensagem do deploy.
@@ -195,7 +195,7 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 
 **Decisão.** O `deploy.yml` dispara por `workflow_run` do `CI`. O job não roda `pnpm install`: o `public/vendor/` é versionado, e a conferência só usa módulos do Node. O `wrangler` vem por `npx`, com a versão numa variável e `npm_config_min_release_age` de 7 dias para a árvore dele. Atende: RF-07, RF-08, RNF-05.
 **Alternativas.** (a) `push` com um job que repete o portão, duplicando o CI; (b) o `wrangler` em `devDependencies`, com a árvore dele na auditoria obrigatória; (c) a ação oficial do `wrangler`, mais um código de terceiros junto do segredo; (d) a integração da própria Cloudflare com o GitHub, sem segredo no GitHub, mas que publica sem esperar o CI nem rodar a conferência.
-**Porquê.** CI vermelho, PR e fork nunca chegam ao passo que publica. Sem instalar dependências, o único código de terceiros no job que recebe o segredo é o das ações fixadas, o do `wrangler` e, depois de publicar, o do Lighthouse.
+**Porquê.** CI vermelho, PR e fork nunca chegam ao passo que publica, nem pelo disparo à mão. Sem instalar dependências, o único código de terceiros no job que recebe o segredo é o das ações fixadas, o do `wrangler` e, depois de publicar, o do Lighthouse.
 **Trade-off.** O Dependabot não vê o que vem por `npx`: as duas versões são revisadas à mão. O `workflow_run` usa o arquivo da `main`, então uma mudança no workflow só se prova depois do merge.
 
 ### ADR-7 — A conferência compara todos os arquivos
@@ -286,3 +286,8 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 - **Os tipos que a plataforma manda (Etapa 3):** conferidos em 2026-12-19 num site já publicado nela. As páginas, as folhas e os módulos saem sem `charset`; o `robots.txt` com o bloco gerenciado sai com `charset=utf-8`; o arquivo sem extensão sai sem `Content-Type`. A conferência aceita o tipo com ou sem `charset=utf-8` e recusa outro `charset`. Um arquivo de extensão nova em `public/` para a conferência com erro até o tipo dele entrar na lista.
 - **Conferência contra o código da plataforma (Etapa 3):** com o `wrangler dev` 4.173.1 no lugar do endereço público, 57 dos 58 pedidos passaram. O que reprovou foi o `http://`, porque o servidor local não tem HTTPS. O comando de verdade, rodado antes do primeiro deploy, reprovou nas quatro tentativas com o motivo (o domínio ainda não existe) e saiu com código 1.
 - **Vistos falhando na conferência (Etapa 3):** 47 sabotagens, e nenhum dos 40 testes novos ficou sem falhar uma vez. Entre elas: o corpo comparado só pelo tamanho, o cabeçalho comparado por trecho, o `charset` ignorado, o destino comparado só pelo caminho, o `http://` que redireciona para ele mesmo, a falha de conexão engolida, a repetição desligada, o código de saída sempre 0 e o redirecionamento seguido.
+- **Versão do Lighthouse CI (Etapa 3):** `@lhci/cli` 0.17.0, publicada em 2026-12-09, com o Lighthouse 13.8.0. Instala com a carência de 7 dias na árvore.
+- **Medida local do Lighthouse (Etapa 3):** em 2026-12-19, com o servidor local atrás de brotli de nível 4, a inicial pesou 79 kB e a do nível 4, 113 kB, iguais no celular e no desktop, com 100 em acessibilidade, desempenho e boas práticas. Sem compressão, a do nível 4 tem 220 kB e reprova: foi assim que o limite de peso foi visto falhando.
+- **SEO em 92 (Etapa 3):** o Lighthouse busca o `robots.txt` de dentro da página, e a CSP (`default-src 'none'`) recusa essa conexão. A auditoria `robots-txt` sai como inválida com o arquivo certo. Liberar a conexão abriria a regra de que nada sai do navegador, então a nota fica em 92, acima do aviso de 90.
+- **`npx --no-install` no passo com segredo (Etapa 3):** usa o `wrangler` que o passo anterior baixou e sai com código 1 se ele faltar, conferido nos dois casos. O `npx --no`, parecido, toma o nome do pacote como valor dele, imprime a versão do npm e sai com código 0: o deploy ficaria verde sem publicar.
+- **Vistos falhando no deploy (Etapa 3):** 67 sabotagens, e nenhum dos 27 testes do `test/deploy.test.js` ficou sem falhar uma vez. Entre elas: cada termo da condição do job retirado, o segredo e o token do GitHub no `env:` do job, a carência zerada e a versão solta num `env:` de dentro, o CI não conferido no disparo à mão, a ação por tag, a fila retirada, a ponta da `main` invertida e a conferência com `|| true`.

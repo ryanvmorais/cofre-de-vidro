@@ -70,12 +70,12 @@ PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse).
 
 - [x] `scripts/conferir-hospedagem.mjs` e o script `hospedagem:conferir`: as verificações do design, a repetição com a espera por parâmetro e a tabela no terminal e no resumo do run. — RF-10, ADR-7
 - [x] `test/conferir-hospedagem.test.js`: passa com as respostas certas e falha com cada controle positivo do design; aceita o bloco gerenciado do `robots.txt`; a repetição sem relógio. — RF-10, RNF-04
-- [ ] `.github/workflows/deploy.yml`: disparo, ponta da `main`, `wrangler` baixado sem segredo, publicação, conferência, Lighthouse e relatórios. — RF-07, RF-08, RF-10, RNF-05, ADR-6, ADR-10
-- [ ] `.github/lighthouse/celular.json` e `desktop.json`: `/` e `/nivel-4`, com os dois limites que reprovam. — RF-11, ADR-8
-- [ ] `test/deploy.test.js`: as condições do disparo, o ambiente, o segredo só no passo que publica, ações por SHA, `persist-credentials: false`, as versões fixas, a carência igual à do `pnpm-workspace.yaml`, a fila dos deploys, e os limites e endereços do Lighthouse; visto falhando com cada condição retirada. — RF-07, RF-08, RF-11, RNF-05
-- [ ] O `CLAUDE.md` e o `docs/stack.md`: o deploy, a conferência, o ambiente e os nomes dos segredos. — RF-13
+- [x] `.github/workflows/deploy.yml`: disparo, ponta da `main`, `wrangler` baixado sem segredo, publicação, conferência, Lighthouse e relatórios. — RF-07, RF-08, RF-10, RNF-05, ADR-6, ADR-10
+- [x] `.github/lighthouse/celular.json` e `desktop.json`: `/` e `/nivel-4`, com os dois limites que reprovam. — RF-11, ADR-8
+- [x] `test/deploy.test.js`: as condições do disparo, o ambiente, o segredo só no passo que publica, ações por SHA, `persist-credentials: false`, as versões fixas, a carência igual à do `pnpm-workspace.yaml`, a fila dos deploys, e os limites e endereços do Lighthouse; visto falhando com cada condição retirada. — RF-07, RF-08, RF-11, RNF-05
+- [x] O `CLAUDE.md` e o `docs/stack.md`: o deploy, a conferência, o ambiente e os nomes dos segredos. — RF-13
 - [ ] Antes do merge do 3b: o ambiente `producao` existe, restrito à `main`, com os dois segredos, e o token alcança só uma conta e uma zona. — RF-08, RNF-02, ADR-10
-- [ ] Portão.
+- [x] Portão.
 
 ## Etapa 4 — O site no ar
 
