@@ -27,7 +27,7 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 ## Etapa 0 — Endereços sem `.html`
 
 Bloqueada por: nenhuma.
-PR: 1 de 1.
+PR: 1 de 1 (#20).
 
 - [x] `scripts/hospedagem.mjs`: `enderecoDe`, com `test/hospedagem.test.js` (a raiz, uma página, uma folha de estilo, um arquivo sem extensão). — RF-02, ADR-3
 - [x] `e2e/servidor.mjs`: a página sem `.html`, o 307 do endereço com `.html` (com a busca mantida) e o 404 no resto; tipos `.xml` e arquivo sem extensão. `e2e/enderecos.spec.js` confere cada caso por HTTP, incluído um caminho com `//` e outro com `..`; visto falhando com o redirecionamento montado a partir do texto do pedido. — RF-02, RF-03, ADR-3
