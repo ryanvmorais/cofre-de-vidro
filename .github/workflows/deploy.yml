@@ -1,0 +1,161 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+# Deploy da pasta public/ na Cloudflare (Workers Static Assets), depois do CI verde na `main`
+# (spec 003, ADR-6).
+#
+# Por que `workflow_run` e não `push`: o deploy encadeia no `CI` sem repetir o portão. A condição
+# do job só deixa passar um run do `CI` que terminou com sucesso, veio de `push` e é do próprio
+# repositório: PR e fork nunca publicam nem tocam o segredo. O `workflow_run` usa o arquivo da
+# `main`, então mexer neste workflow só vale depois do merge. O `workflow_dispatch` publica de novo
+# a ponta da `main`, sem commit novo, e também exige o `CI` verde nela.
+#
+# Por que o `wrangler` e o `@lhci/cli` vêm por `npx`, com a versão numa variável, e não como
+# dependências do package.json: a árvore deles entraria no `pnpm audit` obrigatório do CI. O
+# Dependabot não vê `npx`: a revisão de `WRANGLER_VERSION` e de `LHCI_VERSION` é manual.
+#
+# O job não instala as dependências do projeto: o public/vendor/ é versionado, e a conferência só
+# usa módulos do Node. Depois de publicar, ele confere o que está no ar e mede o endereço público
+# com o Lighthouse. Uma falha ali deixa o run vermelho e não desfaz o deploy: a volta é reverter o
+# commit por PR ou, numa emergência, o `wrangler rollback` (ADR-10).
+#
+# O ambiente `producao` guarda os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` e só
+# aceita deploy a partir da `main`.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Somente leitura: o job baixa o repositório, lê a ponta da `main` e os runs do `CI`. O segredo da
+# Cloudflare não é permissão do GitHub.
+permissions:
+  actions: read
+  contents: read
+
+env:
+  # Publicada em 2026-12-10: a mais nova com mais de 7 dias quando entrou.
+  WRANGLER_VERSION: "4.173.1"
+  # Publicada em 2026-12-09, pelo mesmo critério. Cada versão traz um Lighthouse e pode mudar as
+  # notas: ao subir, confira os limites de .github/lighthouse/.
+  LHCI_VERSION: "0.17.0"
+  # Carência do `npx`, em dias: a versão do pacote é fixa, mas a árvore dele é resolvida na hora,
+  # sem lockfile. É o mesmo prazo do `minimumReleaseAge` do pnpm-workspace.yaml (um teste confere).
+  npm_config_min_release_age: "7"
+  # O `wrangler` não manda telemetria de uso.
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  publicar:
+    name: publicar
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: producao
+    # Um deploy por vez, e nenhum cancelado no meio do envio. Com o padrão, o grupo guarda um
+    # pendente só, e cada run novo cancela o que esperava; o `queue: max` põe todos em fila, e o
+    # passo "Conferir a ponta da main" pula os que ficaram velhos.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+      queue: max
+    env:
+      # O commit que o CI aprovou; no disparo à mão, a ponta da `main` naquele momento.
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          # Nenhum passo seguinte precisa do token do GitHub; ele não fica no disco.
+          persist-credentials: false
+
+      - name: Conferir a ponta da main
+        # Dois merges seguidos geram dois deploys. Sem esta conferência, o mais velho poderia
+        # publicar por último e desfazer o mais novo. O token do GitHub, só de leitura, entra aqui
+        # para a consulta não cair no limite das chamadas anônimas. O `git/ref/heads/` só acha
+        # branch: `commits/main` aceitaria também uma tag com esse nome.
+        id: ponta
+        run: |
+          ponta=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)
+          if [[ "$ponta" == "$COMMIT" ]]; then
+            echo "atual=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "atual=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::O commit ${COMMIT} não é mais a ponta da main (${ponta}); este deploy foi pulado."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Conferir o CI, no disparo à mão
+        # No `workflow_run`, a condição do job já exige o CI verde; o disparo à mão não passa por
+        # ela, e publicaria uma `main` vermelha ou ainda em teste.
+        if: steps.ponta.outputs.atual == 'true' && github.event_name == 'workflow_dispatch'
+        run: |
+          verdes=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${COMMIT}&status=success" --jq .total_count)
+          if [[ "$verdes" == "0" ]]; then
+            echo "::error::O CI não tem um run verde no commit ${COMMIT}; nada foi publicado."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Instalar o Node
+        if: steps.ponta.outputs.atual == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          # Este job recebe o segredo: nada entra nele vindo de um cache de outro run.
+          package-manager-cache: false
+
+      - name: Baixar o wrangler
+        if: steps.ponta.outputs.atual == 'true'
+        # Num passo sem segredo, para os scripts de instalação da árvore dele rodarem sem o token
+        # no ambiente; o passo seguinte reaproveita o cache do `npx`. Não é isolamento: o código
+        # do `wrangler` roda com o token ao publicar. O que protege a árvore é a versão fixa e a
+        # carência.
+        run: npx --yes wrangler@${{ env.WRANGLER_VERSION }} --version
+
+      - name: Publicar na Cloudflare
+        if: steps.ponta.outputs.atual == 'true'
+        id: publicar
+        # Os segredos entram só neste passo, nunca no job inteiro. O `--no-install` usa o que o
+        # passo anterior baixou e falha se faltar, em vez de instalar com o segredo no ambiente.
+        # A mensagem guarda o commit no registro de versões da Cloudflare.
+        run: npx --no-install wrangler@${{ env.WRANGLER_VERSION }} deploy --message "$COMMIT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Os passos seguintes rodam sempre que o deploy deu certo, mesmo que um deles falhe, para o
+      # run mostrar tudo de uma vez.
+      - name: Conferir o que está no ar
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        run: node scripts/conferir-hospedagem.mjs
+
+      - name: Medir com o Lighthouse, no celular
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        # Sem o `--failOnUploadFailure`, um relatório que não foi gravado é só um aviso no log.
+        run: npx --yes @lhci/cli@${{ env.LHCI_VERSION }} autorun --config=.github/lighthouse/celular.json --failOnUploadFailure
+
+      - name: Medir com o Lighthouse, no desktop
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        run: npx --yes @lhci/cli@${{ env.LHCI_VERSION }} autorun --config=.github/lighthouse/desktop.json --failOnUploadFailure
+
+      - name: Guardar os relatórios
+        if: steps.publicar.outcome == 'success' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: .lighthouseci/relatorio-*
+          # A pasta começa com ponto, e o upload ignora as ocultas por padrão.
+          include-hidden-files: true
+          # Com o padrão `warn`, o passo passaria verde sem enviar nada.
+          if-no-files-found: error
+          retention-days: 14

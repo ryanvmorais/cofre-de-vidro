@@ -2,7 +2,7 @@
 
 Cada tecnologia que sustenta o Cofre de Vidro: o que faz, por que foi escolhida no lugar da alternativa e os poucos conceitos que valem estudar primeiro.
 
-Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro, a de licenças, o guia do gerenciador e os cinco níveis), com a Web Crypto e os testes no navegador, o Argon2id do nível 4, num Worker, e os pares de código Python que as páginas dos níveis mostram.
+Este mapa não é exaustivo: o grafo completo de versões está no `pnpm-lock.yaml` e no `python/uv.lock`, e o raciocínio completo de cada decisão está nos ADRs das [specs](../specs/). Ele cobre o que existe hoje no repositório: a fundação, com o portão de qualidade, as guardas do navegador, o CI e a cadeia de suprimentos, a estrutura comum das páginas (o CSS, as fontes, o menu, a página inicial, a página de erro, a de licenças, o guia do gerenciador e os cinco níveis), com a Web Crypto e os testes no navegador, o Argon2id do nível 4, num Worker, os pares de código Python que as páginas dos níveis mostram e o deploy, com a conferência e a medição do que foi publicado.
 
 O projeto é JavaScript sem build, mais ferramentas que rodam só na máquina de quem desenvolve:
 
@@ -188,6 +188,26 @@ O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência
 **Estudar:** `on: pull_request`, `permissions: contents: read`, `persist-credentials: false`, pin por SHA.
 
 **Docs:** [GitHub Actions](https://docs.github.com/pt/actions).
+
+### Cloudflare Workers Static Assets e `wrangler`
+
+A hospedagem: a Cloudflare serve a pasta `public/` como está, sem código de servidor. O `wrangler.json` diz o endereço, a pasta e a página de erro, e o `public/_headers`, os cabeçalhos. O `deploy.yml` publica com o `wrangler`, a ferramenta de linha de comando da plataforma, depois que o CI termina verde na `main`, e em seguida compara o site no ar com o repositório (`scripts/conferir-hospedagem.mjs`). Os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` ficam no ambiente `producao` do GitHub, restrito à `main`, e entram só no passo que publica.
+
+**Por que esta:** é gratuita para arquivo estático, e os cabeçalhos e a página de erro são configurados em arquivo. Alternativas descartadas: o GitHub Pages, que não deixa definir cabeçalhos, e a ação oficial do `wrangler`, mais um código de terceiros junto do segredo. Trade-off: o `wrangler` vem por `npx`, com versão fixa e carência de 7 dias, para a árvore dele não entrar nas dependências do projeto; o Dependabot não o vê, e a versão é revisada à mão.
+
+**Estudar:** `on: workflow_run`, ambientes e segredos do GitHub Actions, `concurrency` com `queue`, `npx` com versão fixa.
+
+**Docs:** [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/), [Wrangler](https://developers.cloudflare.com/workers/wrangler/), [ambientes do GitHub](https://docs.github.com/pt/actions/concepts/workflows-and-actions/deployment-environments).
+
+### Lighthouse CI
+
+Depois de cada deploy, mede a página inicial e a do nível 4 no endereço público, três vezes no celular e três no desktop. O run reprova se a acessibilidade ficar abaixo de 100 ou se a abertura da página passar de 150 kB; desempenho, boas práticas e SEO abaixo de 90 só avisam. Os limites estão em `.github/lighthouse/`, e os relatórios ficam no run por 14 dias.
+
+**Por que este:** mede o que chega a quem visita, com a compressão e os cabeçalhos da hospedagem, que o servidor local não reproduz por inteiro. Reprova só pelas duas medidas que não variam de uma rodada para outra. Trade-off: cada versão traz um Lighthouse diferente, e subir pede conferir os limites.
+
+**Estudar:** `median-run`, `total-byte-weight`, a diferença entre os formatos celular e desktop.
+
+**Docs:** [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci).
 
 ### CodeQL e `dependency-review`
 
