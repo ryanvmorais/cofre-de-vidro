@@ -41,7 +41,7 @@ PR: 1 de 1 (#20).
 ## Etapa 1 — Cabeçalhos de segurança
 
 Bloqueada por: Etapa 0.
-PR: 1 de 1.
+PR: 1 de 1 (#21).
 
 - [x] `scripts/hospedagem.mjs`: `lerRegras` e `cabecalhosDe`, com testes do que o leitor aceita (`/*`, caminho exato, comentário, `!`) e do que recusa (outro padrão, cabeçalho que somaria, `!` sem espaço, cabeçalho fora de regra); visto falhando com o `!` ignorado. — RF-04, RF-05, ADR-5
 - [x] `public/_headers`: a regra `/*` e a do `/js/argon2-trabalhador.js`. — RF-04, RF-05, RF-06, ADR-4
