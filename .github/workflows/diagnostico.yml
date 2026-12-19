@@ -38,8 +38,6 @@ jobs:
 
       - name: Máquina
         run: nproc && free -m
-      - name: Barra do gerenciador
-        run: node .github/diagnostico/barra.mjs "$PWD" webkit,chromium 3
       - name: Testes da barra repetidos
         run: pnpm exec playwright test --project=webkit --repeat-each=15 -g "a barra presa no pé" --reporter=dot
       - name: Testes do nível 3 repetidos
