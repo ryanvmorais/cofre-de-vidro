@@ -75,7 +75,7 @@ PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse, #25).
 - [x] `test/deploy.test.js`: as condições do disparo, o ambiente, o segredo só no passo que publica, ações por SHA, `persist-credentials: false`, as versões fixas, a carência igual à do `pnpm-workspace.yaml`, a fila dos deploys, e os limites e endereços do Lighthouse; visto falhando com cada condição retirada. — RF-07, RF-08, RF-11, RNF-05
 - [x] O `CLAUDE.md` e o `docs/stack.md`: o deploy, a conferência, o ambiente e os nomes dos segredos. — RF-13
 - [ ] Antes do merge do 3b: o ambiente `producao` existe, restrito à `main`, com os dois segredos, e o token alcança só uma conta e uma zona. — RF-08, RNF-02, ADR-10
-- [x] Portão.
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 516 testes no `node:test`; 220 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 4 — O site no ar
 
