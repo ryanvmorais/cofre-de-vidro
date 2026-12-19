@@ -36,7 +36,7 @@ NAVEGADORES=todos pnpm test:navegador
 # Copia o Argon2id e a licença da hash-wasm para public/vendor/ (depois de cada bump dela)
 pnpm vendor
 
-# Serve public/ em http://127.0.0.1:4173/ (a página atende sem .html; o 404.html a endereço desconhecido)
+# Serve public/ em http://127.0.0.1:4173/ (a página atende sem .html; o 404.html a endereço desconhecido; com os cabeçalhos do _headers)
 node e2e/servidor.mjs
 ```
 
@@ -78,6 +78,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`                     |
 | uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js`, `e2e/links.spec.js` e os ADR-3, 8 e 10 da spec 002 |
 | o endereço de uma página ou um link interno         | `scripts/hospedagem.mjs`, `e2e/enderecos.spec.js`, `e2e/links.spec.js` e o ADR-3 da spec 003    |
+| um cabeçalho de segurança (`public/_headers`)       | `scripts/hospedagem.mjs`, `test/cabecalhos.test.js` e os ADR-4 e 5 da spec 003                  |
 | o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
@@ -88,11 +89,13 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra          |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada          |
 
-> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
+> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. O `public/_headers` manda a mesma CSP como cabeçalho, mais `frame-ancestors 'none'` (`test/cabecalhos.test.js`): mudar uma pede mudar a outra. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
 
 > ⚠️ **Não regredir: nada fica guardado.** Em `public/**`, o lint recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` (`test/guardas-lint.test.js`).
 
 > ⚠️ **Não regredir: texto é dado, não marcação.** Em `public/**`, texto vira nó só por `createElement` e `textContent`: o lint recusa `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `eval`, `new Function` e o `setTimeout`/`setInterval` com texto (`test/guardas-lint.test.js`).
+
+> Cuidado: o `public/js/argon2-trabalhador.js` tem uma regra própria no `public/_headers`, presa ao caminho dele, que libera o WebAssembly (`'wasm-unsafe-eval'`) só ali. Se o arquivo mudar de nome ou de pasta sem a regra mudar junto, o navegador recusa compilar o Argon2id e o ataque do nível 4 para com erro.
 
 ## Convenções
 

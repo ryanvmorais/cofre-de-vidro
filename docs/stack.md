@@ -57,6 +57,16 @@ Cada página de `public/` é um HTML completo, com o mesmo cabeçalho e o mesmo 
 
 **Docs:** [MDN: Content Security Policy](https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Guides/CSP).
 
+### Cabeçalhos de segurança no `_headers`
+
+O `public/_headers` diz que cabeçalhos a hospedagem manda em cada resposta: a CSP das páginas mais `frame-ancestors 'none'` (que impede outro site de embutir a página e só vale como cabeçalho), HTTPS obrigatório por um ano, o tipo do arquivo sem adivinhação, nenhum `Referer`, os recursos do aparelho desligados e o isolamento entre origens. O `js/argon2-trabalhador.js` tem uma regra própria: um Worker segue a CSP da resposta do arquivo dele, e compilar WebAssembly pede `'wasm-unsafe-eval'`. A permissão fica só ali, e renomear o arquivo sem mudar a regra quebra o nível 4. O `scripts/hospedagem.mjs` lê o arquivo, e o `e2e/servidor.mjs` manda os mesmos cabeçalhos, então os testes no navegador rodam com a política que vai ao ar.
+
+**Por que este:** os cabeçalhos ficam num arquivo do repositório, revisados por PR e testados antes do deploy. Alternativas descartadas: liberar o WebAssembly no site inteiro, que daria às páginas uma permissão que nenhuma usa, e só a `<meta>`, que não tem `frame-ancestors` nem alcança o Worker. Trade-off: o formato é da Cloudflare, e o leitor daqui aceita só a parte que o site usa; o resto ele recusa com erro.
+
+**Estudar:** `frame-ancestors`, `'wasm-unsafe-eval'`, `Strict-Transport-Security`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`.
+
+**Docs:** [Cloudflare: `_headers` (em inglês)](https://developers.cloudflare.com/workers/static-assets/headers/), [MDN: cabeçalhos HTTP](https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Reference/Headers).
+
 ### Familjen Grotesk e Martian Mono, servidas pelo site
 
 A Familjen Grotesk é a fonte do texto; a Martian Mono, a das senhas, do código e dos papéis do cofre. As duas são as versões variáveis do repositório google/fonts (licença OFL 1.1), convertidas para woff2 e reduzidas aos caracteres latinos com o `pyftsubset` do `fonttools`: um arquivo só cobre todos os pesos. O comando e a origem estão em [scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md).
@@ -103,7 +113,7 @@ O Node só roda as ferramentas e os testes; ele não está no site. O executor n
 
 ### Playwright e axe-core
 
-O Playwright abre as páginas num navegador de verdade e testa o que o `node:test` não alcança: a CSP aplicada, os pedidos de rede, o foco pelo teclado, a página sem JavaScript, a largura de 360 px e os links entre as páginas. O `playwright.config.mjs` sobe o `e2e/servidor.mjs`, que serve `public/` com os endereços da hospedagem (a página sem `.html`, o `404.html` a endereço desconhecido), e todo pedido a outra origem é cortado e reprova o teste. O `@axe-core/playwright` passa o axe nas regras da WCAG 2.2 AA, nos temas claro e escuro. No CI rodam o Chromium, o Firefox e o WebKit; localmente, `pnpm test:navegador` roda só o Chromium, e `NAVEGADORES=todos pnpm test:navegador`, os três.
+O Playwright abre as páginas num navegador de verdade e testa o que o `node:test` não alcança: a CSP aplicada, os pedidos de rede, o foco pelo teclado, a página sem JavaScript, a largura de 360 px e os links entre as páginas. O `playwright.config.mjs` sobe o `e2e/servidor.mjs`, que serve `public/` com os endereços da hospedagem (a página sem `.html`, o `404.html` a endereço desconhecido) e os cabeçalhos do `_headers`, e todo pedido a outra origem é cortado e reprova o teste. O `@axe-core/playwright` passa o axe nas regras da WCAG 2.2 AA, nos temas claro e escuro. No CI rodam o Chromium, o Firefox e o WebKit; localmente, `pnpm test:navegador` roda só o Chromium, e `NAVEGADORES=todos pnpm test:navegador`, os três.
 
 **Por que este:** quase todo o código do site é ligação com a página, e um DOM simulado (jsdom) não tem Web Crypto, Worker, WebAssembly, CSP nem leiaute. O WebKit cobre o motor do Safari. Trade-off: o job do CI baixa três navegadores e leva minutos.
 
