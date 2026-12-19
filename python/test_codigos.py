@@ -405,3 +405,107 @@ def test_nivel_4_correcao_abre_o_arquivo_intacto(
 
     assert saida["contas"] == BYTES_DAS_CONTAS
     assert capsys.readouterr().out == ""
+
+
+# ---------------------------------------------------------------------------
+# Nível 5: preencher sem conferir o endereço e recusar o endereço diferente
+# ---------------------------------------------------------------------------
+
+
+# A conta do banco da Dora, com o endereço onde ela foi criada, e o da página falsa.
+ENDERECO_DO_BANCO = "banco-girandola.exemplo"
+ENDERECO_FALSO = "banco.exemplo"
+SENHA_DO_BANCO = CONTAS[0][2]
+
+
+class Conta:
+    """Uma conta guardada no gerenciador: o endereço onde ela vale e a senha."""
+
+    def __init__(self, endereco: str, senha: str) -> None:
+        """
+        Guarda o endereço e a senha da conta.
+
+        Args:
+            endereco (str): o endereço da página onde a conta foi criada.
+            senha (str): a senha da conta.
+        """
+        self.endereco = endereco
+        self.senha = senha
+
+
+class Pagina:
+    """Uma página aberta no navegador, que anota o que for digitado nela."""
+
+    def __init__(self, endereco: str) -> None:
+        """
+        Abre a página sem nada digitado.
+
+        Args:
+            endereco (str): o endereço da página.
+        """
+        self.endereco = endereco
+        self.digitado: list[str] = []
+
+    def digitar(self, texto: str) -> None:
+        """
+        Anota o texto digitado na página.
+
+        Args:
+            texto (str): o que o gerenciador preencheu.
+        """
+        self.digitado.append(texto)
+
+
+class EnderecoDiferente(Exception):
+    """O erro que a correção levanta quando a página não é a da conta."""
+
+
+def preencher_do_trecho(trecho: Path, pasta: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """
+    Roda um trecho do nível 5 e devolve a função `preencher` que ele define.
+
+    Args:
+        trecho (Path): o arquivo `.py` do trecho.
+        pasta (Path): a pasta onde o trecho roda.
+        monkeypatch (pytest.MonkeyPatch): desfaz o `chdir` no fim do teste.
+
+    Returns:
+        Any: a função `preencher(conta, pagina)` do trecho.
+    """
+    return executar(trecho, pasta, monkeypatch, EnderecoDiferente=EnderecoDiferente)["preencher"]
+
+
+def test_nivel_5_erro_digita_a_senha_na_pagina_falsa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    preencher = preencher_do_trecho(CODIGOS / "nivel_5" / "erro.py", tmp_path, monkeypatch)
+    falsa = Pagina(ENDERECO_FALSO)
+
+    preencher(Conta(ENDERECO_DO_BANCO, SENHA_DO_BANCO), falsa)
+
+    assert falsa.digitado == [SENHA_DO_BANCO]
+
+
+def test_nivel_5_correcao_recusa_a_pagina_falsa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    preencher = preencher_do_trecho(CODIGOS / "nivel_5" / "correcao.py", tmp_path, monkeypatch)
+    falsa = Pagina(ENDERECO_FALSO)
+
+    with pytest.raises(EnderecoDiferente, match=ENDERECO_FALSO):
+        preencher(Conta(ENDERECO_DO_BANCO, SENHA_DO_BANCO), falsa)
+
+    # A recusa vem antes de digitar: a página falsa não recebe nada.
+    assert falsa.digitado == []
+
+
+def test_nivel_5_correcao_preenche_no_endereco_da_conta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Controle positivo do teste acima: no endereço certo, a correção preenche a senha.
+    preencher = preencher_do_trecho(CODIGOS / "nivel_5" / "correcao.py", tmp_path, monkeypatch)
+    banco = Pagina(ENDERECO_DO_BANCO)
+
+    preencher(Conta(ENDERECO_DO_BANCO, SENHA_DO_BANCO), banco)
+
+    assert banco.digitado == [SENHA_DO_BANCO]

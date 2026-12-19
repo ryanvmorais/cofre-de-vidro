@@ -123,12 +123,12 @@ PR: 2 (5a, #12: `hash-wasm`, `pnpm vendor`, Worker, cofres Argon2id, AES-CTR e o
 Bloqueada por: Etapa 2.
 PR: 1 de 1.
 
-- [ ] `public/js/logica/protecoes.js` com `test/protecoes.test.js`: para cada problema e cada combinação de proteções, "Falha", "Ajuda" ou "Resolve", a contagem dos resolvidos e o texto do status; a senha mais longa não muda nada; visto falhando com uma regra invertida. — RF-11
-- [ ] `python/codigos/nivel_5/`: `erro.py` (preenche sem conferir o endereço) e `correcao.py` (recusa endereço diferente), cobertos pelo `test_codigos.py`. — RF-04
-- [ ] `public/nivel-5.html` e `public/js/paginas/nivel-5.js`: os três problemas encenados, o aviso de que nada roda de verdade, as cinco proteções e a tabela. — RF-11, RF-02
-- [ ] `e2e/nivel-5.spec.js`: cada problema mostra o resultado; sem proteção, nada se resolve; com todas, a tabela e o visor batem com `protecoes.js`. — RF-11
-- [ ] `nivel-5.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
-- [ ] Portão.
+- [x] `public/js/logica/protecoes.js` com `test/protecoes.test.js`: para cada problema e cada combinação de proteções, "Falha", "Ajuda" ou "Resolve", a contagem dos resolvidos e o texto do status; a senha mais longa não muda nada; visto falhando com uma regra invertida. — RF-11
+- [x] `python/codigos/nivel_5/`: `erro.py` (preenche sem conferir o endereço) e `correcao.py` (recusa endereço diferente), cobertos pelo `test_codigos.py`. — RF-04
+- [x] `public/nivel-5.html` e `public/js/paginas/nivel-5.js`: os três problemas encenados, o aviso de que nada roda de verdade, as cinco proteções e a tabela. — RF-11, RF-02
+- [x] `e2e/nivel-5.spec.js`: cada problema mostra o resultado; sem proteção, nada se resolve; com todas, a tabela e o visor batem com `protecoes.js`. — RF-11
+- [x] `nivel-5.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 361 testes no `node:test`; 149 no navegador (Chromium local; os três motores no CI); 51 no `pytest`.
 
 ## Etapa 7 — Guia do gerenciador
 

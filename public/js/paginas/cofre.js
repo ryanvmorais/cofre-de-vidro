@@ -37,10 +37,12 @@ export const mudarFase = (fase) => {
  * Escreve o papel dentro do cofre: uma linha por item, o primeiro campo em destaque.
  *
  * @param {readonly (readonly string[])[]} linhas As linhas, cada uma com os seus campos.
+ * @param {string} [id="folha"] O `id` da lista que recebe as linhas: o papel dentro do cofre,
+ *   ou o que escapa dele no nível 5 (`vazada`).
  * @returns {void}
  */
-export const escreverPapel = (linhas) => {
-  const folha = /** @type {HTMLElement} */ (document.getElementById("folha"));
+export const escreverPapel = (linhas, id = "folha") => {
+  const folha = /** @type {HTMLElement} */ (document.getElementById(id));
   folha.replaceChildren(
     ...linhas.map((campos) => {
       const item = document.createElement("li");
