@@ -1,6 +1,6 @@
 ---
 feature: A hospedagem, com o site no ar num endereço só, os cabeçalhos de segurança, o deploy da main e a conferência do que foi publicado
-status: em andamento
+status: concluído
 date: 2026-12-19
 related: [001-fundacao/requirements.md, 002-site/requirements.md]
 origin: concepção
