@@ -135,11 +135,11 @@ PR: 1 de 1.
 Bloqueada por: Etapa 0.
 PR: 1 de 1.
 
-- [ ] `public/js/logica/perguntas.js` com `test/perguntas.test.js`: as fichas, o "N de 6", as perguntas sem resposta e o texto do status em cada mistura de sim, não e não sei. — RF-12
-- [ ] `public/gerenciador.html` e `public/js/paginas/gerenciador.js`: as seis perguntas, o cofre das fichas, "Limpar as respostas" com o foco na primeira pergunta e a barra presa no pé quando as fichas saem de vista; sem JavaScript, as perguntas e o aviso da contagem. — RF-12, RF-02
-- [ ] `e2e/gerenciador.spec.js`: cada resposta muda a ficha e o visor; seis "sim" levam aos passos; limpar volta ao início; a barra aparece ao rolar, na largura da tela a 390 px e na coluna a 1280 px. — RF-12
-- [ ] `gerenciador.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
-- [ ] Portão.
+- [x] `public/js/logica/perguntas.js` com `test/perguntas.test.js`: as fichas, o "N de 6", as perguntas sem resposta e o texto do status em cada mistura de sim, não e não sei. — RF-12
+- [x] `public/gerenciador.html` e `public/js/paginas/gerenciador.js`: as seis perguntas, o cofre das fichas, "Limpar as respostas" com o foco na primeira pergunta e a barra presa no pé quando as fichas saem de vista; sem JavaScript, as perguntas e o aviso da contagem. — RF-12, RF-02
+- [x] `e2e/gerenciador.spec.js`: cada resposta muda a ficha e o visor; seis "sim" levam aos passos; limpar volta ao início; a barra aparece ao rolar, na largura da tela a 390 px e na coluna a 1280 px. — RF-12
+- [x] `gerenciador.html` igual ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 383 testes no `node:test`; 164 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 8 — Fechamento
 
