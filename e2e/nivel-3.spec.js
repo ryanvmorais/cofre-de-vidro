@@ -116,7 +116,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   test("sem final, o cofre resiste: a senha não está entre as palavras sozinhas", async ({
     page,
   }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     await expect(page.locator("#contagem")).toHaveText("100 palavras = 100 palpites");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
@@ -131,7 +131,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   test("com os finais numéricos, cai no palpite 237 e mostra a senha mestra e as contas", async ({
     page,
   }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     // Fechado, o papel não mostra senha nenhuma: é o que torna o "abre" abaixo uma mudança.
     for (const senha of SENHAS_DA_DORA) await expect(folha).not.toContainText(senha);
@@ -153,7 +153,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   });
 
   test("a conta dos palpites muda com cada final marcado, antes do ataque", async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await page.getByLabel("2024, 2025 e 2026").check();
     await expect(page.locator("#contagem")).toHaveText(
       "100 palavras × (sem final + 3 finais) = 400 palpites",
@@ -165,7 +165,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   });
 
   test("o aro do disco gira a cada palpite e para no último", async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await page.getByLabel("1, 12, 123 e 1234").check();
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
@@ -177,7 +177,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   });
 
   test("o resultado sai na região de status, que o leitor de tela anuncia", async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await expect(page.locator("#status")).toHaveRole("status");
     await expect(page.locator("#status")).toHaveText(
       "Na velocidade real, o ataque acaba antes de você ver. Por isso ele passa em câmera lenta.",
@@ -185,7 +185,7 @@ test.describe("nível 3: atacar o cofre da Dora", () => {
   });
 
   test("trocar de escolha depois de abrir fecha e embaralha de novo", async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     await page.getByLabel("1, 12, 123 e 1234").check();
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
@@ -205,7 +205,7 @@ test.describe("nível 3: trancar e deixar atacar", () => {
   test.use({ reducedMotion: "reduce" });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await page.getByRole("button", { name: "2. Trancar" }).click();
     await expect(page.locator("#intro")).toHaveText(
       "Agora o cofre é seu. Escolha como trancar, e o atacante testa a lista completa.",
@@ -261,7 +261,7 @@ test.describe("nível 3: a tabela das seis combinações", () => {
 
   test("cada célula escolhe a combinação, roda o ataque e mostra o resultado", async ({ page }) => {
     test.setTimeout(180_000);
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await expect(page.getByRole("table")).toBeVisible();
     for (const combinacao of COMBINACOES) {
       const { senha, iteracoes, caiu } = combinacao;
@@ -300,7 +300,7 @@ test.describe("nível 3: câmera lenta", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("mostra os palpites no visor, e o botão pula para o fim", async ({ page }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await anotarVisor(page);
     await page.getByLabel("1, 12, 123 e 1234").check();
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
@@ -323,7 +323,7 @@ test.describe("nível 3: câmera lenta", () => {
     page,
   }) => {
     test.setTimeout(30_000);
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await page.getByLabel("1, 12, 123 e 1234").check();
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("#status")).toHaveText(
@@ -341,7 +341,7 @@ test.describe("nível 3: movimento reduzido", () => {
   test("mostra o resultado sem a câmera lenta: o visor vai direto ao último palpite", async ({
     page,
   }) => {
-    await page.goto("/nivel-3.html");
+    await page.goto("/nivel-3");
     await anotarVisor(page);
     await page.getByLabel("1, 12, 123 e 1234").check();
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
@@ -357,7 +357,7 @@ test('sem a Web Crypto, o ataque para com o erro e o botão vira "Tentar de novo
   await page.addInitScript(() => {
     Object.defineProperty(globalThis.crypto, "subtle", { value: undefined });
   });
-  await page.goto("/nivel-3.html");
+  await page.goto("/nivel-3");
   await page.getByRole("button", { name: "Atacar o cofre" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
   await expect(page.locator("#status")).toHaveText(ERRO);
@@ -367,7 +367,7 @@ test('sem a Web Crypto, o ataque para com o erro e o botão vira "Tentar de novo
 test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const page = await contexto.newPage();
-  await page.goto("/nivel-3.html");
+  await page.goto("/nivel-3");
   await expect(page.getByRole("button", { name: "Atacar o cofre" })).toBeDisabled();
   // Pelo texto desenhado: com o JavaScript desligado por emulação, o Chromium do Playwright mostra
   // o <noscript>, mas o deixa fora do textContent do parágrafo.
@@ -386,10 +386,10 @@ test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", asyn
 test("o papel sem JavaScript é o mesmo que o JavaScript embaralha", async ({ browser, page }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const semJs = await contexto.newPage();
-  await semJs.goto("/nivel-3.html");
+  await semJs.goto("/nivel-3");
   const estatico = await semJs.locator("#folha").innerText();
   await contexto.close();
-  await page.goto("/nivel-3.html");
+  await page.goto("/nivel-3");
   await expect(page.locator("#acao")).toBeEnabled();
   expect(await page.locator("#folha").innerText()).toBe(estatico);
 });

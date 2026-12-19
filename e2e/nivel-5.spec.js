@@ -54,7 +54,7 @@ const celula = (page, problema) =>
  * @returns {Promise<void>} Resolve com o resultado na página.
  */
 const repetir = async (page, marcadas) => {
-  await page.goto("/nivel-5.html");
+  await page.goto("/nivel-5");
   await page.getByRole("button", { name: "2. Proteger" }).click();
   for (const nome of marcadas) await page.getByLabel(PROTECOES[nome]).check();
   await page.getByRole("button", { name: "Repetir os três problemas" }).click();
@@ -69,14 +69,14 @@ test.describe("nível 5: os três problemas", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("a página diz que é uma encenação", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await expect(page.locator("#intro")).toHaveText(
       "O cofre da Dora é o do nível 4, agora com uma senha forte. Este nível é uma encenação: nenhum vírus roda aqui.",
     );
   });
 
   test("o vírus abre o cofre com a senha certa e leva as quatro contas", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByRole("button", { name: "Ver o que acontece" }).click();
 
     await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
@@ -93,7 +93,7 @@ test.describe("nível 5: os três problemas", () => {
   });
 
   test("a página falsa leva só a conta do banco, com o cofre fechado", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByLabel("Página falsa do banco").check();
     await page.getByRole("button", { name: "Ver o que acontece" }).click();
 
@@ -111,7 +111,7 @@ test.describe("nível 5: os três problemas", () => {
   });
 
   test("a senha esquecida deixa o cofre fechado para a Dora também", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByLabel("Senha mestra esquecida").check();
     await page.getByRole("button", { name: "Ver o que acontece" }).click();
 
@@ -127,7 +127,7 @@ test.describe("nível 5: os três problemas", () => {
   test("trocar de problema depois do vírus fecha o cofre e recolhe o papel vazado", async ({
     page,
   }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByRole("button", { name: "Ver o que acontece" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-vazou", "");
     await page.getByLabel("Senha mestra esquecida").check();
@@ -146,7 +146,7 @@ test.describe("nível 5: as proteções", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("a contagem acompanha as caixas marcadas, antes de repetir", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByRole("button", { name: "2. Proteger" }).click();
     await expect(page.locator("#contagem")).toHaveText("Nenhuma proteção escolhida");
     await page.getByLabel(PROTECOES.papel).check();
@@ -211,7 +211,7 @@ test.describe("nível 5: sem movimento reduzido", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("a Dora tenta lembrar a senha no visor, e o botão pula para o fim", async ({ page }) => {
-    await page.goto("/nivel-5.html");
+    await page.goto("/nivel-5");
     await page.getByLabel("Senha mestra esquecida").check();
     await page.getByRole("button", { name: "Ver o que acontece" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
@@ -235,7 +235,7 @@ test.describe("nível 5: sem movimento reduzido", () => {
 test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const page = await contexto.newPage();
-  await page.goto("/nivel-5.html");
+  await page.goto("/nivel-5");
   await expect(page.getByRole("button", { name: "Ver o que acontece" })).toBeDisabled();
   // Pelo texto desenhado: com o JavaScript desligado por emulação, o Chromium do Playwright mostra
   // o <noscript>, mas o deixa fora do textContent do parágrafo.
@@ -256,10 +256,10 @@ test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", asyn
 test("o papel sem JavaScript é o mesmo que o JavaScript embaralha", async ({ browser, page }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const semJs = await contexto.newPage();
-  await semJs.goto("/nivel-5.html");
+  await semJs.goto("/nivel-5");
   const estatico = await semJs.locator("#folha").innerText();
   await contexto.close();
-  await page.goto("/nivel-5.html");
+  await page.goto("/nivel-5");
   await expect(page.locator("#acao")).toBeEnabled();
   expect(await page.locator("#folha").innerText()).toBe(estatico);
 });

@@ -1,21 +1,23 @@
 /**
  * @file Servidor estático local de `public/`, para os testes no navegador e para ver o site.
  *
- * Faz o que a hospedagem fará: serve cada arquivo de `public/` como está, `/` como
- * `index.html`, e devolve o `404.html`, com status 404, a qualquer endereço que não leva a um
- * arquivo (spec 002, RF-13 e ADR-7). Só escuta em 127.0.0.1 e não sai de `public/`: um caminho com
- * `..` cai no 404. Não manda cabeçalho de segurança: a CSP de cada página vem na própria página
- * (ADR-8), e o teste confere essa, não a do servidor.
+ * Responde com os endereços da hospedagem (spec 003, ADR-3): a página atende sem `.html`, o
+ * endereço com `.html` redireciona para o sem, cada outro arquivo atende no próprio caminho, e o
+ * resto recebe o `404.html`, com status 404. Só escuta em 127.0.0.1 e só serve o que está na lista
+ * de arquivos de `public/`: um caminho com `..` ou com `//` não está nela e cai no 404. Não manda
+ * cabeçalho de segurança: a CSP de cada página vem na própria página (spec 002, ADR-8).
  *
  * Uso: `node e2e/servidor.mjs [porta]`, com a porta 4173 se nenhuma for dada.
  */
 
 // @ts-check
 
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { extname, resolve } from "node:path";
+import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { enderecoDe } from "../scripts/hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // CONFIGURAÇÃO
@@ -24,7 +26,8 @@ import { fileURLToPath } from "node:url";
 // Relativo a este arquivo (e não ao diretório atual), para o servidor subir de qualquer pasta.
 const PUBLICO = fileURLToPath(new URL("../public/", import.meta.url));
 
-// Só os tipos que o site serve; extensão desconhecida vai como binário genérico.
+// Só os tipos que o site serve; o arquivo sem extensão (uma licença) ou de extensão desconhecida
+// vai como binário genérico.
 /** @type {Record<string, string>} */
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
@@ -34,6 +37,7 @@ const TIPOS = {
   ".png": "image/png",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml",
   ".wasm": "application/wasm",
 };
 
@@ -42,38 +46,34 @@ const TIPOS = {
 // ---------------------------------------------------------------------------
 
 /**
- * Traduz o caminho pedido para um arquivo dentro de `public/`.
+ * Lista os arquivos de `public/`. Roda a cada pedido, para um arquivo criado com o servidor no ar
+ * aparecer sem reiniciá-lo.
  *
- * @param {string} caminho O caminho do endereço, sem a busca (`/css/site.css`).
- * @returns {string | null} O caminho absoluto do arquivo, ou `null` se ele sairia de `public/`.
+ * @returns {Promise<string[]>} Os caminhos a partir de `public/`, com `/`, como `css/site.css`.
  */
-export const arquivoDe = (caminho) => {
-  let decodificado;
-  try {
-    decodificado = decodeURIComponent(caminho);
-  } catch {
-    return null;
-  }
-  const relativo = decodificado.endsWith("/") ? `${decodificado}index.html` : decodificado;
-  const absoluto = resolve(PUBLICO, `.${relativo}`);
-  // PUBLICO termina no separador: `public-x/` não passa por `public/`.
-  return absoluto.startsWith(PUBLICO) ? absoluto : null;
+const listarArquivos = async () => {
+  const itens = await readdir(PUBLICO, { recursive: true, withFileTypes: true });
+  return itens
+    .filter((item) => item.isFile())
+    .map((item) => relative(PUBLICO, join(item.parentPath, item.name)).replaceAll(sep, "/"));
 };
 
 /**
- * Lê um arquivo de `public/`, ou devolve `null` se ele não existe ou é uma pasta.
+ * Separa o caminho e a busca do texto de um pedido, sem normalizar nada: o caminho só serve para
+ * ser comparado com os endereços que existem.
  *
- * @param {string | null} arquivo O caminho absoluto, ou `null`.
- * @returns {Promise<Buffer | null>} O conteúdo, ou `null`.
+ * @param {string} pedido O texto do pedido, como `/nivel-1?x=1`.
+ * @returns {{ caminho: string | null, busca: string }} O caminho decodificado, ou `null` se a
+ *   codificação dele for inválida, e a busca com o `?`, ou vazia.
  */
-const ler = async (arquivo) => {
-  if (arquivo === null) {
-    return null;
-  }
+const separar = (pedido) => {
+  const corte = pedido.indexOf("?");
+  const cru = corte === -1 ? pedido : pedido.slice(0, corte);
+  const busca = corte === -1 ? "" : pedido.slice(corte);
   try {
-    return await readFile(arquivo);
+    return { caminho: decodeURIComponent(cru), busca };
   } catch {
-    return null;
+    return { caminho: null, busca };
   }
 };
 
@@ -84,18 +84,30 @@ const ler = async (arquivo) => {
  */
 export const criarServidor = () =>
   createServer(async (pedido, resposta) => {
-    const { pathname } = new URL(pedido.url ?? "/", "http://127.0.0.1");
-    const arquivo = arquivoDe(pathname);
-    const conteudo = await ler(arquivo);
-    if (conteudo !== null && arquivo !== null) {
-      resposta.writeHead(200, {
-        "Content-Type": TIPOS[extname(arquivo)] ?? "application/octet-stream",
-      });
-      resposta.end(conteudo);
+    const { caminho, busca } = separar(pedido.url ?? "/");
+    const arquivos = await listarArquivos();
+
+    // 1. O endereço de um arquivo.
+    const arquivo = arquivos.find((nome) => enderecoDe(nome) === caminho);
+    if (arquivo !== undefined) {
+      const tipo = TIPOS[extname(arquivo)] ?? "application/octet-stream";
+      resposta.writeHead(200, { "Content-Type": tipo });
+      resposta.end(await readFile(join(PUBLICO, arquivo)));
       return;
     }
+
+    // 2. O endereço de uma página com `.html`. O destino sai do arquivo achado, nunca do texto do
+    // pedido: `//outra-origem/pagina.html` viraria um redirecionamento para fora do site.
+    const pagina = arquivos.find((nome) => nome.endsWith(".html") && `/${nome}` === caminho);
+    if (pagina !== undefined) {
+      resposta.writeHead(307, { Location: `${enderecoDe(pagina)}${busca}` });
+      resposta.end();
+      return;
+    }
+
+    // 3. Nenhum arquivo.
     resposta.writeHead(404, { "Content-Type": TIPOS[".html"] });
-    resposta.end(await readFile(resolve(PUBLICO, "404.html")));
+    resposta.end(await readFile(join(PUBLICO, "404.html")));
   });
 
 // ---------------------------------------------------------------------------

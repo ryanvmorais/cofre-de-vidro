@@ -18,11 +18,11 @@ import { expect, test } from "@playwright/test";
 // Os cinco níveis, na ordem do menu e da faixa da página inicial, escritos aqui e não lidos da
 // página.
 const NIVEIS = [
-  { nome: "Texto puro", endereco: "/nivel-1.html" },
-  { nome: "Base64", endereco: "/nivel-2.html" },
-  { nome: "Senha mestra fraca", endereco: "/nivel-3.html" },
-  { nome: "Argon2id", endereco: "/nivel-4.html" },
-  { nome: "Computador infectado", endereco: "/nivel-5.html" },
+  { nome: "Texto puro", endereco: "/nivel-1" },
+  { nome: "Base64", endereco: "/nivel-2" },
+  { nome: "Senha mestra fraca", endereco: "/nivel-3" },
+  { nome: "Argon2id", endereco: "/nivel-4" },
+  { nome: "Computador infectado", endereco: "/nivel-5" },
 ];
 
 // Os traços do botão no fim da animação do X: o de cima desce 8 px e gira 45°, o de baixo sobe 8 px

@@ -27,7 +27,7 @@ test.describe("página de erro", () => {
     );
     await expect(conteudo.getByRole("link", { name: "Ir para o nível 1" })).toHaveAttribute(
       "href",
-      "/nivel-1.html",
+      "/nivel-1",
     );
   });
 

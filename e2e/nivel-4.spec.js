@@ -115,7 +115,7 @@ test.describe("nível 4: atacar em velocidade real", () => {
     page,
   }) => {
     test.setTimeout(RODADA_INTEIRA_MS + 30_000);
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     for (const senha of SENHAS_DA_DORA) await expect(folha).not.toContainText(senha);
     await expect(page.locator("#contagem")).toHaveText(
@@ -149,7 +149,7 @@ test.describe("nível 4: atacar em velocidade real", () => {
   test('"Pular para o fim" no cofre do Caio para o ataque e estima a lista inteira com a conta', async ({
     page,
   }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByLabel("O do Caio").check();
     await anotarVisor(page);
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
@@ -171,7 +171,7 @@ test.describe("nível 4: atacar em velocidade real", () => {
   test('"Pular para o fim" no cofre da Dora estima até o palpite 237 e abre com a senha de verdade', async ({
     page,
   }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
     await page.getByRole("button", { name: "Pular para o fim" }).click();
@@ -187,7 +187,7 @@ test.describe("nível 4: atacar em velocidade real", () => {
   });
 
   test("o aro do disco gira a cada palpite", async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("#contagem")).toHaveText(/^Palpite ([3-9]|\d\d+) de 500$/);
     // Lidos no mesmo instante: o palpite n gira o aro (n − 1) × 24° para trás.
@@ -202,7 +202,7 @@ test.describe("nível 4: atacar em velocidade real", () => {
   });
 
   test("trocar de cofre embaralha o papel com as letras do outro", async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await expect(page.locator("#acao")).toBeEnabled();
     const daDora = await page.locator("#folha").innerText();
     await page.getByLabel("O do Caio").check();
@@ -218,7 +218,7 @@ test.describe("nível 4: movimento reduzido", () => {
   test("o ataque segue em velocidade real, e o visor só muda a cada 25 palpites", async ({
     page,
   }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await anotarVisor(page);
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     // Passou dos palpites que o pulo mede: o movimento reduzido não pulou o ataque.
@@ -236,7 +236,7 @@ test.describe("nível 4: movimento reduzido", () => {
 
 test.describe("nível 4: a tabela de custos", () => {
   test('"Medir neste aparelho" preenche os quatro tempos e some', async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     const tabela = page.getByRole("table");
     await expect(tabela).toContainText("a medir");
     await expect(tabela.getByRole("row", { name: /Memória por palpite/ })).toContainText(
@@ -261,7 +261,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
 
   for (const modo of /** @type {const} */ (["AES-CTR", "AES-GCM"])) {
     test(`sem byte trocado, o ${modo} abre normalmente`, async ({ page }) => {
-      await page.goto("/nivel-4.html");
+      await page.goto("/nivel-4");
       await irParaAdulterar(page, modo);
       await expect(page.locator("#contagem")).toHaveText("Nenhum byte trocado");
       await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
@@ -278,7 +278,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
   test("com AES-CTR, o arquivo adulterado abre sem aviso, com a senha do banco trocada em destaque", async ({
     page,
   }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await irParaAdulterar(page, "AES-CTR");
     await trocarBytes(page, [1, 5]);
     await expect(page.locator("#contagem")).toHaveText("2 bytes trocados");
@@ -294,7 +294,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
   });
 
   test("com AES-GCM, o arquivo adulterado é recusado mesmo com a senha certa", async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await irParaAdulterar(page, "AES-GCM");
     await trocarBytes(page, [1, 5]);
     await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
@@ -308,7 +308,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
   });
 
   test('com um byte só, o status diz "1 byte mudou"', async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await irParaAdulterar(page, "AES-GCM");
     await trocarBytes(page, [7]);
     await expect(page.locator("#contagem")).toHaveText("1 byte trocado");
@@ -317,7 +317,7 @@ test.describe("nível 4: adulterar o arquivo", () => {
   });
 
   test("cada botão mostra o byte do arquivo, e trocá-lo muda o último bit", async ({ page }) => {
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await irParaAdulterar(page, "AES-CTR");
     const byte = page.locator("#bytes button").nth(2);
     const antes = (await byte.textContent()) ?? "";
@@ -346,7 +346,7 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
     await page.addInitScript(() => {
       Object.defineProperty(window, "Worker", { value: undefined });
     });
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
@@ -361,7 +361,7 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
     await page.route("**/vendor/hash-wasm/argon2.umd.min.js", (rota) =>
       rota.fulfill({ status: 404 }),
     );
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
@@ -375,7 +375,7 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
         body: "self.hashwasm = { argon2id: () => Promise.reject(new Error('sem WebAssembly')) };",
       }),
     );
-    await page.goto("/nivel-4.html");
+    await page.goto("/nivel-4");
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
@@ -397,7 +397,7 @@ test("o WebAssembly roda no Worker sem violar a CSP da página (ADR-8)", async (
       violacoes.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
   });
-  await page.goto("/nivel-4.html");
+  await page.goto("/nivel-4");
   await page.getByRole("button", { name: "Atacar o cofre" }).click();
   await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
   await page.getByRole("button", { name: "Pular para o fim" }).click();
@@ -410,7 +410,7 @@ test("o WebAssembly roda no Worker sem violar a CSP da página (ADR-8)", async (
 test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const page = await contexto.newPage();
-  await page.goto("/nivel-4.html");
+  await page.goto("/nivel-4");
   await expect(page.getByRole("button", { name: "Atacar o cofre" })).toBeDisabled();
   await expect(page.locator("#status")).toHaveText(
     "Esta parte roda no seu navegador e precisa de JavaScript. Com ele ligado, recarregue a página.",
@@ -428,10 +428,10 @@ test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", asyn
 test("o papel sem JavaScript é o mesmo que o JavaScript embaralha", async ({ browser, page }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const semJs = await contexto.newPage();
-  await semJs.goto("/nivel-4.html");
+  await semJs.goto("/nivel-4");
   const estatico = await semJs.locator("#folha").innerText();
   await contexto.close();
-  await page.goto("/nivel-4.html");
+  await page.goto("/nivel-4");
   await expect(page.locator("#acao")).toBeEnabled();
   expect(await page.locator("#folha").innerText()).toBe(estatico);
 });
