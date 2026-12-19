@@ -1,7 +1,7 @@
 /**
- * @file Testes da hospedagem: o `wrangler.json` (spec 003, RF-01, RF-03 e RNF-03), o endereço de
- * cada arquivo (RF-02 e ADR-3), a origem do site (ADR-2) e a leitura do `_headers` (RF-04, RF-05 e
- * ADR-5).
+ * @file Testes da hospedagem: o `wrangler.json` (spec 003, RF-01, RF-03 e RNF-03), a lista do que
+ * ela serve, o endereço de cada arquivo (RF-02 e ADR-3), a origem do site (ADR-2) e a leitura do
+ * `_headers` (RF-04, RF-05 e ADR-5).
  *
  * As regras são testadas com textos montados aqui; o `public/_headers` de verdade é conferido no
  * `test/cabecalhos.test.js`. O `wrangler.json` é lido como está no repositório, sem rede e sem o
@@ -12,9 +12,18 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { cabecalhosDe, enderecoDe, lerRegras, origemPublica } from "../scripts/hospedagem.mjs";
+import {
+  arquivosServidos,
+  cabecalhosDe,
+  enderecoDe,
+  lerRegras,
+  origemPublica,
+} from "../scripts/hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // CONFIGURAÇÃO
@@ -46,6 +55,29 @@ describe("wrangler.json", () => {
   it("tem uma data de compatibilidade que existe e já passou", () => {
     assert.equal(new Date(`${data}T00:00:00Z`).toISOString(), `${data}T00:00:00.000Z`);
     assert.ok(Date.parse(data) <= Date.now(), `${data} está no futuro`);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ARQUIVOS
+// ---------------------------------------------------------------------------
+
+describe("arquivosServidos", () => {
+  it("lista as subpastas, com /, e só o _headers da raiz fica de fora", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "cofre-arquivos-"));
+    try {
+      await mkdir(join(pasta, "a", "b"), { recursive: true });
+      for (const nome of ["_headers", "index.html", "a/_headers", "a/b/LICENSE"]) {
+        await writeFile(join(pasta, nome), "");
+      }
+      assert.deepEqual((await arquivosServidos(pasta)).toSorted(), [
+        "a/_headers",
+        "a/b/LICENSE",
+        "index.html",
+      ]);
+    } finally {
+      await rm(pasta, { recursive: true, force: true, maxRetries: 3 });
+    }
   });
 });
 

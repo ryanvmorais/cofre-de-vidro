@@ -223,16 +223,17 @@ Abre um PR por semana (domingo, 09:00, horário de Brasília) para as dependênc
 
 ## Peças menores
 
-| Peça             | Para quê                                                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eslint/js`     | Preset `recommended` do ESLint.                                                                                                                                     |
-| `globals`        | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                                         |
-| `@types/node`    | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                                    |
-| `fonttools`      | O `pyftsubset` que reduz as fontes ao latim ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)); em `python/`, lê o mapa de caracteres no `test_fontes.py`. |
-| `.githooks/`     | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                               |
-| `.claude/`       | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                             |
-| `.gitattributes` | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux; `public/vendor/` fica como o pacote, byte a byte.                                                |
-| `docs/images/`   | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.             |
+| Peça                              | Para quê                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@eslint/js`                      | Preset `recommended` do ESLint.                                                                                                                                     |
+| `globals`                         | Lista dos globais do navegador e do Node para o `no-undef`.                                                                                                         |
+| `@types/node`                     | Tipos do Node para o `tsc` entender `node:test` e `node:assert`.                                                                                                    |
+| `fonttools`                       | O `pyftsubset` que reduz as fontes ao latim ([scripts/reduzir-fontes.md](../scripts/reduzir-fontes.md)); em `python/`, lê o mapa de caracteres no `test_fontes.py`. |
+| `scripts/conferir-hospedagem.mjs` | Compara cada arquivo do site no ar com `public/`: bytes, tipo, cabeçalhos e cache. Só usa o `fetch` e os módulos do Node. Roda com `pnpm hospedagem:conferir`.      |
+| `.githooks/`                      | Hook de pre-commit versionado: o mesmo portão do CI. Ativa com `git config core.hooksPath .githooks`.                                                               |
+| `.claude/`                        | Hooks do Claude Code: formatam o arquivo editado, bloqueiam a edição manual do `pnpm-lock.yaml` e rodam ESLint e `tsc` no fim do turno.                             |
+| `.gitattributes`                  | Fim de linha `LF` em todo arquivo de texto, no Windows e no Linux; `public/vendor/` fica como o pacote, byte a byte.                                                |
+| `docs/images/`                    | O logo oficial em SVG (o ícone de 36 × 36 com o quadrado de fundo, conferido por `test/logo.test.js`) e a imagem de social preview feita a partir dele.             |
 
 ---
 

@@ -38,6 +38,9 @@ pnpm vendor
 
 # Serve public/ em http://127.0.0.1:4173/ (a página atende sem .html; o 404.html a endereço desconhecido; com os cabeçalhos do _headers)
 node e2e/servidor.mjs
+
+# Compara o site no ar com public/, byte a byte (usa a rede; reprova enquanto ele não está publicado)
+pnpm hospedagem:conferir
 ```
 
 O portão de qualidade, na ordem do CI e do pre-commit:
@@ -80,6 +83,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | o endereço de uma página ou um link interno         | `scripts/hospedagem.mjs`, `e2e/enderecos.spec.js`, `e2e/links.spec.js` e o ADR-3 da spec 003    |
 | um cabeçalho de segurança (`public/_headers`)       | `scripts/hospedagem.mjs`, `test/cabecalhos.test.js` e os ADR-4 e 5 da spec 003                  |
 | o endereço público (`wrangler.json`)                | `test/hospedagem.test.js`, `test/descoberta.test.js` e os ADR-1, 2 e 9 da spec 003              |
+| a conferência do site no ar                         | `scripts/conferir-hospedagem.mjs`, `test/conferir-hospedagem.test.js` e o ADR-7 da spec 003     |
 | o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
