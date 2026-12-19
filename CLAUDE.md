@@ -105,9 +105,9 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 ## Qualidade e automação
 
 - **CI** (`.github/workflows/ci.yml`): job `qualidade` (Prettier, ESLint, `tsc`, testes) e job `seguranca` (`pnpm audit --audit-level high`: só alta e crítica reprovam) e job `navegador` (Playwright no Chromium, no Firefox e no WebKit) e job `python` (ruff e pytest em `python/`). Mais CodeQL (`codeql.yml`, JavaScript e Actions) e `dependency-review` (`dependency-review.yml`), que informam e não bloqueiam, e o `pip-audit` semanal do `python/uv.lock` (`pip-audit.yml`, segunda às 09:00 de São Paulo), que reprova só em severidade alta, crítica ou desconhecida (`python/auditoria_severidade.py`). Toda `uses:` fixada por SHA com a versão no comentário, `runs-on: ubuntu-26.04`, todo `actions/checkout` com `persist-credentials: false`.
-- **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca` e `navegador` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
+- **Ruleset `proteger-main`:** PR obrigatório, histórico linear, checks `qualidade`, `seguranca`, `navegador` e `python` exigidos; o repositório só aceita squash. Nada de commit direto na `main`.
 
-  > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca` ou o `navegador` do `ci.yml` trava todo PR até o ruleset ser atualizado.
+  > Cuidado: o check exigido é preso ao nome do job. Renomear o job `qualidade`, o `seguranca`, o `navegador` ou o `python` do `ci.yml` trava todo PR até o ruleset ser atualizado.
 
 - **Pre-commit** (`.githooks/pre-commit`): o mesmo portão do job `qualidade` em modo verificação.
 - **Hooks do Claude** em `.claude/` (scripts `.mjs` em `.claude/hooks/`, ligados por `.claude/settings.json`, com comando que parte de `$CLAUDE_PROJECT_DIR` para rodar com a sessão em qualquer pasta): `proteger-gerados` (PreToolUse, bloqueia a edição manual do `pnpm-lock.yaml`), `formatar` (PostToolUse, Prettier no arquivo editado) e `validar` (Stop, ESLint e `tsc` se há `.js`/`.mjs` alterado; testes ficam no pre-commit); `ferramentas.mjs` guarda os utilitários que os três usam. Os dois primeiros só agem em arquivo do projeto; o `test/hooks.test.js` confere isso e os comandos.
