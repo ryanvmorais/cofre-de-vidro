@@ -15,7 +15,8 @@
  * que escondem a senha do banco. Com AES-CTR, a Dora abre o arquivo mudado sem aviso, com a senha
  * trocada; com AES-GCM, a etiqueta não bate e o cofre recusa (RF-10).
  *
- * Sem Worker, sem WebAssembly ou sem a Web Crypto, o ataque para com o aviso do RF-03.
+ * Sem Worker, sem WebAssembly ou sem a Web Crypto, o ataque para com o aviso do RF-03. Um Worker
+ * que não responde ao primeiro pedido tem um prazo e um aviso próprio.
  */
 
 // @ts-check
@@ -35,7 +36,7 @@ import {
 import { atacarEmVelocidadeReal, MINIMO_MEDIDO, montarPalpites } from "../logica/palpites.js";
 import { formatarTempo, medirPorPalpite, numero } from "../logica/tempo.js";
 import { embaralharPapel, revelarPapel, semMovimento } from "./cofre.js";
-import { elemento, esperar, iniciarNivel } from "./nivel.js";
+import { elemento, esperar, FalhaExplicada, iniciarNivel } from "./nivel.js";
 
 /** @typedef {import("./nivel.js").Sinal} Sinal */
 /** @typedef {import("./nivel.js").Fim} Fim */
@@ -96,16 +97,47 @@ const ESPERA_DA_DORA_MS = 500;
 // O ARGON2ID, NUM WORKER
 // ---------------------------------------------------------------------------
 
+// Quanto esperar pela primeira resposta de um Worker, que inclui baixar os dois scripts e compilar
+// o WebAssembly. Medida a frio, ela leva até 0,2 s num notebook e 4,8 s numa rede 3G lenta
+// simulada; pela conta, um aparelho 20 vezes mais lento nessa rede levaria uns 7 s.
+const PRAZO_DA_PRIMEIRA_RESPOSTA_MS = 20_000;
+
+// O evento que o prazo dispara no próprio Worker, para todo pedido à espera dele falhar junto.
+const SEM_RESPOSTA = "semresposta";
+
+// O que o status diz quando o prazo acaba (RF-03).
+const AVISO_SEM_RESPOSTA =
+  "O cálculo do Argon2id não respondeu, e a página parou de esperar. Tente de novo: ele recomeça do zero.";
+
 /** @type {Worker | null} */
 let trabalhador = null;
 let pedidos = 0;
 
 /**
+ * Cria o Worker do Argon2id, com prazo para a primeira resposta.
+ *
+ * Só a primeira tem prazo: um Worker que já respondeu abriu e compilou o WebAssembly. Vencido o
+ * prazo, ele é encerrado, também o que deu erro antes de responder.
+ *
+ * @returns {Worker} O Worker.
+ */
+const criarTrabalhador = () => {
+  const worker = new Worker("/js/argon2-trabalhador.js");
+  const prazo = setTimeout(() => {
+    // Nesta ordem: o WebKit não entrega evento nenhum a um Worker já encerrado.
+    worker.dispatchEvent(new Event(SEM_RESPOSTA));
+    worker.terminate();
+  }, PRAZO_DA_PRIMEIRA_RESPOSTA_MS);
+  worker.addEventListener("message", () => clearTimeout(prazo), { once: true });
+  return worker;
+};
+
+/**
  * Pede ao Worker a chave de uma senha com os parâmetros do cofre.
  *
  * Um Worker só, criado no primeiro pedido; a primeira derivação também compila o WebAssembly.
- * Se o Worker não abre (sem Worker, ou a biblioteca não carrega), o pedido falha, e o próximo
- * tenta um Worker novo.
+ * Se o Worker não abre (sem Worker, ou a biblioteca não carrega) ou não responde no prazo, o
+ * pedido falha, e o próximo tenta um Worker novo.
  *
  * @param {string} senha A senha.
  * @param {CofreArgon2id} cofre O cofre, que dá o sal e os parâmetros.
@@ -113,18 +145,21 @@ let pedidos = 0;
  */
 const derivar = (senha, { sal, memoria, passadas, vias, bytes }) =>
   new Promise((pronto, falhou) => {
-    trabalhador ??= new Worker("/js/argon2-trabalhador.js");
+    trabalhador ??= criarTrabalhador();
     const worker = trabalhador;
     const id = ++pedidos;
     const soltar = () => {
       worker.removeEventListener("message", ouvir);
       worker.removeEventListener("error", quebrou);
+      worker.removeEventListener(SEM_RESPOSTA, calou);
     };
-    const quebrou = () => {
+    const desistir = (/** @type {Error} */ erro) => {
       soltar();
       if (trabalhador === worker) trabalhador = null;
-      falhou(new Error("o Worker do Argon2id não abriu"));
+      falhou(erro);
     };
+    const quebrou = () => desistir(new Error("o Worker do Argon2id não abriu"));
+    const calou = () => desistir(new FalhaExplicada(AVISO_SEM_RESPOSTA));
     const ouvir = (/** @type {MessageEvent<Resposta>} */ { data }) => {
       if (data.id !== id) return;
       soltar();
@@ -133,6 +168,7 @@ const derivar = (senha, { sal, memoria, passadas, vias, bytes }) =>
     };
     worker.addEventListener("message", ouvir);
     worker.addEventListener("error", quebrou);
+    worker.addEventListener(SEM_RESPOSTA, calou);
     worker.postMessage({ id, senha, sal, memoria, passadas, vias, bytes });
   });
 
@@ -458,7 +494,12 @@ medir.addEventListener("click", async () => {
   medir.textContent = "Medindo…";
   try {
     await anotarCustos(await medirArgon2id());
-  } catch {
-    medir.textContent = "Não deu para medir neste navegador";
+  } catch (erro) {
+    // Sem resposta, um Worker novo pode funcionar: o botão volta a valer. Nos outros erros, não.
+    const semResposta = erro instanceof FalhaExplicada;
+    medir.disabled = !semResposta;
+    medir.textContent = semResposta
+      ? "Sem resposta. Tentar de novo"
+      : "Não deu para medir neste navegador";
   }
 });

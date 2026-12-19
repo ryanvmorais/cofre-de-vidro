@@ -76,6 +76,9 @@ Esta spec entrega o site: uma página inicial, cinco níveis de cofre fictício 
 - **Given** um navegador sem a Web Crypto, sem Worker ou sem WebAssembly
   **When** se dispara um ataque que depende deles
   **Then** o ataque para, o visor mostra o erro, a mensagem diz que o navegador não oferece a criptografia que a página usa e pede um navegador atualizado, e o botão vira "Tentar de novo".
+- **Given** um navegador em que o Worker do nível 4 não responde ao primeiro pedido
+  **When** acaba o prazo da primeira resposta, no ataque, na medida neste aparelho ou na abertura do arquivo adulterado
+  **Then** a página para de esperar, avisa que o cálculo não respondeu, sem dizer que falta criptografia ao navegador, e oferece tentar de novo, com um Worker novo.
 
 ### RF-04 — Mostrar o código Python do erro e o da correção
 
