@@ -107,11 +107,17 @@ export const embaralharPapel = (letras) => {
  *
  * @param {readonly (readonly string[])[]} linhas As linhas que aparecem, cada uma com os campos.
  * @param {string} letras As letras do cofre, que preenchem o que ainda não apareceu.
+ * @param {() => void} [aoFim] O que fazer quando as linhas aparecem inteiras, como destacar um
+ *   campo; não roda se a revelação para antes.
  * @returns {void}
  */
-export const revelarPapel = (linhas, letras) => {
-  if (semMovimento()) {
+export const revelarPapel = (linhas, letras, aoFim = () => {}) => {
+  const fim = () => {
     escreverPapel(linhas);
+    aoFim();
+  };
+  if (semMovimento()) {
+    fim();
     return;
   }
   const inicio = performance.now();
@@ -119,7 +125,7 @@ export const revelarPapel = (linhas, letras) => {
     if (document.body.dataset.fase !== "aberto") return;
     const feito = Math.max(0, Math.min((agora - inicio - ESPERA_DA_PORTA_MS) / REVELACAO_MS, 1));
     if (feito === 1) {
-      escreverPapel(linhas);
+      fim();
       return;
     }
     escreverPapel(

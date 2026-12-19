@@ -111,12 +111,12 @@ PR: 2 (5a, #12: `hash-wasm`, `pnpm vendor`, Worker, cofres Argon2id, AES-CTR e o
 - [x] `python/gerar_cofres.py`: os cofres da Dora e do Caio com Argon2id; `test/cofres.test.js` os abre pela `hash-wasm` e confere a senha da Dora no 237º palpite e a do Caio fora dos 500 (o controle positivo da ausência). — RF-09, ADR-6
 - [x] `public/js/logica/cifra.js`: AES-CTR e a troca de um bit por byte escolhido; `test/cifra.test.js` confere que o AES-CTR abre o adulterado com a senha mudada, que o AES-GCM o recusa e que, sem troca, os dois abrem. — RF-10
 - [x] `python/codigos/nivel_4/`: `erro.py` (AES-CTR sem conferência) e `correcao.py` (AES-GCM com `InvalidTag`), cobertos pelo `test_codigos.py`. — RF-04
-- [ ] `public/nivel-4.html` e `public/js/paginas/nivel-4.js`: o ataque aos dois cofres, "Pular para o fim" com a estimativa, "Medir neste aparelho" e a adulteração dos doze bytes. — RF-09, RF-10, RF-03
-- [ ] `public/licencas.html`: o código, a lista de palavras e as contas sob a Apache-2.0; a `hash-wasm` e as duas fontes com origem, versão, arquivo e licença completa. — RF-13, RNF-03
-- [ ] `e2e/nivel-4.spec.js`, nos três motores: a Dora cai no 237º palpite; "Pular" no cofre do Caio estima com a conta; a tabela de custos é preenchida; o AES-CTR abre o adulterado e o AES-GCM recusa; sem Worker, o erro do RF-03; nenhuma violação de CSP com o WebAssembly no Worker. — RF-09, RF-10, RF-03, ADR-8
-- [ ] `nivel-4.html` e `licencas.html` iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
+- [x] `public/nivel-4.html` e `public/js/paginas/nivel-4.js`: o ataque aos dois cofres, "Pular para o fim" com a estimativa, "Medir neste aparelho" e a adulteração dos doze bytes. — RF-09, RF-10, RF-03
+- [x] `public/licencas.html`: o código, a lista de palavras e as contas sob a Apache-2.0; a `hash-wasm` e as duas fontes com origem, versão, arquivo e licença completa. — RF-13, RNF-03
+- [x] `e2e/nivel-4.spec.js`, nos três motores: a Dora cai no 237º palpite; "Pular" no cofre do Caio estima com a conta; a tabela de custos é preenchida; o AES-CTR abre o adulterado e o AES-GCM recusa; sem Worker, o erro do RF-03; nenhuma violação de CSP com o WebAssembly no Worker. — RF-09, RF-10, RF-03, ADR-8
+- [x] `nivel-4.html` e `licencas.html` iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, em cada estado, elemento por elemento. — RNF-09
 - [x] `CLAUDE.md` e `docs/stack.md`: a primeira dependência que vai ao navegador e o `pnpm vendor` depois de cada atualização dela. — ADR-2
-- [ ] Portão.
+- [x] Portão.
 
 ## Etapa 6 — Nível 5
 

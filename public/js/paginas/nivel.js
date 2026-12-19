@@ -40,6 +40,8 @@ import { mudarFase, semMovimento } from "./cofre.js";
  * @property {(escolhas: Record<string, string>) => string} contagem A contagem em repouso.
  * @property {string} dica O status em repouso.
  * @property {(escolhas: Record<string, string>) => void} repouso Põe visor e papel em repouso.
+ * @property {boolean} [velocidadeReal] Se a etapa ataca em velocidade real, sem câmera lenta: o
+ *   movimento reduzido não a pula, e só o botão leva ao fim (RNF-05).
  * @property {(escolhas: Record<string, string>, sinal: Sinal) => Promise<Fim | null>} agir
  *   Roda o ataque; devolve `null` quando foi interrompido.
  */
@@ -119,6 +121,8 @@ const ERRO =
  * @property {(nome: string) => void} irPara Mostra uma etapa, em repouso.
  * @property {() => Promise<void>} agir Dispara o ataque da etapa atual, com as escolhas do
  *   formulário dela; um ataque em andamento deixa de valer.
+ * @property {() => void} repouso Põe a etapa atual em repouso, como quando uma escolha muda: para
+ *   os controles que não são campos do formulário, como os bytes do nível 4.
  */
 
 /**
@@ -176,7 +180,8 @@ export const iniciarNivel = (lados) => {
 
   const agir = async () => {
     repouso();
-    const meu = (sinal = { vale: true, pular: semMovimento() });
+    // Com movimento reduzido, a câmera lenta é pulada; o ataque em velocidade real, não.
+    const meu = (sinal = { vale: true, pular: semMovimento() && !atual().velocidadeReal });
     fase("atacando", "Pular para o fim");
     try {
       const fim = await atual().agir(escolhas(), meu);
@@ -219,5 +224,5 @@ export const iniciarNivel = (lados) => {
   }
   acao.disabled = false;
   irPara(lado);
-  return { irPara, agir };
+  return { irPara, agir, repouso };
 };

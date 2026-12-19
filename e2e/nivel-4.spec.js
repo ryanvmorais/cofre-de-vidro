@@ -1,0 +1,437 @@
+/**
+ * @file Nível 4, Argon2id (spec 002, RF-09, RF-10, RF-03): atacar os dois cofres em velocidade
+ * real, preencher a tabela de custos e adulterar o arquivo cifrado.
+ *
+ * Os ataques são de verdade: cada palpite vai ao Worker do Argon2id (19 MiB, 2 passadas), e a
+ * página tenta o AES-GCM. O cofre da Dora cai no palpite 237, numa rodada inteira em velocidade
+ * real; o do Caio é atacado com "Pular para o fim", que estima a lista inteira com a conta. A
+ * adulteração troca bits do arquivo cifrado: o AES-CTR abre com a senha mudada, o AES-GCM recusa.
+ * O que vale em toda página (CSP da página, rede, axe, 360 px, foco) fica no `e2e/geral.spec.js`.
+ */
+
+// @ts-check
+
+import { expect, test } from "@playwright/test";
+
+// ---------------------------------------------------------------------------
+// DADOS
+// ---------------------------------------------------------------------------
+
+// As senhas das contas da Dora, escritas aqui e não lidas dos arquivos do site.
+const SENHAS_DA_DORA = ["Lua-cheia-47", "cafe.com.bolo", "Meia9furada", "rede&sombra22"];
+
+// A senha do banco com o último bit do 1º e do 5º byte trocados: L (4C) vira M (4D) e c (63)
+// vira b (62). Calculada à mão, e não pela mesma função da página.
+const BANCO_ADULTERADO = "Mua-bheia-47";
+
+// Um tempo medido ou estimado, com a unidade colada por espaço sem quebra.
+const TEMPO = "(?:menos de )?[\\d.,]+\\xa0(?:ms|s|min)";
+
+// O que o status diz quando o navegador não roda a criptografia da página (RF-03).
+const ERRO =
+  "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
+
+// Os textos do fim de cada ataque, sem a frase do tempo.
+const DORA_CAIU =
+  "O Argon2id atrasou o ataque, mas a senha estava na lista. Tente o cofre do Caio.";
+const CAIO_RESISTIU =
+  "A tranca é a mesma da Dora. O que mudou foi a senha: cinco palavras sorteadas.";
+
+// Uma rodada inteira de 237 palpites de Argon2id leva dezenas de segundos, mais no CI.
+const RODADA_INTEIRA_MS = 240_000;
+
+// ---------------------------------------------------------------------------
+// APOIO
+// ---------------------------------------------------------------------------
+
+/**
+ * Passa a anotar, na página, cada texto que o visor mostra.
+ *
+ * @param {import("@playwright/test").Page} page A página do nível 4, já carregada.
+ * @returns {Promise<void>} Resolve quando o observador está ligado.
+ */
+const anotarVisor = async (page) => {
+  await page.locator("#palpite").evaluate((visor) => {
+    /** @type {string[]} */
+    const vistos = [];
+    Object.assign(window, { vistos });
+    new MutationObserver(() => vistos.push(visor.textContent ?? "")).observe(visor, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+};
+
+/**
+ * Lê o que o visor mostrou desde `anotarVisor`, sem o "senha?" do repouso.
+ *
+ * @param {import("@playwright/test").Page} page A página do nível 4.
+ * @returns {Promise<string[]>} Os textos, na ordem.
+ */
+const vistosNoVisor = async (page) => {
+  const vistos = await page.evaluate(
+    () => /** @type {string[]} */ (/** @type {{ vistos?: string[] }} */ (window).vistos ?? []),
+  );
+  return vistos.filter((texto) => texto !== "senha?");
+};
+
+/**
+ * Vai à etapa "Adulterar", escolhe a cifra e espera os bytes do arquivo aparecerem.
+ *
+ * @param {import("@playwright/test").Page} page A página do nível 4, já carregada.
+ * @param {"AES-CTR" | "AES-GCM"} modo A cifra.
+ * @returns {Promise<void>} Resolve com os doze bytes escritos.
+ */
+const irParaAdulterar = async (page, modo) => {
+  await page.getByRole("button", { name: "2. Adulterar" }).click();
+  await page
+    .getByLabel(modo === "AES-CTR" ? "AES-CTR, sem conferência" : "AES-GCM, com conferência")
+    .check();
+  await expect(page.locator("#bytes button").first()).toHaveText(/^[0-9a-f]{2}$/);
+};
+
+/**
+ * Marca bytes do arquivo, pelo número de 1 a 12.
+ *
+ * @param {import("@playwright/test").Page} page A página do nível 4, na etapa "Adulterar".
+ * @param {number[]} numeros Os bytes a marcar.
+ * @returns {Promise<void>} Resolve com os bytes marcados.
+ */
+const trocarBytes = async (page, numeros) => {
+  for (const n of numeros) {
+    const byte = page.locator("#bytes button").nth(n - 1);
+    await byte.click();
+    await expect(byte).toHaveAttribute("aria-pressed", "true");
+  }
+};
+
+// ---------------------------------------------------------------------------
+// ETAPA 1: ATACAR
+// ---------------------------------------------------------------------------
+
+test.describe("nível 4: atacar em velocidade real", () => {
+  test("o cofre da Dora cai no palpite 237 e mostra as contas, com o tempo medido", async ({
+    page,
+  }) => {
+    test.setTimeout(RODADA_INTEIRA_MS + 30_000);
+    await page.goto("/nivel-4.html");
+    const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    for (const senha of SENHAS_DA_DORA) await expect(folha).not.toContainText(senha);
+    await expect(page.locator("#contagem")).toHaveText(
+      "500 palpites, com 19 MiB de memória em cada um",
+    );
+    await anotarVisor(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.getByRole("button", { name: "Pular para o fim" })).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto", {
+      timeout: RODADA_INTEIRA_MS,
+    });
+    await expect(page.locator("#palpite")).toHaveText("girassol123");
+    await expect(page.locator("#contagem")).toHaveText("Palpite 237 de 500");
+    await expect(page.locator("#status")).toHaveText(
+      new RegExp(
+        `^A senha girassol123 caiu de novo\\. Foram ${TEMPO} neste aparelho, a [\\d.]+\\xa0ms por palpite\\. ${DORA_CAIU.replaceAll(".", "\\.")}$`,
+      ),
+    );
+    // Sem câmera lenta: o visor mostrou os palpites um a um, do primeiro ao 237º.
+    const vistos = await vistosNoVisor(page);
+    expect(vistos[0]).toBe("senha");
+    expect(new Set(vistos).size).toBe(237);
+    for (const senha of SENHAS_DA_DORA) await expect(folha).toContainText(senha);
+    // O ataque também preenche a tabela de custos.
+    for (const celula of ["p1", "p237", "a1", "a237"]) {
+      await expect(page.locator(`[data-celula="${celula}"]`)).toHaveText(new RegExp(`^${TEMPO}$`));
+    }
+    await expect(page.getByRole("button", { name: "Medir neste aparelho" })).toBeHidden();
+  });
+
+  test('"Pular para o fim" no cofre do Caio para o ataque e estima a lista inteira com a conta', async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4.html");
+    await page.getByLabel("O do Caio").check();
+    await anotarVisor(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    // A página segue respondendo durante o ataque, e o pulo chega entre dois palpites (RNF-08).
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "resistiu");
+    await expect(page.locator("#palpite")).toHaveText("não abriu");
+    await expect(page.locator("#contagem")).toHaveText("Palpite 500 de 500");
+    await expect(page.locator("#status")).toHaveText(
+      new RegExp(
+        `^A lista acabou, e o cofre do Caio não abriu\\. Pela conta, 500 palpites × [\\d.]+\\xa0ms = ${TEMPO} neste aparelho\\. ${CAIO_RESISTIU.replaceAll(".", "\\.")}$`,
+      ),
+    );
+    // Parou de verdade: bem antes do fim da lista.
+    expect((await vistosNoVisor(page)).length).toBeLessThan(20);
+  });
+
+  test('"Pular para o fim" no cofre da Dora estima até o palpite 237 e abre com a senha de verdade', async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4.html");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    await expect(page.locator("#contagem")).toHaveText("Palpite 237 de 500");
+    await expect(page.locator("#status")).toHaveText(
+      new RegExp(
+        `^A senha girassol123 caiu de novo\\. Pela conta, 237 palpites × [\\d.]+\\xa0ms = ${TEMPO} neste aparelho\\. ${DORA_CAIU.replaceAll(".", "\\.")}$`,
+      ),
+    );
+    const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    for (const senha of SENHAS_DA_DORA) await expect(folha).toContainText(senha);
+  });
+
+  test("o aro do disco gira a cada palpite", async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite ([3-9]|\d\d+) de 500$/);
+    // Lidos no mesmo instante: o palpite n gira o aro (n − 1) × 24° para trás.
+    const { contagem, giro } = await page.evaluate(() => ({
+      contagem: document.getElementById("contagem")?.textContent ?? "",
+      giro: document.getElementById("aro")?.style.transform ?? "",
+    }));
+    const n = Number(/Palpite (\d+)/.exec(contagem)?.[1]);
+    expect(giro).toBe(`rotate(${-(n - 1) * 24}deg)`);
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+  });
+
+  test("trocar de cofre embaralha o papel com as letras do outro", async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    await expect(page.locator("#acao")).toBeEnabled();
+    const daDora = await page.locator("#folha").innerText();
+    await page.getByLabel("O do Caio").check();
+    await expect(page.locator("#folha")).not.toHaveText(daDora);
+    await page.getByLabel("O da Dora").check();
+    expect(await page.locator("#folha").innerText()).toBe(daDora);
+  });
+});
+
+test.describe("nível 4: movimento reduzido", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("o ataque segue em velocidade real, e o visor só muda a cada 25 palpites", async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4.html");
+    await anotarVisor(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    // Passou dos palpites que o pulo mede: o movimento reduzido não pulou o ataque.
+    await expect(page.locator("#contagem")).toHaveText("Palpite 26 de 500", { timeout: 60_000 });
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    // O 1º e o 26º palpites, e depois a senha que abriu.
+    expect(await vistosNoVisor(page)).toEqual(["senha", "abacaxi", "girassol123"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A TABELA DE CUSTOS
+// ---------------------------------------------------------------------------
+
+test.describe("nível 4: a tabela de custos", () => {
+  test('"Medir neste aparelho" preenche os quatro tempos e some', async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    const tabela = page.getByRole("table");
+    await expect(tabela).toContainText("a medir");
+    await expect(tabela.getByRole("row", { name: /Memória por palpite/ })).toContainText(
+      "quase nenhuma",
+    );
+    await expect(tabela.getByRole("row", { name: /Memória por palpite/ })).toContainText("19 MiB");
+    await page.getByRole("button", { name: "Medir neste aparelho" }).click();
+    for (const celula of ["p1", "p237", "a1", "a237"]) {
+      await expect(page.locator(`[data-celula="${celula}"]`)).toHaveText(new RegExp(`^${TEMPO}$`));
+    }
+    await expect(tabela).not.toContainText("a medir");
+    await expect(page.locator("#medir")).toBeHidden();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ETAPA 2: ADULTERAR
+// ---------------------------------------------------------------------------
+
+test.describe("nível 4: adulterar o arquivo", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  for (const modo of /** @type {const} */ (["AES-CTR", "AES-GCM"])) {
+    test(`sem byte trocado, o ${modo} abre normalmente`, async ({ page }) => {
+      await page.goto("/nivel-4.html");
+      await irParaAdulterar(page, modo);
+      await expect(page.locator("#contagem")).toHaveText("Nenhum byte trocado");
+      await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+      await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+      await expect(page.locator("#status")).toHaveText(
+        "O arquivo está como a Dora deixou, e abriu. Agora troque um byte e deixe a Dora abrir de novo.",
+      );
+      const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+      for (const senha of SENHAS_DA_DORA) await expect(folha).toContainText(senha);
+      await expect(folha.locator(".mudou")).toHaveCount(0);
+    });
+  }
+
+  test("com AES-CTR, o arquivo adulterado abre sem aviso, com a senha do banco trocada em destaque", async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4.html");
+    await irParaAdulterar(page, "AES-CTR");
+    await trocarBytes(page, [1, 5]);
+    await expect(page.locator("#contagem")).toHaveText("2 bytes trocados");
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    await expect(page.locator("#palpite")).toHaveText("aberto");
+    await expect(page.locator("#status")).toHaveText(
+      `Abriu sem reclamar, com a senha do banco trocada: era Lua-cheia-47 e virou ${BANCO_ADULTERADO}. Ninguém avisou a Dora. Repita com o AES-GCM.`,
+    );
+    const destaque = page.locator("#folha li").first().locator(".mudou");
+    await expect(destaque).toHaveText(BANCO_ADULTERADO);
+    await expect(page.locator("#folha")).not.toContainText("Lua-cheia-47");
+  });
+
+  test("com AES-GCM, o arquivo adulterado é recusado mesmo com a senha certa", async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    await irParaAdulterar(page, "AES-GCM");
+    await trocarBytes(page, [1, 5]);
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "resistiu");
+    await expect(page.locator("#palpite")).toHaveText("recusado");
+    await expect(page.locator("#status")).toHaveText(
+      "A senha está certa, e mesmo assim o cofre recusou: 2 bytes mudaram. A etiqueta do AES-GCM não bateu, e a Dora sabe que o arquivo foi adulterado.",
+    );
+    const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    for (const senha of SENHAS_DA_DORA) await expect(folha).not.toContainText(senha);
+  });
+
+  test('com um byte só, o status diz "1 byte mudou"', async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    await irParaAdulterar(page, "AES-GCM");
+    await trocarBytes(page, [7]);
+    await expect(page.locator("#contagem")).toHaveText("1 byte trocado");
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("#status")).toContainText("recusou: 1 byte mudou.");
+  });
+
+  test("cada botão mostra o byte do arquivo, e trocá-lo muda o último bit", async ({ page }) => {
+    await page.goto("/nivel-4.html");
+    await irParaAdulterar(page, "AES-CTR");
+    const byte = page.locator("#bytes button").nth(2);
+    const antes = (await byte.textContent()) ?? "";
+    await expect(byte).toHaveAttribute("aria-label", `Byte 3: ${antes}`);
+    await byte.click();
+    const depois = (Number.parseInt(antes, 16) ^ 1).toString(16).padStart(2, "0");
+    await expect(byte).toHaveText(depois);
+    await expect(byte).toHaveAttribute("aria-label", `Byte 3: ${depois}`);
+    // Clicar de novo desfaz a troca.
+    await byte.click();
+    await expect(byte).toHaveAttribute("aria-pressed", "false");
+    await expect(byte).toHaveText(antes);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ERROS, CSP E SEM JAVASCRIPT
+// ---------------------------------------------------------------------------
+
+test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test('sem Worker, o ataque e a abertura param com o erro, e o botão vira "Tentar de novo"', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "Worker", { value: undefined });
+    });
+    await page.goto("/nivel-4.html");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(ERRO);
+    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await page.getByRole("button", { name: "2. Adulterar" }).click();
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(ERRO);
+  });
+
+  test("se a biblioteca não carrega no Worker, o ataque para com o erro", async ({ page }) => {
+    await page.route("**/vendor/hash-wasm/argon2.umd.min.js", (rota) =>
+      rota.fulfill({ status: 404 }),
+    );
+    await page.goto("/nivel-4.html");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(ERRO);
+  });
+
+  test("se a biblioteca falha ao derivar, o ataque para com o erro", async ({ page }) => {
+    // Uma biblioteca que carrega, mas recusa derivar, como um navegador sem WebAssembly.
+    await page.route("**/vendor/hash-wasm/argon2.umd.min.js", (rota) =>
+      rota.fulfill({
+        contentType: "text/javascript",
+        body: "self.hashwasm = { argon2id: () => Promise.reject(new Error('sem WebAssembly')) };",
+      }),
+    );
+    await page.goto("/nivel-4.html");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+    await expect(page.locator("#status")).toHaveText(ERRO);
+  });
+});
+
+test("o WebAssembly roda no Worker sem violar a CSP da página (ADR-8)", async ({ page }) => {
+  /** @type {string[]} */
+  const avisos = [];
+  page.on("console", (mensagem) => {
+    if (/content.security.policy/i.test(mensagem.text())) avisos.push(mensagem.text());
+  });
+  page.on("pageerror", (erro) => avisos.push(erro.message));
+  await page.addInitScript(() => {
+    /** @type {string[]} */
+    const violacoes = [];
+    Object.defineProperty(window, "__violacoes", { value: violacoes });
+    document.addEventListener("securitypolicyviolation", (e) => {
+      violacoes.push(`${e.violatedDirective} ${e.blockedURI}`);
+    });
+  });
+  await page.goto("/nivel-4.html");
+  await page.getByRole("button", { name: "Atacar o cofre" }).click();
+  await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+  await page.getByRole("button", { name: "Pular para o fim" }).click();
+  // O cofre só abre se o Argon2id rodou de verdade no Worker.
+  await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+  expect(await page.evaluate(() => Reflect.get(window, "__violacoes"))).toEqual([]);
+  expect(avisos).toEqual([]);
+});
+
+test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {
+  const contexto = await browser.newContext({ javaScriptEnabled: false });
+  const page = await contexto.newPage();
+  await page.goto("/nivel-4.html");
+  await expect(page.getByRole("button", { name: "Atacar o cofre" })).toBeDisabled();
+  await expect(page.locator("#status")).toHaveText(
+    "Esta parte roda no seu navegador e precisa de JavaScript. Com ele ligado, recarregue a página.",
+    { useInnerText: true },
+  );
+  // A tabela se lê, a medir; o botão de medir só aparece com JavaScript.
+  await expect(page.getByRole("table")).toContainText("a medir");
+  await expect(page.locator("#medir")).toBeHidden();
+  await expect(page.locator("code[data-codigo='nivel-4/erro']")).toBeVisible();
+  const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+  for (const senha of SENHAS_DA_DORA) await expect(folha).not.toContainText(senha);
+  await contexto.close();
+});
+
+test("o papel sem JavaScript é o mesmo que o JavaScript embaralha", async ({ browser, page }) => {
+  const contexto = await browser.newContext({ javaScriptEnabled: false });
+  const semJs = await contexto.newPage();
+  await semJs.goto("/nivel-4.html");
+  const estatico = await semJs.locator("#folha").innerText();
+  await contexto.close();
+  await page.goto("/nivel-4.html");
+  await expect(page.locator("#acao")).toBeEnabled();
+  expect(await page.locator("#folha").innerText()).toBe(estatico);
+});
