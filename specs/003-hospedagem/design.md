@@ -75,7 +75,6 @@ Não há `main`: sem ele, o projeto é só arquivo. O `html_handling` repete o p
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()
-  Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 
 /js/argon2-trabalhador.js
@@ -182,7 +181,8 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 **Decisão.** A regra `/*` manda a CSP da `<meta>` das páginas, mais `frame-ancestors 'none'`. A regra do `/js/argon2-trabalhador.js` troca a CSP por outra, com scripts da própria origem e `'wasm-unsafe-eval'`. Atende: RF-04, RF-05.
 **Alternativas.** (a) `'wasm-unsafe-eval'` em todas as respostas, que daria às nove páginas uma permissão que nenhuma usa; (b) tirar a CSP do arquivo do Worker, que o deixaria sem política; (c) só a `<meta>`, sem `frame-ancestors` nem política no Worker.
 **Porquê.** Um Worker carregado por endereço segue a CSP da resposta do arquivo dele. Medido em 2026-12-19 no Chromium, no Firefox e no WebKit, com cabeçalhos de verdade: com a política das páginas em tudo, os três recusam compilar o WebAssembly; com a exceção, os três derivam a chave.
-**Trade-off.** A exceção é presa ao caminho do arquivo: renomear o Worker sem mudar o `_headers` quebra o nível 4. Os testes do nível 4 rodam com os cabeçalhos aplicados e acusam isso.
+**Sem `Cross-Origin-Opener-Policy`.** Ela faz o navegador trocar de processo ao receber a página, e o WebKit às vezes cancela a própria navegação nessa troca ([bug 325840](https://bugs.webkit.org/show_bug.cgi?id=325840)). Alternativa descartada: mantê-la no site e tirá-la só do servidor dos testes, que deixaria o risco com quem visita e o teste sem ver o que vai ao ar.
+**Trade-off.** Sem ela, a página que abriu o site por `window.open` mantém a referência da janela e pode levá-la a outro endereço. A exceção é presa ao caminho do arquivo: renomear o Worker sem mudar o `_headers` quebra o nível 4. Os testes do nível 4 rodam com os cabeçalhos aplicados e acusam isso.
 
 ### ADR-5 — Um leitor do `_headers` para o servidor, a conferência e os testes
 
@@ -286,3 +286,4 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 - **Os tipos que a plataforma manda (Etapa 3):** conferidos em 2026-12-19 num site já publicado nela. As páginas, as folhas e os módulos saem sem `charset`; o `robots.txt` com o bloco gerenciado sai com `charset=utf-8`; o arquivo sem extensão sai sem `Content-Type`. A conferência aceita o tipo com ou sem `charset=utf-8` e recusa outro `charset`. Um arquivo de extensão nova em `public/` para a conferência com erro até o tipo dele entrar na lista.
 - **Conferência contra o código da plataforma (Etapa 3):** com o `wrangler dev` 4.173.1 no lugar do endereço público, 57 dos 58 pedidos passaram. O que reprovou foi o `http://`, porque o servidor local não tem HTTPS. O comando de verdade, rodado antes do primeiro deploy, reprovou nas quatro tentativas com o motivo (o domínio ainda não existe) e saiu com código 1.
 - **Vistos falhando na conferência (Etapa 3):** 47 sabotagens, e nenhum dos 40 testes novos ficou sem falhar uma vez. Entre elas: o corpo comparado só pelo tamanho, o cabeçalho comparado por trecho, o `charset` ignorado, o destino comparado só pelo caminho, o `http://` que redireciona para ele mesmo, a falha de conexão engolida, a repetição desligada, o código de saída sempre 0 e o redirecionamento seguido.
+- **WebKit e a `Cross-Origin-Opener-Policy` (2026-12-19):** um teste do WebKit no CI parou 30 s abrindo o nível 4, com a resposta já entregue pelo servidor e a página em `about:blank`. Medido no runner do CI (WebKit do Playwright 1.66.0), abrindo a página em contexto novo: com o cabeçalho, 95 travamentos em 59.426 aberturas, inclusive numa página mínima só com ele; sem o cabeçalho, nenhum em 66.708. O cabeçalho, da Etapa 1, saiu do site (decisão 9 dos requisitos).
