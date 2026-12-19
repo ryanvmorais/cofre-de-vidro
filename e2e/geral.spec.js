@@ -58,26 +58,52 @@ const servirExemplo = async (page, caminho, corpo, { comCsp = true } = {}) => {
   );
 };
 
+/** O `id` do script inline que o detector põe na página para saber que os avisos chegaram. */
+const SENTINELA = "sentinela-da-csp";
+
 /**
  * Abre uma página contando as violações da CSP que ela dispara. O ouvinte entra antes de
  * qualquer script da página, por `addInitScript`, que a CSP da página não alcança.
+ *
+ * O aviso de violação chega numa tarefa enfileirada, e o WebKit pode disparar o `load` antes dela:
+ * ler a lista logo depois do `load` perderia o aviso. Por isso, depois do `load`, o detector põe
+ * um script inline, a sentinela, que a CSP recusa, e espera o aviso dela. Os avisos chegam na ordem
+ * em que foram enfileirados: quando o da sentinela chega, os da página já chegaram. O aviso da
+ * sentinela fica fora da lista.
  *
  * @param {import("@playwright/test").Page} page A página do teste.
  * @param {string} caminho O endereço a abrir.
  * @returns {Promise<string[]>} As diretivas violadas, com o recurso bloqueado.
  */
 const violacoesDaCsp = async (page, caminho) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((sentinela) => {
     /** @type {string[]} */
     const violacoes = [];
     Object.defineProperty(window, "__violacoes", { value: violacoes });
     document.addEventListener("securitypolicyviolation", (e) => {
+      if (e.target instanceof Element && e.target.id === sentinela) return;
       violacoes.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
-  });
+  }, SENTINELA);
   await page.goto(caminho);
   await page.waitForLoadState("load");
-  return page.evaluate(() => /** @type {string[]} */ (Reflect.get(window, "__violacoes")));
+  return page.evaluate(
+    (id) =>
+      new Promise((pronto) => {
+        const sentinela = document.createElement("script");
+        sentinela.id = id;
+        // Um script inline vazio nem passa pela CSP: a sentinela precisa de algum texto.
+        sentinela.textContent = ";";
+        document.addEventListener("securitypolicyviolation", function ouvir(e) {
+          if (e.target !== sentinela) return;
+          document.removeEventListener("securitypolicyviolation", ouvir);
+          sentinela.remove();
+          pronto(/** @type {string[]} */ (Reflect.get(window, "__violacoes")));
+        });
+        document.body.append(sentinela);
+      }),
+    SENTINELA,
+  );
 };
 
 /**
