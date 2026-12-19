@@ -31,7 +31,8 @@ const CSP_DO_TRABALHADOR =
   "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'";
 
 // Todos os cabeçalhos, menos a CSP. A lista é comparada inteira: um `Cache-Control` a mais, que
-// poderia deixar o navegador reusar uma cópia velha (RF-06), também reprova.
+// poderia deixar o navegador reusar uma cópia velha (RF-06), também reprova, e a volta da
+// `Cross-Origin-Opener-Policy`, com que o WebKit às vezes não abre a página (ADR-4).
 const SEM_CSP = {
   "strict-transport-security": "max-age=31536000",
   "x-content-type-options": "nosniff",
@@ -39,7 +40,6 @@ const SEM_CSP = {
   "permissions-policy":
     "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), " +
     "accelerometer=(), gyroscope=(), magnetometer=()",
-  "cross-origin-opener-policy": "same-origin",
   "cross-origin-resource-policy": "same-origin",
 };
 

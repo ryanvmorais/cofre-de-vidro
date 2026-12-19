@@ -1,15 +1,16 @@
 # Cabeçalhos das respostas do site (spec 003, ADR-4). A hospedagem lê este arquivo e não o serve.
 # A CSP é a da <meta> das páginas mais frame-ancestors, que só vale como cabeçalho. A
-# Permissions-Policy desliga o que o site não usa, e os Cross-Origin-* isolam a janela e impedem
-# outro site de embutir os arquivos. Sem Cache-Control: o padrão da plataforma já revalida a cada
-# visita. Quem lê: scripts/hospedagem.mjs. Quem confere: test/cabecalhos.test.js.
+# Permissions-Policy desliga o que o site não usa, e a Cross-Origin-Resource-Policy impede outro
+# site de embutir os arquivos. Sem Cache-Control: o padrão da plataforma já revalida a cada visita.
+# Sem Cross-Origin-Opener-Policy: com ela, o WebKit às vezes não abre a página e deixa a tela em
+# branco (https://bugs.webkit.org/show_bug.cgi?id=325840).
+# Quem lê: scripts/hospedagem.mjs. Quem confere: test/cabecalhos.test.js.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), accelerometer=(), gyroscope=(), magnetometer=()
-  Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 
 # O Worker do Argon2id segue a CSP da resposta do próprio arquivo, e compilar WebAssembly pede
