@@ -1,0 +1,56 @@
+# Temporário: mede no Linux do CI o que deixa os testes do WebKit instáveis. Sai antes do PR.
+name: Diagnóstico do WebKit
+
+on:
+  push:
+    branches: [test/instaveis-webkit]
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nenhum passo seguinte precisa do token do GitHub; ele não fica no disco.
+          persist-credentials: false
+
+      - name: Instalar o pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Instalar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Instalar as dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar os navegadores
+        # Os três motores do RNF-07, na versão que o @playwright/test do lockfile pede, com as
+        # bibliotecas do sistema que cada um precisa.
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Máquina
+        run: nproc && free -m
+      - name: Custo da Web Crypto
+        run: node .github/diagnostico/subtle.mjs "$PWD" webkit
+      - name: Ataque e câmera, sozinho
+        run: node .github/diagnostico/medir.mjs "$PWD" chromium firefox webkit webkit
+      - name: Ataque e câmera, com a CPU ocupada
+        run: |
+          for i in $(seq "$(nproc)"); do timeout 100 sh -c 'while :; do :; done' & done
+          node .github/diagnostico/medir.mjs "$PWD" webkit webkit
+          wait || true
+      - name: Barra do gerenciador
+        run: node .github/diagnostico/barra.mjs "$PWD" webkit 60
+      - name: Os dois testes repetidos
+        if: always()
+        env:
+          PW_TEST_HTML_REPORT_OPEN: never
+        run: pnpm exec playwright test --project=webkit --repeat-each=25 -g "a 1280 px, aparece quando uma ficha" --reporter=line
