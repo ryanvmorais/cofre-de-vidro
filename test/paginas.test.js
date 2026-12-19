@@ -557,10 +557,15 @@ describe("página licencas.html (RF-13)", () => {
     assert.deepEqual(licencasDiferentes(html, lerDePublico), []);
   });
 
-  it("diz a versão da hash-wasm que o package.json instala", () => {
+  it("diz de onde vem a hash-wasm e a versão que o package.json instala", () => {
     const pacote = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     const versao = pacote.dependencies["hash-wasm"];
-    assert.match(html, new RegExp(`<dd>versão ${versao.replaceAll(".", "\\.")}, só o arquivo`));
+    assert.match(
+      html,
+      new RegExp(
+        `<dd>pacote hash-wasm do npm, versão ${versao.replaceAll(".", "\\.")}, só o arquivo`,
+      ),
+    );
   });
 });
 
