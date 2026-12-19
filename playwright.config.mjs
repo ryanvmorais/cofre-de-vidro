@@ -1,7 +1,7 @@
 /**
  * @file Configuração do Playwright: os testes de `e2e/` num navegador de verdade (spec 002, ADR-7).
  *
- * Cada execução sobe o `e2e/servidor.mjs`, que serve `public/` como a hospedagem fará, e os
+ * Cada execução sobe o `e2e/servidor.mjs`, que serve `public/` como a hospedagem, e os
  * testes só falam com ele. No CI rodam o Chromium, o Firefox e o WebKit (o motor do Safari);
  * localmente, só o Chromium, a menos que `NAVEGADORES=todos` peça os três.
  */

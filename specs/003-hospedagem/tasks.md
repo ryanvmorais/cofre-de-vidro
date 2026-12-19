@@ -1,6 +1,6 @@
 ---
 feature: A hospedagem, com o site no ar num endereço só, os cabeçalhos de segurança, o deploy da main e a conferência do que foi publicado
-status: em andamento
+status: concluído
 date: 2026-12-19
 related:
   - 003-hospedagem/requirements.md
@@ -74,18 +74,18 @@ PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse, #25).
 - [x] `.github/lighthouse/celular.json` e `desktop.json`: `/` e `/nivel-4`, com os dois limites que reprovam. — RF-11, ADR-8
 - [x] `test/deploy.test.js`: as condições do disparo, o ambiente, o segredo só no passo que publica, ações por SHA, `persist-credentials: false`, as versões fixas, a carência igual à do `pnpm-workspace.yaml`, a fila dos deploys, e os limites e endereços do Lighthouse; visto falhando com cada condição retirada. — RF-07, RF-08, RF-11, RNF-05
 - [x] O `CLAUDE.md` e o `docs/stack.md`: o deploy, a conferência, o ambiente e os nomes dos segredos. — RF-13
-- [ ] Antes do merge do 3b: o ambiente `producao` existe, restrito à `main`, com os dois segredos, e o token alcança só uma conta e uma zona. — RF-08, RNF-02, ADR-10
+- [x] Antes do merge do 3b: o ambiente `producao` existe, restrito à `main`, com os dois segredos, e o token alcança só uma conta e uma zona. — RF-08, RNF-02, ADR-10
 - [x] Portão. — Prettier, ESLint e `tsc` verdes; 516 testes no `node:test`; 220 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 4 — O site no ar
 
 Bloqueada por: Etapa 3.
-PR: 1 de 1, mais 2 pequenos do exercício de volta (uma mudança de texto e o revert dela).
+PR: 1 de 1 (#29), mais 2 pequenos do exercício de volta (uma mudança de texto, #27, e o revert dela, #28).
 
-- [ ] Primeiro deploy: o endereço público abre em HTTPS, e a conferência e o Lighthouse passam no run; as medidas vão para as "Notas de implementação" do `design.md`. — RF-01, RF-04, RF-06, RF-10, RF-11
-- [ ] O endereço `*.workers.dev` não serve o site. — RF-01
-- [ ] No navegador, no endereço público: os cinco níveis e o guia funcionam, sem erro de CSP no console e sem pedido a outra origem além do relatório de erro de rede. — RF-05, RNF-01, ADR-11
-- [ ] Os dois caminhos de volta exercitados, cada um conferido com `pnpm hospedagem:conferir`. — RF-09, ADR-10
-- [ ] Os dois README, o `CLAUDE.md` e o `docs/stack.md`: o endereço do site, o que o serve e o relatório de erro de rede. — RF-13, RNF-01, ADR-11
-- [ ] `status: concluído` nos três arquivos e no roadmap do `specs/README.md`. — RF-13
-- [ ] Portão.
+- [x] Primeiro deploy: o endereço público abre em HTTPS, e a conferência e o Lighthouse passam no run; as medidas vão para as "Notas de implementação" do `design.md`. — RF-01, RF-04, RF-06, RF-10, RF-11
+- [x] O endereço `*.workers.dev` não serve o site. — RF-01
+- [x] No navegador, no endereço público: os cinco níveis e o guia funcionam, sem erro de CSP no console e sem pedido a outra origem além do relatório de erro de rede. — RF-05, RNF-01, ADR-11
+- [x] Os dois caminhos de volta exercitados, cada um conferido com `pnpm hospedagem:conferir`. — RF-09, ADR-10
+- [x] Os dois README, o `CLAUDE.md` e o `docs/stack.md`: o endereço do site, o que o serve e o relatório de erro de rede. — RF-13, RNF-01, ADR-11
+- [x] `status: concluído` nos três arquivos e no roadmap do `specs/README.md`. — RF-13
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 516 testes no `node:test`; 220 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.

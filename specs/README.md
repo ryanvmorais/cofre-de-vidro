@@ -44,8 +44,8 @@ Nenhuma fase começa sem a aprovação explícita da anterior.
 
 O site não tem versão numerada. A tabela ganha uma linha quando a spec é aberta.
 
-| Spec                   | Escopo                                                                                                                            | Status       |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| [001](001-fundacao/)   | A fundação: portão de qualidade, guardas do navegador, CI, cadeia de suprimentos, proteção da `main`, hooks, marca e documentação | concluído    |
-| [002](002-site/)       | O site: página inicial, os cinco níveis de cofre, o guia do gerenciador, licenças e página de erro                                | concluído    |
-| [003](003-hospedagem/) | A hospedagem: o site num endereço público, os cabeçalhos de segurança, o deploy da `main` e a conferência do que foi publicado    | em andamento |
+| Spec                   | Escopo                                                                                                                            | Status    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| [001](001-fundacao/)   | A fundação: portão de qualidade, guardas do navegador, CI, cadeia de suprimentos, proteção da `main`, hooks, marca e documentação | concluído |
+| [002](002-site/)       | O site: página inicial, os cinco níveis de cofre, o guia do gerenciador, licenças e página de erro                                | concluído |
+| [003](003-hospedagem/) | A hospedagem: o site num endereço público, os cabeçalhos de segurança, o deploy da `main` e a conferência do que foi publicado    | concluído |

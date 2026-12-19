@@ -1,6 +1,6 @@
 ---
 feature: A hospedagem, com o site no ar num endereço só, os cabeçalhos de segurança, o deploy da main e a conferência do que foi publicado
-status: em andamento
+status: concluído
 date: 2026-12-19
 related:
   - 003-hospedagem/requirements.md
@@ -292,3 +292,8 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 - **`npx --no-install` no passo com segredo (Etapa 3):** usa o `wrangler` que o passo anterior baixou e sai com código 1 se ele faltar, conferido nos dois casos. O `npx --no`, parecido, toma o nome do pacote como valor dele, imprime a versão do npm e sai com código 0: o deploy ficaria verde sem publicar.
 - **Vistos falhando no deploy (Etapa 3):** 67 sabotagens, e nenhum dos 27 testes do `test/deploy.test.js` ficou sem falhar uma vez. Entre elas: cada termo da condição do job retirado, o segredo e o token do GitHub no `env:` do job, a carência zerada e a versão solta num `env:` de dentro, o CI não conferido no disparo à mão, a ação por tag, a fila retirada, a ponta da `main` invertida e a conferência com `|| true`.
 - **WebKit e a `Cross-Origin-Opener-Policy` (2026-12-19):** um teste do WebKit no CI parou 30 s abrindo o nível 4, com a resposta já entregue pelo servidor e a página em `about:blank`. Medido no runner do CI (WebKit do Playwright 1.66.0), abrindo a página em contexto novo: com o cabeçalho, 95 travamentos em 59.426 aberturas, inclusive numa página mínima só com ele; sem o cabeçalho, nenhum em 66.708. O cabeçalho, da Etapa 1, saiu do site (decisão 9 dos requisitos).
+- **Primeiro deploy (Etapa 4):** em 2026-12-19, do commit 87f67f0. A conferência passou na terceira tentativa de quatro: nas duas primeiras, o domínio recém-criado ainda não respondia no DNS.
+- **Medida do Lighthouse no endereço público (Etapa 4):** Lighthouse 13.8.0, a rodada representativa de três. A inicial pesou 80,7 kB no celular e 80,8 kB no desktop; a do nível 4, 116,3 kB e 116,1 kB. Nas quatro medições, acessibilidade e boas práticas em 100 e SEO em 92; desempenho em 99 na inicial no celular e em 100 no resto. O maior elemento da tela aparece em 0,9 s no celular e em 0,3 s no desktop.
+- **O site no ar, no navegador (Etapa 4):** os testes de `e2e/` rodaram contra o endereço público, num Windows, menos o `e2e/enderecos.spec.js`, que fala HTTP sem TLS com o servidor local (a conferência cobre os mesmos endereços). No Chromium e no Firefox, todos passaram: os cinco níveis, o guia, nenhum erro de CSP no console e nenhum pedido a outra origem. No WebKit, falharam 12: nove do nível 3, por tempo, e três de foco pelo Tab, que falham igual no servidor local do Windows e passam no CI, no Linux.
+- **O `workers.dev` (Etapa 4):** o endereço de produção e o das versões prévias estão desligados e respondem 404 com um erro da própria plataforma, sem nada do site.
+- **Os dois caminhos de volta (Etapa 4):** exercitados em 2026-12-19 com uma palavra a mais na descrição do `404.html` (#27). O retorno de versão da plataforma pôs a versão anterior no ar em segundos: a conferência passou contra o commit dela e reprovou contra o do #27, pelos bytes da página de erro. Com a versão do #27 de volta ao ar, o revert (#28) entrou na `main`, o deploy republicou o estado anterior e a conferência passou contra a `main`.
