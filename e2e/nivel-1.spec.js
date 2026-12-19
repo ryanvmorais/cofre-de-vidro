@@ -56,7 +56,7 @@ test.describe("nível 1: levar um arquivo", () => {
 
   for (const arquivo of ARQUIVOS) {
     test(`levar ${arquivo.nome} abre o cofre e mostra o papel dele`, async ({ page }) => {
-      await page.goto("/nivel-1.html");
+      await page.goto("/nivel-1");
       // Exato: "bolo.txt" também está no rótulo do disfarce "Trocar o nome para bolo.txt".
       await page.getByLabel(arquivo.nome, { exact: true }).check();
       const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
@@ -79,7 +79,7 @@ test.describe("nível 1: levar um arquivo", () => {
   }
 
   test("trocar de arquivo depois de abrir fecha o cofre de novo", async ({ page }) => {
-    await page.goto("/nivel-1.html");
+    await page.goto("/nivel-1");
     await page.getByRole("button", { name: "Levar este arquivo" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
     await page.getByLabel("bolo.txt", { exact: true }).check();
@@ -96,7 +96,7 @@ test.describe("nível 1: esconder o arquivo", () => {
   test.use({ reducedMotion: "reduce" });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto("/nivel-1.html");
+    await page.goto("/nivel-1");
     await page.getByRole("button", { name: "2. Esconder" }).click();
     await expect(page.getByRole("button", { name: "2. Esconder" })).toHaveAttribute(
       "aria-pressed",
@@ -169,7 +169,7 @@ test.describe("nível 1: câmera lenta", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("mostra a busca arquivo a arquivo, e o botão pula para o fim", async ({ page }) => {
-    await page.goto("/nivel-1.html");
+    await page.goto("/nivel-1");
     await page.getByRole("button", { name: "2. Esconder" }).click();
     await page.getByLabel("Misturar com 5.000 arquivos").check();
     await page.getByRole("button", { name: "Esconder e deixar procurar" }).click();
@@ -188,7 +188,7 @@ test.describe("nível 1: câmera lenta", () => {
 test("sem JavaScript, o botão fica desabilitado e o status avisa (RF-02)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const page = await contexto.newPage();
-  await page.goto("/nivel-1.html");
+  await page.goto("/nivel-1");
   await expect(page.getByRole("button", { name: "Levar este arquivo" })).toBeDisabled();
   // Pelo texto desenhado: com o JavaScript desligado por emulação, o Chromium do Playwright mostra
   // o <noscript>, mas o deixa fora do textContent do parágrafo.

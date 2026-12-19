@@ -25,6 +25,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { enderecoDe } from "../scripts/hospedagem.mjs";
+
 // ---------------------------------------------------------------------------
 // ARQUIVOS E CONTRATO
 // ---------------------------------------------------------------------------
@@ -312,7 +314,7 @@ const camposDeTexto = (html) =>
  * `aria-current`, e uma página copiada de outra levaria a marca errada sem este detector.
  *
  * @param {string} html O HTML da página.
- * @param {string} endereco O endereço da própria página, como `/nivel-2.html` ou `/`.
+ * @param {string} endereco O endereço da própria página, como `/nivel-2` ou `/`.
  * @returns {string[]} O `href` de cada link marcado como atual que aponta para outro lugar.
  */
 const atuaisDeOutraPagina = (html, endereco) =>
@@ -519,7 +521,7 @@ for (const [nome, html] of HTML) {
     });
 
     it("marca como atual só o link da própria página (ADR-3)", () => {
-      assert.deepEqual(atuaisDeOutraPagina(html, nome === "index.html" ? "/" : `/${nome}`), []);
+      assert.deepEqual(atuaisDeOutraPagina(html, enderecoDe(nome)), []);
     });
 
     it("mostra cada trecho de código igual ao arquivo Python que ele aponta (RF-04)", () => {
@@ -704,10 +706,10 @@ describe("detectores das páginas", () => {
   });
 
   it("acham o aria-current que aponta para outra página, mas aceitam o da própria", () => {
-    const pagina = `<a href="/nivel-2.html" aria-current="page">Base64</a><a href="/">Início</a>`;
-    assert.deepEqual(atuaisDeOutraPagina(pagina, "/nivel-2.html"), []);
+    const pagina = `<a href="/nivel-2" aria-current="page">Base64</a><a href="/">Início</a>`;
+    assert.deepEqual(atuaisDeOutraPagina(pagina, "/nivel-2"), []);
     const copiada = pagina.replace('href="/"', 'href="/" aria-current="page"');
-    assert.deepEqual(atuaisDeOutraPagina(copiada, "/nivel-2.html"), ["/"]);
+    assert.deepEqual(atuaisDeOutraPagina(copiada, "/nivel-2"), ["/"]);
     assert.deepEqual(atuaisDeOutraPagina(`<span aria-current="step">x</span>`, "/"), [
       "<span> sem href",
     ]);

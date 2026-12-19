@@ -73,7 +73,7 @@ test.describe("nível 2: abrir o cofre", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("testar senhas não abre: o Base64 não usa chave", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     await expect(page.locator("#contagem")).toHaveText("328 letras embaralhadas");
     await page.getByLabel("Testar senhas, uma a uma").check();
@@ -88,7 +88,7 @@ test.describe("nível 2: abrir o cofre", () => {
   });
 
   test("desfazer o Base64 abre o cofre sem pedir senha", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     // Fechado, o papel não mostra senha nenhuma: é o que torna o "abre" abaixo uma mudança.
     for (const senha of SENHAS) await expect(folha).not.toContainText(senha);
@@ -105,7 +105,7 @@ test.describe("nível 2: abrir o cofre", () => {
   test("o resultado sai na região de status do cofre, que o leitor de tela anuncia", async ({
     page,
   }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await expect(page.locator("#status")).toHaveRole("status");
     await expect(page.locator("#status")).toHaveText("Repare na tranca antes de escolher.");
   });
@@ -113,7 +113,7 @@ test.describe("nível 2: abrir o cofre", () => {
   test("voltar à etapa 1 reescreve a introdução: o Base64 guarda, não embaralha", async ({
     page,
   }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await page.getByRole("button", { name: "2. Disfarçar" }).click();
     await expect(page.locator("#intro")).toHaveText(/^Agora o arquivo é seu\./);
     await page.getByRole("button", { name: "1. Atacar" }).click();
@@ -123,7 +123,7 @@ test.describe("nível 2: abrir o cofre", () => {
   });
 
   test("trocar de escolha depois de abrir fecha e embaralha de novo", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     await page.getByLabel("Desfazer o Base64").check();
     await page.getByRole("button", { name: "Abrir o cofre" }).click();
@@ -143,7 +143,7 @@ test.describe("nível 2: disfarçar o arquivo", () => {
   test.use({ reducedMotion: "reduce" });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await page.getByRole("button", { name: "2. Disfarçar" }).click();
     await expect(page.getByRole("button", { name: "2. Disfarçar" })).toHaveAttribute(
       "aria-pressed",
@@ -176,7 +176,7 @@ test.describe("nível 2: disfarçar o arquivo", () => {
 test.describe("nível 2: os bits", () => {
   for (const { palavra, bits, saida } of PALAVRAS) {
     test(`${palavra} mostra os mesmos 24 bits em três letras e em ${saida}`, async ({ page }) => {
-      await page.goto("/nivel-2.html");
+      await page.goto("/nivel-2");
       // Começa por outra palavra, para o clique em "Sol" também mudar alguma coisa.
       const outra = palavra === "Sol" ? "Mar" : "Sol";
       await page.getByRole("button", { name: outra, exact: true }).click();
@@ -202,7 +202,7 @@ test.describe("nível 2: os bits", () => {
   }
 
   test("cada bit do Base64 leva a cor da letra de onde veio", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await page.getByRole("button", { name: "Rio", exact: true }).click();
     const origens = await page
       .locator(".fileira.quatro i")
@@ -219,7 +219,7 @@ test.describe("nível 2: animação", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("mostra cada passo do atacante no visor, e o botão pula para o fim", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await page.getByRole("button", { name: "2. Disfarçar" }).click();
     await page.getByLabel("De trás para a frente, em Base64").check();
     await page.getByRole("button", { name: "Disfarçar e deixar atacar" }).click();
@@ -236,7 +236,7 @@ test.describe("nível 2: animação", () => {
   });
 
   test("o pulo chega ao fim antes de mostrar todos os passos", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     await page.getByRole("button", { name: "2. Disfarçar" }).click();
     await page.getByLabel("Base64 duas vezes").check();
     await page.getByRole("button", { name: "Disfarçar e deixar atacar" }).click();
@@ -249,7 +249,7 @@ test.describe("nível 2: animação", () => {
   });
 
   test("as senhas aparecem no papel aos poucos depois de abrir", async ({ page }) => {
-    await page.goto("/nivel-2.html");
+    await page.goto("/nivel-2");
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
     await page.getByLabel("Desfazer o Base64").check();
     await page.getByRole("button", { name: "Abrir o cofre" }).click();
@@ -263,7 +263,7 @@ test.describe("nível 2: animação", () => {
 test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {
   const contexto = await browser.newContext({ javaScriptEnabled: false });
   const page = await contexto.newPage();
-  await page.goto("/nivel-2.html");
+  await page.goto("/nivel-2");
   await expect(page.getByRole("button", { name: "Abrir o cofre" })).toBeDisabled();
   // Pelo texto desenhado: com o JavaScript desligado por emulação, o Chromium do Playwright mostra
   // o <noscript>, mas o deixa fora do textContent do parágrafo.

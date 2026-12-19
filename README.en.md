@@ -41,7 +41,9 @@ cd cofre-de-vidro
 node e2e/servidor.mjs
 ```
 
-Then open http://127.0.0.1:4173/ in the browser. The server only listens on your own computer and returns the error page for an address that leads to no page, as the hosting will.
+Then open http://127.0.0.1:4173/ in the browser. The server only listens on your own computer and returns the error page for an address that leads to no page.
+
+Page addresses have no `.html` (`/nivel-1`), and the address with `.html` redirects to the one without it. To view the site, use the repository's server: a static server that only delivers the file with the exact name does not follow the links between pages.
 
 ## What it guarantees
 

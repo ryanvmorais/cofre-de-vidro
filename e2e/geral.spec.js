@@ -18,6 +18,8 @@ import { readdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { enderecoDe } from "../scripts/hospedagem.mjs";
+
 // ---------------------------------------------------------------------------
 // AS PÁGINAS
 // ---------------------------------------------------------------------------
@@ -25,7 +27,7 @@ import { expect, test } from "@playwright/test";
 // Toda página de public/, com o endereço que o servidor usa para ela.
 const PAGINAS = readdirSync(new URL("../public/", import.meta.url))
   .filter((nome) => nome.endsWith(".html"))
-  .map((nome) => (nome === "index.html" ? "/" : `/${nome}`));
+  .map(enderecoDe);
 
 // As regras da WCAG 2.2 até o nível AA que o axe confere (RNF-05).
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

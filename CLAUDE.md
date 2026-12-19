@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, com o Argon2id da `hash-wasm` (WebAssembly) copiado para `public/vendor/`; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) concluída; o site ainda não está publicado. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O que cada etapa entregou está no `specs/002-site/tasks.md`, e onde o site difere do texto dos requisitos, na seção "Desvios" do `specs/002-site/design.md`.
+Estado atual: spec 002 (o site) concluída e spec 003 (a hospedagem) em andamento; o site ainda não está publicado. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O que cada etapa entregou está no `specs/002-site/tasks.md`, e onde o site difere do texto dos requisitos, na seção "Desvios" do `specs/002-site/design.md`.
 
 ## Comandos comuns
 
@@ -36,7 +36,7 @@ NAVEGADORES=todos pnpm test:navegador
 # Copia o Argon2id e a licença da hash-wasm para public/vendor/ (depois de cada bump dela)
 pnpm vendor
 
-# Serve public/ em http://127.0.0.1:4173/ (o 404.html a endereço desconhecido)
+# Serve public/ em http://127.0.0.1:4173/ (a página atende sem .html; o 404.html a endereço desconhecido)
 node e2e/servidor.mjs
 ```
 
@@ -77,6 +77,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | o que `public/**` pode fazer (DOM, rede, `eval`)    | o bloco de `public/**` em `eslint.config.mjs` e `test/guardas-lint.test.js`                     |
 | uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js`, `e2e/links.spec.js` e os ADR-3, 8 e 10 da spec 002 |
+| o endereço de uma página ou um link interno         | `scripts/hospedagem.mjs`, `e2e/enderecos.spec.js`, `e2e/links.spec.js` e o ADR-3 da spec 003    |
 | o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |

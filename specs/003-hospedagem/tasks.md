@@ -1,6 +1,6 @@
 ---
 feature: A hospedagem, com o site no ar num endereço só, os cabeçalhos de segurança, o deploy da main e a conferência do que foi publicado
-status: aprovado
+status: em andamento
 date: 2026-12-19
 related:
   - 003-hospedagem/requirements.md
@@ -27,16 +27,16 @@ cd python && uv sync --locked && uv run ruff check && uv run ruff format --check
 ## Etapa 0 — Endereços sem `.html`
 
 Bloqueada por: nenhuma.
-PR: 1 de 1.
+PR: 1 de 1 (#20).
 
-- [ ] `scripts/hospedagem.mjs`: `enderecoDe`, com `test/hospedagem.test.js` (a raiz, uma página, uma folha de estilo, um arquivo sem extensão). — RF-02, ADR-3
-- [ ] `e2e/servidor.mjs`: a página sem `.html`, o 307 do endereço com `.html` (com a busca mantida) e o 404 no resto; tipos `.xml` e arquivo sem extensão. `e2e/enderecos.spec.js` confere cada caso por HTTP, incluído um caminho com `//` e outro com `..`; visto falhando com o redirecionamento montado a partir do texto do pedido. — RF-02, RF-03, ADR-3
-- [ ] `public/*.html`: todo link interno sem `.html`. — RF-02
-- [ ] `e2e/links.spec.js`: pede cada destino sem seguir redirecionamento; o controle positivo ganha um link com `.html`; visto falhando com um link do rodapé de volta ao `.html`. — RF-02
-- [ ] `e2e/*.spec.js`: as páginas abertas pelos endereços novos, com a lista de páginas vinda de `enderecoDe`. — RF-02, RNF-04
-- [ ] As nove páginas iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-06
-- [ ] Os dois README, o `CLAUDE.md` e o `CONTRIBUTING.md`: os endereços novos e o servidor do repositório para ver o site localmente. — RF-13, ADR-3
-- [ ] Portão.
+- [x] `scripts/hospedagem.mjs`: `enderecoDe`, com `test/hospedagem.test.js` (a raiz, uma página, uma folha de estilo, um arquivo sem extensão). — RF-02, ADR-3
+- [x] `e2e/servidor.mjs`: a página sem `.html`, o 307 do endereço com `.html` (com a busca mantida) e o 404 no resto; tipos `.xml` e arquivo sem extensão. `e2e/enderecos.spec.js` confere cada caso por HTTP, incluído um caminho com `//` e outro com `..`; visto falhando com o redirecionamento montado a partir do texto do pedido. — RF-02, RF-03, ADR-3
+- [x] `public/*.html`: todo link interno sem `.html`. — RF-02
+- [x] `e2e/links.spec.js`: pede cada destino sem seguir redirecionamento; o controle positivo ganha um link com `.html`; visto falhando com um link do rodapé de volta ao `.html`. — RF-02
+- [x] `e2e/*.spec.js`: as páginas abertas pelos endereços novos, com a lista de páginas vinda de `enderecoDe`. — RF-02, RNF-04
+- [x] As nove páginas iguais ao desenho de referência, a 390 e 1280 px, nos dois temas, elemento por elemento. — RNF-06
+- [x] Os dois README, o `CLAUDE.md` e o `CONTRIBUTING.md`: os endereços novos e o servidor do repositório para ver o site localmente. — RF-13, ADR-3
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 389 testes no `node:test`; 214 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 1 — Cabeçalhos de segurança
 

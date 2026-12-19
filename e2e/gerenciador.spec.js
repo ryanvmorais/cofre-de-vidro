@@ -87,7 +87,7 @@ const conferir = async (page, esperadas, visor) => {
 
 test.describe("gerenciador: as perguntas", () => {
   test("abre sem resposta, com o visor em ? e o convite no status", async ({ page }) => {
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     await conferir(page, {}, "?");
     await expect(page.locator("#contagem")).toHaveText("0 de 6 respondidas");
     await expect(page.getByRole("status")).toHaveText(STATUS_INICIAL);
@@ -95,7 +95,7 @@ test.describe("gerenciador: as perguntas", () => {
   });
 
   test("cada resposta muda a ficha dela e o visor conta os sim", async ({ page }) => {
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
 
     await responder(page, "auditoria", "sim");
     await conferir(page, { auditoria: "sim" }, "1 de 6");
@@ -114,7 +114,7 @@ test.describe("gerenciador: as perguntas", () => {
   });
 
   test("o status cita cada pergunta com não pelo texto dela na página", async ({ page }) => {
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     for (const pergunta of PERGUNTAS) {
       await responder(page, pergunta, "nao");
       const ponto = LEGENDAS[pergunta].replace(/\?$/, "");
@@ -124,7 +124,7 @@ test.describe("gerenciador: as perguntas", () => {
   });
 
   test("seis sim levam aos passos para mudar", async ({ page }) => {
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     for (const pergunta of PERGUNTAS) await responder(page, pergunta, "sim");
 
     await conferir(page, Object.fromEntries(PERGUNTAS.map((p) => [p, "sim"])), "6 de 6");
@@ -137,7 +137,7 @@ test.describe("gerenciador: as perguntas", () => {
   test("limpar volta tudo ao início, com o convite no status, e leva o foco à primeira pergunta", async ({
     page,
   }) => {
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     await responder(page, "auditoria", "sim");
     await responder(page, "exportar", "nao");
     const limpar = page.getByRole("button", { name: "Limpar as respostas" });
@@ -160,7 +160,7 @@ test.describe("gerenciador: as perguntas", () => {
   }) => {
     const contexto = await browser.newContext({ javaScriptEnabled: false });
     const page = await contexto.newPage();
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     for (const legenda of Object.values(LEGENDAS)) {
       await expect(page.getByRole("group", { name: legenda })).toBeVisible();
     }
@@ -206,7 +206,7 @@ test.describe("gerenciador: a barra presa no pé", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     const barra = page.locator(".placar-fixo");
     await expect(barra).toBeHidden();
 
@@ -227,7 +227,7 @@ test.describe("gerenciador: a barra presa no pé", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/gerenciador.html");
+    await page.goto("/gerenciador");
     const barra = page.locator(".placar-fixo");
     await expect(barra).toBeHidden();
 

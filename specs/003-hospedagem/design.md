@@ -1,6 +1,6 @@
 ---
 feature: A hospedagem, com o site no ar num endereço só, os cabeçalhos de segurança, o deploy da main e a conferência do que foi publicado
-status: aprovado
+status: em andamento
 date: 2026-12-19
 related:
   - 003-hospedagem/requirements.md
@@ -268,3 +268,9 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 **Vistos falhando.** Sem a regra do Worker no `_headers`, o ataque do nível 4 tem de falhar no navegador. Com um link de volta ao `.html`, o `e2e/links.spec.js` tem de acusar. Com uma página a menos no mapa, o teste do mapa tem de acusar. Cada condição do `deploy.yml` é retirada uma vez.
 
 **Antes do primeiro deploy.** O `wrangler deploy --dry-run` roda localmente contra o `wrangler.json`, na versão fixada no workflow.
+
+## Notas de implementação
+
+- **Servidor local (Etapa 0):** compara o caminho pedido, só decodificado, com a lista de arquivos de `public/`, sem normalizar `..` nem `//`. Por isso um caminho que sairia da pasta, ou que começa com `//`, não casa com nada e recebe o 404. O nome também diferencia maiúsculas de minúsculas em qualquer sistema.
+- **Comparação da Etapa 0:** as nove páginas ficaram iguais ao desenho de referência em 40 pares (390 e 1280 px, temas claro e escuro, e o menu aberto da inicial), elemento por elemento. Os controles positivos reprovaram: um link do rodapé deslocado 7 px e um link do texto com outra cor.
+- **Vistos falhando na Etapa 0:** 25 sabotagens, cada uma reprovou o teste que a guarda, e nenhum teste do `e2e/enderecos.spec.js` ficou sem falhar uma vez. Entre elas: a raiz e o `.html` no meio do nome em `enderecoDe`, o redirecionamento montado a partir do texto do pedido, a busca perdida, o 404 com status 200, o `..` que sai de `public/`, um link do rodapé de volta ao `.html` e o detector de links seguindo o redirecionamento.
