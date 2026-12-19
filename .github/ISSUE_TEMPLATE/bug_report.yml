@@ -1,0 +1,57 @@
+# Formulário de bug: lido pelo GitHub ao abrir uma issue nova.
+# O PR que corrige fecha a issue com "Closes #N".
+name: "Relatar um erro"
+description: "Algo no site não funciona como deveria, ou um texto está errado"
+labels:
+  - "bug"
+body:
+  # Um parágrafo por linha: assim a quebra do arquivo não vira quebra no formulário.
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar. Um texto explicativo errado também é um erro, e vai aqui. Os cofres do site são fracos de propósito: conseguir abri-los não é erro.
+
+        **Nunca cole uma senha em uso**, nem um hash ou um cofre de verdade, seu ou de outra pessoa. Use só senhas, contas e nomes inventados.
+
+        Uma vulnerabilidade no próprio Cofre de Vidro (por exemplo, algo digitado na página saindo do navegador) **não** é issue pública: veja no [SECURITY.md](https://github.com/ryanvmorais/cofre-de-vidro/blob/main/SECURITY.md) como relatar em privado.
+
+  - type: input
+    id: pagina
+    attributes:
+      label: "Em que página"
+      description: "O nome ou o endereço da página."
+      placeholder: "Nível 3, ou /nivel-3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: o-que-acontece
+    attributes:
+      label: "O que acontece"
+      description: "O comportamento errado que você viu. Num texto errado, copie o trecho."
+    validations:
+      required: true
+
+  - type: textarea
+    id: o-que-deveria
+    attributes:
+      label: "O que deveria acontecer"
+      description: "Num texto errado, diga o que seria o certo e, se puder, uma fonte."
+    validations:
+      required: true
+
+  - type: textarea
+    id: como-reproduzir
+    attributes:
+      label: "Como reproduzir"
+      description: "Opcional num texto errado. O que você fez na página, passo a passo."
+      placeholder: |
+        1. Abri o nível ...
+        2. Cliquei em ...
+        3. ...
+
+  - type: textarea
+    id: ambiente
+    attributes:
+      label: "Ambiente"
+      description: "Opcional. Navegador e versão, sistema operacional, celular ou computador e, se você usa, o leitor de tela."
