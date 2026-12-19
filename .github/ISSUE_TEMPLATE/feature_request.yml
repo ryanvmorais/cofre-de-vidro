@@ -1,0 +1,28 @@
+# Formulário de ideia: lido pelo GitHub ao abrir uma issue nova.
+# Uma ideia grande, se aceita, vira spec em specs/ antes de ser construída.
+name: "Sugerir uma ideia"
+description: "Sugira algo que o site deveria ensinar, mostrar ou fazer"
+labels:
+  - "enhancement"
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: "O problema"
+      description: "O que você queria aprender ou fazer no site, e o que faltou ou atrapalhou?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: ideia
+    attributes:
+      label: "O que você gostaria"
+      description: "Como você imagina isso na página. O site roda inteiro no navegador: nada do que a pessoa digita sai dele nem fica guardado."
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: "Alternativas"
+      description: "Opcional. Outras soluções em que você pensou, ou outro material que explica bem o assunto."

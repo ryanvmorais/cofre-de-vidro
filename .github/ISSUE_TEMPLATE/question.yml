@@ -1,0 +1,26 @@
+# Formulário de dúvida: lido pelo GitHub ao abrir uma issue nova.
+# É o canal que o CONTRIBUTING.md indica para dúvidas.
+name: "Tirar uma dúvida"
+description: "Algo que o site explica não ficou claro, ou você travou ao rodar o projeto"
+labels:
+  - "question"
+body:
+  # Um parágrafo por linha: assim a quebra do arquivo não vira quebra no formulário.
+  - type: markdown
+    attributes:
+      value: |
+        **Nunca escreva aqui uma senha que você usa**, nem para perguntar se ela é boa: esta issue é pública. Use uma senha inventada, parecida no formato.
+
+  - type: textarea
+    id: duvida
+    attributes:
+      label: "Sua dúvida"
+      description: "Explique com as suas palavras o que não ficou claro."
+    validations:
+      required: true
+
+  - type: textarea
+    id: contexto
+    attributes:
+      label: "Onde ela surgiu"
+      description: "Opcional. A página e o trecho do texto ou, ao rodar o projeto, o comando e a mensagem de erro."
