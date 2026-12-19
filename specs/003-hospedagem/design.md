@@ -36,7 +36,7 @@ Nenhuma tela muda. As páginas mudam só no destino dos links e no `<head>`.
 | `public/_headers`                                 | Novo. Cabeçalhos de toda resposta e a exceção do Worker (ADR-4). A plataforma o lê e não o serve                             |
 | `public/robots.txt`, `public/sitemap.xml`         | Novos. Descoberta (ADR-9)                                                                                                    |
 | `public/*.html`                                   | Links internos sem `.html` (ADR-3); `canonical`, `og:url` e `og:image` absolutos (ADR-9)                                     |
-| `scripts/hospedagem.mjs`                          | Novo. As regras da hospedagem em funções puras: o endereço de cada arquivo e os cabeçalhos de cada caminho (ADR-5)           |
+| `scripts/hospedagem.mjs`                          | Novo. As regras da hospedagem: os arquivos servidos, o endereço de cada um e os cabeçalhos de cada caminho (ADR-5)           |
 | `scripts/conferir-hospedagem.mjs`                 | Novo. Compara o endereço público com `public/` (ADR-7)                                                                       |
 | `e2e/servidor.mjs`                                | Responde com os endereços, os redirecionamentos e os cabeçalhos da hospedagem                                                |
 | `.github/workflows/deploy.yml`                    | Novo. Publica, confere e mede (ADR-6)                                                                                        |
@@ -89,8 +89,9 @@ A plataforma une com vírgula os valores de duas regras que definem o mesmo cabe
 
 ### Regras da hospedagem (`scripts/hospedagem.mjs`)
 
-Funções puras, usadas pelo servidor local, pela conferência e pelos testes:
+Usadas pelo servidor local, pela conferência e pelos testes. Só a primeira lê o disco; as outras são funções puras:
 
+- **`arquivosServidos(pasta)`**: os arquivos de `public/`, menos o `_headers`.
 - **`enderecoDe(arquivo)`**: o endereço de um arquivo de `public/`. `index.html` vira `/`, `nivel-1.html` vira `/nivel-1`, e o resto fica com o próprio caminho.
 - **`origemPublica(configuracao)`**: a origem do site, montada da rota do `wrangler.json` (ADR-2). Com `enderecoDe`, dá o endereço absoluto de um arquivo.
 - **`lerRegras(texto)`**: as regras do `_headers`, na ordem em que a plataforma as aplica. Recusa com erro o que não sabe interpretar (ADR-5).
@@ -282,3 +283,6 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 - **Versão do `wrangler` (Etapa 2):** 4.173.1, publicada em 2026-12-10, a mais nova com mais de 7 dias em 2026-12-19. O `--dry-run` dela aceita o `wrangler.json` e recusa um valor errado nele, mas não lê o `_headers`: uma linha inválida passou sem aviso. O `wrangler dev` lê, aceitou as duas regras do site e acusou a linha inválida.
 - **A plataforma, conferida no `wrangler dev` (Etapa 2):** a página sem `.html`, o 307 com a busca mantida, o 404 com os bytes do `404.html` (também para `/_headers` e em subpasta) e os cabeçalhos respondem como no servidor local. Duas diferenças contam para a conferência da Etapa 3: o 307 também leva os cabeçalhos do `_headers`, e o arquivo sem extensão sai sem `Content-Type`.
 - **Vistos falhando na Etapa 2:** 41 sabotagens, e nenhum teste novo ou mudado ficou sem falhar uma vez. Entre elas: o `workers_dev` ligado, um `main` a mais, a rota trocada, o `canonical` e o `og:url` de outra página, um `<link>` externo que não é `canonical`, o `noindex` retirado da página de erro, uma página fora do mapa, a de erro dentro dele e um `Disallow` no `robots.txt`.
+- **Os tipos que a plataforma manda (Etapa 3):** conferidos em 2026-12-19 num site já publicado nela. As páginas, as folhas e os módulos saem sem `charset`; o `robots.txt` com o bloco gerenciado sai com `charset=utf-8`; o arquivo sem extensão sai sem `Content-Type`. A conferência aceita o tipo com ou sem `charset=utf-8` e recusa outro `charset`. Um arquivo de extensão nova em `public/` para a conferência com erro até o tipo dele entrar na lista.
+- **Conferência contra o código da plataforma (Etapa 3):** com o `wrangler dev` 4.173.1 no lugar do endereço público, 57 dos 58 pedidos passaram. O que reprovou foi o `http://`, porque o servidor local não tem HTTPS. O comando de verdade, rodado antes do primeiro deploy, reprovou nas quatro tentativas com o motivo (o domínio ainda não existe) e saiu com código 1.
+- **Vistos falhando na conferência (Etapa 3):** 47 sabotagens, e nenhum dos 40 testes novos ficou sem falhar uma vez. Entre elas: o corpo comparado só pelo tamanho, o cabeçalho comparado por trecho, o `charset` ignorado, o destino comparado só pelo caminho, o `http://` que redireciona para ele mesmo, a falha de conexão engolida, a repetição desligada, o código de saída sempre 0 e o redirecionamento seguido.

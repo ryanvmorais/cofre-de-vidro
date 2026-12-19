@@ -13,12 +13,12 @@
 
 // @ts-check
 
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { extname, join, relative, sep } from "node:path";
+import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cabecalhosDe, enderecoDe, lerRegras } from "../scripts/hospedagem.mjs";
+import { arquivosServidos, cabecalhosDe, enderecoDe, lerRegras } from "../scripts/hospedagem.mjs";
 
 // ---------------------------------------------------------------------------
 // CONFIGURAÇÃO
@@ -26,9 +26,6 @@ import { cabecalhosDe, enderecoDe, lerRegras } from "../scripts/hospedagem.mjs";
 
 // Relativo a este arquivo (e não ao diretório atual), para o servidor subir de qualquer pasta.
 const PUBLICO = fileURLToPath(new URL("../public/", import.meta.url));
-
-// O arquivo dos cabeçalhos, que a hospedagem lê e não serve.
-const CABECALHOS = "_headers";
 
 // Só os tipos que o site serve; o arquivo sem extensão (uma licença) ou de extensão desconhecida
 // vai como binário genérico.
@@ -48,20 +45,6 @@ const TIPOS = {
 // ---------------------------------------------------------------------------
 // RESPOSTA
 // ---------------------------------------------------------------------------
-
-/**
- * Lista os arquivos de `public/` que a hospedagem serve. Roda a cada pedido, para um arquivo
- * criado com o servidor no ar aparecer sem reiniciá-lo.
- *
- * @returns {Promise<string[]>} Os caminhos a partir de `public/`, com `/`, como `css/site.css`.
- */
-const listarArquivos = async () => {
-  const itens = await readdir(PUBLICO, { recursive: true, withFileTypes: true });
-  return itens
-    .filter((item) => item.isFile())
-    .map((item) => relative(PUBLICO, join(item.parentPath, item.name)).replaceAll(sep, "/"))
-    .filter((nome) => nome !== CABECALHOS);
-};
 
 /**
  * Separa o caminho e a busca do texto de um pedido, sem normalizar nada: o caminho só serve para
@@ -90,10 +73,12 @@ const separar = (pedido) => {
 export const criarServidor = () =>
   createServer(async (pedido, resposta) => {
     const { caminho, busca } = separar(pedido.url ?? "/");
-    const arquivos = await listarArquivos();
+    // Listados a cada pedido, para um arquivo criado com o servidor no ar aparecer sem
+    // reiniciá-lo.
+    const arquivos = await arquivosServidos(PUBLICO);
     // Lido a cada pedido, como a lista. Um `_headers` com erro derruba o servidor com a mensagem:
     // responder sem os cabeçalhos esconderia o erro.
-    const regras = lerRegras(await readFile(join(PUBLICO, CABECALHOS), "utf8"));
+    const regras = lerRegras(await readFile(join(PUBLICO, "_headers"), "utf8"));
     const cabecalhos = cabecalhosDe(regras, caminho ?? "/");
 
     // 1. O endereço de um arquivo.

@@ -1,12 +1,35 @@
 /**
- * @file As regras da hospedagem em funções puras (spec 003).
+ * @file As regras da hospedagem (spec 003), em funções puras, menos a que lista `public/`.
  *
  * A hospedagem dá a cada página um endereço sem `.html` (ADR-3) e a cada resposta os cabeçalhos do
- * `public/_headers` (ADR-4). O servidor local e os testes usam as regras daqui, para responder e
- * conferir o mesmo que ela. A origem do site sai da rota do `wrangler.json` (ADR-2).
+ * `public/_headers` (ADR-4). O servidor local, a conferência do site no ar e os testes usam as
+ * regras daqui, para responder e conferir o mesmo que ela. A origem do site sai da rota do
+ * `wrangler.json` (ADR-2).
  */
 
 // @ts-check
+
+import { readdir } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+
+// ---------------------------------------------------------------------------
+// ARQUIVOS
+// ---------------------------------------------------------------------------
+
+/**
+ * Lista os arquivos que a hospedagem serve: todos os da pasta, menos o `_headers`, que ela lê e não
+ * serve.
+ *
+ * @param {string} pasta A pasta `public/`.
+ * @returns {Promise<string[]>} Os caminhos a partir dela, com `/`, como `css/site.css`.
+ */
+export const arquivosServidos = async (pasta) => {
+  const itens = await readdir(pasta, { recursive: true, withFileTypes: true });
+  return itens
+    .filter((item) => item.isFile())
+    .map((item) => relative(pasta, join(item.parentPath, item.name)).replaceAll(sep, "/"))
+    .filter((nome) => nome !== "_headers");
+};
 
 // ---------------------------------------------------------------------------
 // ENDEREÇOS

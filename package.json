@@ -17,7 +17,8 @@
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "test:navegador": "playwright test",
-    "vendor": "node scripts/vendor.mjs"
+    "vendor": "node scripts/vendor.mjs",
+    "hospedagem:conferir": "node scripts/conferir-hospedagem.mjs"
   },
   "dependencies": {
     "hash-wasm": "4.13.0"

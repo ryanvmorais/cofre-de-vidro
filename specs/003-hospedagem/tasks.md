@@ -66,10 +66,10 @@ PR: 1 de 1 (#22).
 ## Etapa 3 — Deploy e conferência
 
 Bloqueada por: Etapa 1, Etapa 2.
-PR: 2 (3a: a conferência; 3b: o workflow e o Lighthouse).
+PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse).
 
-- [ ] `scripts/conferir-hospedagem.mjs` e o script `hospedagem:conferir`: as verificações do design, a repetição com a espera por parâmetro e a tabela no terminal e no resumo do run. — RF-10, ADR-7
-- [ ] `test/conferir-hospedagem.test.js`: passa com as respostas certas e falha com cada controle positivo do design; aceita o bloco gerenciado do `robots.txt`; a repetição sem relógio. — RF-10, RNF-04
+- [x] `scripts/conferir-hospedagem.mjs` e o script `hospedagem:conferir`: as verificações do design, a repetição com a espera por parâmetro e a tabela no terminal e no resumo do run. — RF-10, ADR-7
+- [x] `test/conferir-hospedagem.test.js`: passa com as respostas certas e falha com cada controle positivo do design; aceita o bloco gerenciado do `robots.txt`; a repetição sem relógio. — RF-10, RNF-04
 - [ ] `.github/workflows/deploy.yml`: disparo, ponta da `main`, `wrangler` baixado sem segredo, publicação, conferência, Lighthouse e relatórios. — RF-07, RF-08, RF-10, RNF-05, ADR-6, ADR-10
 - [ ] `.github/lighthouse/celular.json` e `desktop.json`: `/` e `/nivel-4`, com os dois limites que reprovam. — RF-11, ADR-8
 - [ ] `test/deploy.test.js`: as condições do disparo, o ambiente, o segredo só no passo que publica, ações por SHA, `persist-credentials: false`, as versões fixas, a carência igual à do `pnpm-workspace.yaml`, a fila dos deploys, e os limites e endereços do Lighthouse; visto falhando com cada condição retirada. — RF-07, RF-08, RF-11, RNF-05
