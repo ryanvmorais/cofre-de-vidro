@@ -1,0 +1,40 @@
+# Medição temporária do travamento do WebKit ao abrir uma página. Não vai à main.
+name: diag-webkit
+
+on:
+  push:
+    branches: ["diag/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  medir:
+    name: ${{ matrix.variante }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [ataque, ataque-sem-trace, ataque-close, so-a-pagina, outra-pagina]
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar o pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Instalar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Instalar as dependências
+        run: pnpm install --frozen-lockfile
+      - name: Instalar o WebKit
+        run: pnpm exec playwright install --with-deps webkit
+      - name: Medir, com dois processos como no CI
+        run: |
+          node .github/diagnostico/travar.mjs ${{ matrix.variante }} 14 4273 &
+          node .github/diagnostico/travar.mjs ${{ matrix.variante }} 14 4274 &
+          wait
