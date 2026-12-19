@@ -8,11 +8,13 @@
 
 **O Cofre de Vidro é um site para aprender segurança de senhas no papel de quem ataca: você abre cofres de senhas fictícios, do texto puro ao Argon2id, e vê no navegador o que protege uma senha guardada e o que não protege.**
 
+**Use agora:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br). Não precisa instalar nada nem criar conta.
+
 Quem estuda como guardar senhas lê que codificar não é criptografar e que uma senha mestra fraca derruba uma criptografia boa, mas raramente vê isso acontecer. Aqui cada cofre guarda as senhas de um jeito, e o ataque roda na sua frente: o arquivo em texto puro se lê, o Base64 se desfaz com um clique e a senha mestra fraca cai num ataque de dicionário.
 
-Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
+Ele é feito para quem estuda programação e segurança, e para quem ensina e quer mostrar o ataque ao vivo numa aula. É um site estático em JavaScript puro, sem build e sem código de servidor: os cofres, o ataque e a criptografia rodam no navegador de quem visita.
 
-> **Status:** as páginas do site estão completas e rodam localmente (veja abaixo). O site ainda não está publicado num endereço público. O que cada parte cobre está no [roadmap das specs](specs/README.md#roadmap).
+> **Status:** o site está completo e no ar. O que cada parte cobre está no [roadmap das specs](specs/README.md#roadmap).
 
 ## As páginas
 
@@ -47,9 +49,11 @@ O endereço de cada página não tem `.html` (`/nivel-1`), e o endereço com `.h
 
 Cada garantia abaixo tem teste: as regras de lint valem para o código do site, em `public/`, e os testes no navegador conferem cada página.
 
-- **Nada sai do navegador.** O código do site não abre conexão de rede: o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` e o `import` de um endereço externo. Cada página declara uma política de segurança de conteúdo (CSP) que só aceita a própria origem, e o teste no navegador reprova qualquer pedido para fora.
+- **Nada sai do navegador.** O código do site não abre conexão de rede: o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` e o `import` de um endereço externo. Cada página declara uma política de segurança de conteúdo (CSP) que só aceita a própria origem, e o teste no navegador reprova qualquer pedido para fora. A hospedagem acrescenta uma exceção, descrita abaixo.
 - **Nada fica guardado.** O lint recusa `localStorage`, `sessionStorage`, IndexedDB e `document.cookie`: o que a página mostra some ao fechá-la.
 - **Texto vira texto, não marcação.** O lint recusa montar HTML a partir de texto (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) e executar código montado de texto (`eval`, `new Function`).
+
+O site no ar é servido pela Cloudflare, que recebe o pedido de cada arquivo, como qualquer hospedagem. Quando um pedido ao site falha na rede (DNS, conexão ou certificado), o navegador pode avisar a Cloudflare por conta própria, pelo [Network Error Logging](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Network_Error_Logging) (em inglês). O aviso fala do pedido que falhou, com o endereço dele, e não leva nada do que você faz nos níveis.
 
 ## Desenvolvimento
 
@@ -103,9 +107,12 @@ pnpm test:navegador
 
 # Sirva public/ em http://127.0.0.1:4173/
 node e2e/servidor.mjs
+
+# Compare o site no ar com a pasta public/ (usa a rede)
+pnpm hospedagem:conferir
 ```
 
-Os testes no navegador ficam fora do hook de pre-commit, que seria lento com eles; no CI, rodam num job próprio, nos três navegadores.
+Os testes no navegador ficam fora do hook de pre-commit, que seria lento com eles; no CI, rodam num job próprio, nos três navegadores. Depois do CI verde na `main`, o deploy publica `public/` na Cloudflare, compara o que está no ar com o repositório e mede o site com o Lighthouse.
 
 O código Python que cada nível mostra fica em `python/`, com o teste que o executa e o que confere as fontes do site. Ele pede o [uv](https://docs.astral.sh/uv/), que instala o Python da versão de `python/.python-version`, e roda num job próprio do CI, fora do hook de pre-commit:
 

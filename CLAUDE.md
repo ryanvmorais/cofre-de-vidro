@@ -8,7 +8,7 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar neste repositó
 
 Stack: JavaScript puro (módulos ES, sem build), HTML e CSS, com o Argon2id da `hash-wasm` (WebAssembly) copiado para `public/vendor/`; Node 26 e pnpm 12 só para as ferramentas de desenvolvimento, com o Playwright para os testes no navegador; Python 3.15 com `uv` no CI e, para quem mexe em `python/`, na máquina local, para executar os trechos de código que as páginas mostram (`python/`). Público, Apache-2.0. Não tem versão numerada.
 
-Estado atual: spec 002 (o site) concluída e spec 003 (a hospedagem) em andamento; o site ainda não está publicado. Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O que cada etapa entregou está no `specs/002-site/tasks.md`, e onde o site difere do texto dos requisitos, na seção "Desvios" do `specs/002-site/design.md`.
+Estado atual: specs 002 (o site) e 003 (a hospedagem) concluídas. O site está no ar em https://cofre-de-vidro.ryanmorais.com.br, servido pela Cloudflare (Workers Static Assets). Em `public/` estão a estrutura comum das páginas (fontes, CSS, ícones, imagem social, o menu em `js/paginas/site.js`), a página inicial, `index.html`, a página de erro, `404.html`, a de licenças, `licencas.html`, o guia do gerenciador, `gerenciador.html`, e os cinco níveis, `nivel-1.html` a `nivel-5.html`, com o padrão dos níveis (`css/nivel.css`, `css/cofres.css`, `js/paginas/nivel.js` e `cofre.js`) e a lógica pura de cada um em `js/logica/`; os cofres (o da Dora do nível 3 e os dois Argon2id do nível 4) são gerados por `python/gerar_cofres.py` em `js/dados/cofres.js`, e o nível 4 deriva o Argon2id no Worker `js/argon2-trabalhador.js`. O que cada etapa entregou está no `specs/002-site/tasks.md`, e onde o site difere do texto dos requisitos, na seção "Desvios" do `specs/002-site/design.md`.
 
 ## Comandos comuns
 
@@ -39,7 +39,7 @@ pnpm vendor
 # Serve public/ em http://127.0.0.1:4173/ (a página atende sem .html; o 404.html a endereço desconhecido; com os cabeçalhos do _headers)
 node e2e/servidor.mjs
 
-# Compara o site no ar com public/, byte a byte (usa a rede; reprova enquanto ele não está publicado)
+# Compara o site no ar com public/, byte a byte (usa a rede)
 pnpm hospedagem:conferir
 ```
 
@@ -95,7 +95,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | um trecho Python de `python/codigos/`               | `python/test_codigos.py` e os ADR-5 e 12 da spec 002: o trecho é o que a página mostra          |
 | uma spec                                            | [specs/README.md](specs/README.md): numeração, status, fases e como uma spec é testada          |
 
-> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. O `public/_headers` manda a mesma CSP como cabeçalho, mais `frame-ancestors 'none'` (`test/cabecalhos.test.js`): mudar uma pede mudar a outra. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
+> ⚠️ **Não regredir: nada sai do navegador.** Em `public/**`, o lint recusa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` (também por `window`, `self` e `globalThis`), `navigator.sendBeacon`, e `import`, `import()`, reexport e `importScripts` de URL externa (`test/guardas-lint.test.js`). `Worker` local é permitido. Cada página declara a mesma CSP por `<meta>`, logo depois do `charset`, só com a própria origem (`test/paginas.test.js`), e o `e2e/geral.spec.js` reprova qualquer pedido a outra origem. A exceção é o relatório de erro de rede da Cloudflare (NEL), que o navegador manda sozinho quando um pedido ao site falha: fica ligado e está declarado nos README (ADR-11 da spec 003). O `public/_headers` manda a mesma CSP como cabeçalho, mais `frame-ancestors 'none'` (`test/cabecalhos.test.js`): mudar uma pede mudar a outra. Liberar uma conexão exige mudar a regra numa spec, com o motivo.
 
 > ⚠️ **Não regredir: nada fica guardado.** Em `public/**`, o lint recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` (`test/guardas-lint.test.js`).
 
@@ -132,7 +132,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 > Cuidado: fora do CI, o Playwright reaproveita um servidor que já esteja na porta 4173. Um `node e2e/servidor.mjs` esquecido de outra cópia do repositório serve outra `public/`, e o teste passa ou falha sobre o arquivo errado: pare-o antes de rodar.
 
-> Cuidado: no Windows, o WebKit do Playwright atende a Web Crypto com um relógio de 15 ms, e o ataque do nível 3, que leva menos de 0,5 s no Linux, passa de 7 s: testes do `e2e/nivel-3.spec.js` falham por tempo só ali. Para o WebKit, vale o job `navegador` do CI.
+> Cuidado: no Windows, o WebKit do Playwright atende a Web Crypto com um relógio de 15 ms, e o ataque do nível 3, que leva menos de 0,5 s no Linux, passa de 7 s: testes do `e2e/nivel-3.spec.js` falham por tempo só ali. Três testes de foco pelo Tab (um do `e2e/erro.spec.js` e dois do `e2e/inicio.spec.js`) também falham só no WebKit do Windows. Para o WebKit, vale o job `navegador` do CI.
 
 > Cuidado: um `toBeHidden` logo depois do `goto` passa antes de a página decidir, se o elemento já nasce escondido no HTML. Espere a decisão primeiro, como o `esperarDecisao` do `e2e/gerenciador.spec.js`.
 

@@ -8,11 +8,13 @@
 
 **Cofre de Vidro ("glass safe") is a site for learning password security from the attacker's side: you break open fictional password vaults, from plain text to Argon2id, and see in your browser what protects a stored password and what does not.**
 
+**Use it now:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br) (in Brazilian Portuguese). Nothing to install and no account to create.
+
 People learning how to store passwords read that encoding is not encryption and that a weak master password brings down strong encryption, but they rarely see it happen. Here each vault stores its passwords a different way, and the attack runs in front of you: the plain-text file can simply be read, the Base64 comes undone in one click and the weak master password falls to a dictionary attack.
 
-It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
+It is built for people studying programming and security, and for teachers who want to run the attack live in class. It is a static site in plain JavaScript, with no build step and no server code: the vaults, the attack and the cryptography run in the visitor's browser. The site is in Brazilian Portuguese.
 
-> **Status:** the site's pages are complete and run locally (see below). The site is not published at a public address yet. What each part covers is in the [specs roadmap](specs/README.md#roadmap).
+> **Status:** the site is complete and live. What each part covers is in the [specs roadmap](specs/README.md#roadmap).
 
 ## The pages
 
@@ -49,9 +51,11 @@ Page addresses have no `.html` (`/nivel-1`), and the address with `.html` redire
 
 Each guarantee below has a test: the lint rules apply to the site code, in `public/`, and the browser tests check every page.
 
-- **Nothing leaves the browser.** The site code opens no network connection: the linter rejects `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` and `import` from an external address. Every page declares a Content Security Policy (CSP) that only allows its own origin, and the browser test fails on any request to another origin.
+- **Nothing leaves the browser.** The site code opens no network connection: the linter rejects `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection`, `navigator.sendBeacon` and `import` from an external address. Every page declares a Content Security Policy (CSP) that only allows its own origin, and the browser test fails on any request to another origin. Hosting adds one exception, described below.
 - **Nothing is stored.** The linter rejects `localStorage`, `sessionStorage`, IndexedDB and `document.cookie`: what the page shows is gone when it closes.
 - **Text stays text, not markup.** The linter rejects building HTML from text (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`) and running code built from text (`eval`, `new Function`).
+
+The live site is served by Cloudflare, which receives the request for each file, like any host. When a request to the site fails on the network (DNS, connection or certificate), the browser may report it to Cloudflare on its own, through [Network Error Logging](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Network_Error_Logging). The report is about the failed request, including its address, and carries nothing of what you do in the levels.
 
 ## Development
 
@@ -105,9 +109,12 @@ pnpm test:navegador
 
 # Serve public/ at http://127.0.0.1:4173/
 node e2e/servidor.mjs
+
+# Compare the live site with the public/ folder (uses the network)
+pnpm hospedagem:conferir
 ```
 
-The browser tests are not in the pre-commit hook, which they would make slow; in CI they run in their own job, in all three browsers.
+The browser tests are not in the pre-commit hook, which they would make slow; in CI they run in their own job, in all three browsers. Once CI is green on `main`, the deploy publishes `public/` to Cloudflare, compares the live site with the repository and measures it with Lighthouse.
 
 The Python code that each level shows lives in `python/`, with the test that runs it and the one that checks the site's fonts. It needs [uv](https://docs.astral.sh/uv/), which installs the Python version in `python/.python-version`, and it runs in its own CI job, outside the pre-commit hook:
 
