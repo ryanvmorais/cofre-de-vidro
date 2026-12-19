@@ -123,6 +123,10 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 > Cuidado: fora do CI, o Playwright reaproveita um servidor que já esteja na porta 4173. Um `node e2e/servidor.mjs` esquecido de outra cópia do repositório serve outra `public/`, e o teste passa ou falha sobre o arquivo errado: pare-o antes de rodar.
 
+> Cuidado: no Windows, o WebKit do Playwright atende a Web Crypto com um relógio de 15 ms, e o ataque do nível 3, que leva menos de 0,5 s no Linux, passa de 7 s: testes do `e2e/nivel-3.spec.js` falham por tempo só ali. Para o WebKit, vale o job `navegador` do CI.
+
+> Cuidado: um `toBeHidden` logo depois do `goto` passa antes de a página decidir, se o elemento já nasce escondido no HTML. Espere a decisão primeiro, como o `esperarDecisao` do `e2e/gerenciador.spec.js`.
+
 > Cuidado: o navegador do Playwright é baixado à parte, na versão que o `@playwright/test` do lockfile pede. Depois de um bump dele, rode `pnpm exec playwright install chromium` de novo.
 
 ## Fluxo de trabalho

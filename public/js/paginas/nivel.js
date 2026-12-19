@@ -97,15 +97,15 @@ const PASSO_DO_MEIO_MS = 1000 / 60;
  * Mostra os passos de 0 a `fim` em câmera lenta: os primeiros e os últimos devagar, um a um, e o
  * meio em saltos, em até 3,5 s.
  *
- * O meio avança pelo relógio, e não um salto por quadro: num navegador que desenha devagar, a câmera
- * mostra menos passos, e não dura mais.
+ * O meio avança pelo relógio, e não um salto por quadro: num navegador que desenha devagar, a
+ * câmera mostra menos passos, e não dura mais.
  *
  * Para quando o sinal pede para pular ou deixa de valer; se ainda vale, mostra o último passo.
  *
  * @param {number} fim O último passo.
  * @param {(passo: number) => void} mostrar Mostra um passo na página.
  * @param {Sinal} sinal O controle do ataque.
- * @param {Relogio} [relogio] O relógio; nos testes, um falso.
+ * @param {Relogio} [relogio={}] O relógio; nos testes, um falso.
  * @returns {Promise<void>} Resolve quando a câmera chega ao fim ou é interrompida.
  */
 export const cameraLenta = async (

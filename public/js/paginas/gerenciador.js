@@ -94,8 +94,8 @@ const desktop = matchMedia("(min-width: 900px)");
  * Mede a fração da altura de um elemento que está à vista na tela.
  *
  * Pela caixa desenhada, e não pelo `IntersectionObserver`: as fichas ficam recuadas em 3D no fundo
- * do cofre, e o WebKit calcula a interseção delas menor que a caixa. Com as fichas inteiras à vista,
- * ele responde 0,87, e a barra aparecia com o cofre na tela.
+ * do cofre, e o WebKit calcula a interseção delas menor que a caixa. Com as fichas inteiras à
+ * vista, ele responde 0,87, e a barra aparecia com o cofre na tela.
  *
  * @param {HTMLElement} alvo O elemento.
  * @returns {number} De 1, inteiro à vista, a 0 ou menos, fora da tela.
@@ -107,8 +107,8 @@ const fracaoAVista = (alvo) => {
 };
 
 /**
- * Marca no `<body>` se o cofre está à vista; a folha esconde a barra enquanto está. No celular conta
- * o cofre inteiro, que fica acima das perguntas; no desktop, as fichas.
+ * Marca no `<body>` se o cofre está à vista; a folha esconde a barra enquanto está. No celular
+ * conta o cofre inteiro, que fica acima das perguntas; no desktop, as fichas.
  *
  * @returns {void}
  */
