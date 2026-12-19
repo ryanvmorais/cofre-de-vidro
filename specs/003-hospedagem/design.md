@@ -92,6 +92,7 @@ A plataforma une com vírgula os valores de duas regras que definem o mesmo cabe
 Funções puras, usadas pelo servidor local, pela conferência e pelos testes:
 
 - **`enderecoDe(arquivo)`**: o endereço de um arquivo de `public/`. `index.html` vira `/`, `nivel-1.html` vira `/nivel-1`, e o resto fica com o próprio caminho.
+- **`origemPublica(configuracao)`**: a origem do site, montada da rota do `wrangler.json` (ADR-2). Com `enderecoDe`, dá o endereço absoluto de um arquivo.
 - **`lerRegras(texto)`**: as regras do `_headers`, na ordem em que a plataforma as aplica. Recusa com erro o que não sabe interpretar (ADR-5).
 - **`cabecalhosDe(regras, caminho)`**: os cabeçalhos que um caminho recebe, com o `!` aplicado.
 
@@ -267,7 +268,7 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 
 **Vistos falhando.** Sem a regra do Worker no `_headers`, o ataque do nível 4 tem de falhar no navegador. Com um link de volta ao `.html`, o `e2e/links.spec.js` tem de acusar. Com uma página a menos no mapa, o teste do mapa tem de acusar. Cada condição do `deploy.yml` é retirada uma vez.
 
-**Antes do primeiro deploy.** O `wrangler deploy --dry-run` roda localmente contra o `wrangler.json`, na versão fixada no workflow.
+**Antes do primeiro deploy.** Na versão fixada no workflow, o `wrangler deploy --dry-run` confere localmente o `wrangler.json`, e o `wrangler dev` confere o `_headers`, que o `--dry-run` não lê.
 
 ## Notas de implementação
 
@@ -278,3 +279,6 @@ Logo depois do deploy, um ponto da rede ainda pode servir a versão anterior. Po
 - **Servidor com cabeçalhos (Etapa 1):** o `_headers` é lido a cada pedido, e um erro nele derruba o servidor com a mensagem. O redirecionamento 307 sai sem esses cabeçalhos.
 - **Duas políticas na página (Etapa 1):** a CSP da `<meta>` e a do cabeçalho valem juntas, e cada uma avisa da mesma violação. O detector do `e2e/geral.spec.js` passou a copiar a lista no primeiro aviso da sentinela, porque o segundo chega ao documento, medido nos três motores.
 - **Vistos falhando na Etapa 1:** 37 sabotagens, 32 nos testes de unidade e 5 nos do navegador, e nenhum teste novo ou mudado ficou sem falhar uma vez. Entre elas: o `!` ignorado, uma diretiva a mais, a permissão de WebAssembly na regra `/*`, o HSTS com `includeSubDomains` e com `preload`, um `Cache-Control` e as respostas 200 e 404 sem os cabeçalhos. Sem a regra do Worker, o ataque do nível 4 falha no Chromium, no Firefox e no WebKit.
+- **Versão do `wrangler` (Etapa 2):** 4.173.1, publicada em 2026-12-10, a mais nova com mais de 7 dias em 2026-12-19. O `--dry-run` dela aceita o `wrangler.json` e recusa um valor errado nele, mas não lê o `_headers`: uma linha inválida passou sem aviso. O `wrangler dev` lê, aceitou as duas regras do site e acusou a linha inválida.
+- **A plataforma, conferida no `wrangler dev` (Etapa 2):** a página sem `.html`, o 307 com a busca mantida, o 404 com os bytes do `404.html` (também para `/_headers` e em subpasta) e os cabeçalhos respondem como no servidor local. Duas diferenças contam para a conferência da Etapa 3: o 307 também leva os cabeçalhos do `_headers`, e o arquivo sem extensão sai sem `Content-Type`.
+- **Vistos falhando na Etapa 2:** 41 sabotagens, e nenhum teste novo ou mudado ficou sem falhar uma vez. Entre elas: o `workers_dev` ligado, um `main` a mais, a rota trocada, o `canonical` e o `og:url` de outra página, um `<link>` externo que não é `canonical`, o `noindex` retirado da página de erro, uma página fora do mapa, a de erro dentro dele e um `Disallow` no `robots.txt`.
