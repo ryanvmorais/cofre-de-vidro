@@ -80,7 +80,7 @@ PR: 2 (3a: a conferência, #24; 3b: o workflow e o Lighthouse, #25).
 ## Etapa 4 — O site no ar
 
 Bloqueada por: Etapa 3.
-PR: 1 de 1, mais 2 pequenos do exercício de volta (uma mudança de texto, #27, e o revert dela, #28).
+PR: 1 de 1 (#29), mais 2 pequenos do exercício de volta (uma mudança de texto, #27, e o revert dela, #28).
 
 - [x] Primeiro deploy: o endereço público abre em HTTPS, e a conferência e o Lighthouse passam no run; as medidas vão para as "Notas de implementação" do `design.md`. — RF-01, RF-04, RF-06, RF-10, RF-11
 - [x] O endereço `*.workers.dev` não serve o site. — RF-01
