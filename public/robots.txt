@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cofre-de-vidro.ryanmorais.com.br/sitemap.xml

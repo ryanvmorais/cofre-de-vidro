@@ -3,7 +3,7 @@
  *
  * A hospedagem dá a cada página um endereço sem `.html` (ADR-3) e a cada resposta os cabeçalhos do
  * `public/_headers` (ADR-4). O servidor local e os testes usam as regras daqui, para responder e
- * conferir o mesmo que ela.
+ * conferir o mesmo que ela. A origem do site sai da rota do `wrangler.json` (ADR-2).
  */
 
 // @ts-check
@@ -20,6 +20,15 @@
  * @returns {string} O endereço, como `/nivel-1`, `/` ou `/css/site.css`.
  */
 export const enderecoDe = (arquivo) => `/${arquivo}`.replace(/(?<=\/)index\.html$|\.html$/, "");
+
+/**
+ * Diz a origem pública do site, que tem uma fonte só: a rota do `wrangler.json` (ADR-2). Com
+ * `enderecoDe` no fim, é o endereço absoluto de um arquivo.
+ *
+ * @param {{ routes: [{ pattern: string }] }} configuracao O `wrangler.json` lido.
+ * @returns {string} A origem, sem a barra final, como `https://exemplo.com`.
+ */
+export const origemPublica = (configuracao) => `https://${configuracao.routes[0].pattern}`;
 
 // ---------------------------------------------------------------------------
 // CABEÇALHOS

@@ -24,10 +24,17 @@
       content="Cinco cofres de senhas fictícios, do texto puro ao Argon2id, para atacar no navegador e ver o que protege e o que não protege uma senha guardada."
     />
     <!--
+      O endereço público da página, o da rota do wrangler.json (spec 003, ADR-2): o canonical o diz
+      ao buscador, e quem monta a prévia pede og:url e og:image absolutos. O navegador não carrega
+      o canonical, a única exceção de test/paginas.test.js a recurso com endereço absoluto.
+    -->
+    <link rel="canonical" href="https://cofre-de-vidro.ryanmorais.com.br/" />
+    <!--
       Cartão social: título, descrição e a imagem de 1280 × 640 px quando o endereço é
       compartilhado (RF-13).
     -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cofre-de-vidro.ryanmorais.com.br/" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Cofre de Vidro" />
     <meta
@@ -38,7 +45,7 @@
       property="og:description"
       content="Cinco cofres de senhas fictícios, do texto puro ao Argon2id, para atacar no navegador e ver o que protege e o que não protege uma senha guardada."
     />
-    <meta property="og:image" content="/social.png" />
+    <meta property="og:image" content="https://cofre-de-vidro.ryanmorais.com.br/social.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta

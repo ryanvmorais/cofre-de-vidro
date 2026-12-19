@@ -54,14 +54,14 @@ PR: 1 de 1 (#21).
 ## Etapa 2 — Configuração, prévia e buscador
 
 Bloqueada por: Etapa 0.
-PR: 1 de 1.
+PR: 1 de 1 (#22).
 
-- [ ] `wrangler.json`: só `public/`, um endereço, a página de erro, `workers_dev` e `preview_urls` desligados; `test/hospedagem.test.js` confere cada chave; visto falhando com o `workers_dev` ligado. — RF-01, RF-03, RNF-03, ADR-1, ADR-2
-- [ ] `wrangler deploy --dry-run` na versão que o workflow vai fixar: aceita a configuração e o `_headers`. — RF-01, ADR-1
-- [ ] `public/*.html`: `canonical`, `og:url` e `og:image` absolutos nas oito páginas de conteúdo; só o `og:image` na de erro. — RF-12, ADR-9
-- [ ] `public/robots.txt` e `public/sitemap.xml`. — RF-12, ADR-9
-- [ ] `test/paginas.test.js` e `test/descoberta.test.js`: todo endereço absoluto é o da rota do `wrangler.json`; o mapa é igual à lista das páginas, menos a de erro; o teste de recurso externo aceita só o `canonical` exato da página; visto falhando com uma página fora do mapa, com um `canonical` de outra página e com um `<link>` externo que não é `canonical`. — RF-12, ADR-2, ADR-9
-- [ ] Portão.
+- [x] `wrangler.json`: só `public/`, um endereço, a página de erro, `workers_dev` e `preview_urls` desligados; `test/hospedagem.test.js` confere cada chave; visto falhando com o `workers_dev` ligado. — RF-01, RF-03, RNF-03, ADR-1, ADR-2
+- [x] Na versão do `wrangler` que o workflow vai fixar, o `wrangler deploy --dry-run` aceita a configuração, e o `wrangler dev` aceita o `_headers`, que o `--dry-run` não lê. — RF-01, ADR-1
+- [x] `public/*.html`: `canonical`, `og:url` e `og:image` absolutos nas oito páginas de conteúdo; só o `og:image` na de erro. — RF-12, ADR-9
+- [x] `public/robots.txt` e `public/sitemap.xml`. — RF-12, ADR-9
+- [x] `test/paginas.test.js` e `test/descoberta.test.js`: todo endereço absoluto é o da rota do `wrangler.json`; o mapa é igual à lista das páginas, menos a de erro; o teste de recurso externo aceita só o `canonical` exato da página; visto falhando com uma página fora do mapa, com um `canonical` de outra página e com um `<link>` externo que não é `canonical`. — RF-12, ADR-2, ADR-9
+- [x] Portão. — Prettier, ESLint e `tsc` verdes; 443 testes no `node:test`; 220 no navegador (Chromium local; os três motores no CI); 53 no `pytest`.
 
 ## Etapa 3 — Deploy e conferência
 

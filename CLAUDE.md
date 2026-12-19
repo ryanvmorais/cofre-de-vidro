@@ -79,6 +79,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | uma página de `public/` (HTML, CSP, cabeçalho)      | `test/paginas.test.js`, `e2e/geral.spec.js`, `e2e/links.spec.js` e os ADR-3, 8 e 10 da spec 002 |
 | o endereço de uma página ou um link interno         | `scripts/hospedagem.mjs`, `e2e/enderecos.spec.js`, `e2e/links.spec.js` e o ADR-3 da spec 003    |
 | um cabeçalho de segurança (`public/_headers`)       | `scripts/hospedagem.mjs`, `test/cabecalhos.test.js` e os ADR-4 e 5 da spec 003                  |
+| o endereço público (`wrangler.json`)                | `test/hospedagem.test.js`, `test/descoberta.test.js` e os ADR-1, 2 e 9 da spec 003              |
 | o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
@@ -94,6 +95,8 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 > ⚠️ **Não regredir: nada fica guardado.** Em `public/**`, o lint recusa `localStorage`, `sessionStorage`, `indexedDB` e `document.cookie` (`test/guardas-lint.test.js`).
 
 > ⚠️ **Não regredir: texto é dado, não marcação.** Em `public/**`, texto vira nó só por `createElement` e `textContent`: o lint recusa `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `eval`, `new Function` e o `setTimeout`/`setInterval` com texto (`test/guardas-lint.test.js`).
+
+> Cuidado: página nova em `public/` pede uma linha no `public/sitemap.xml`, escrito à mão, e o `canonical`, o `og:url` e o `og:image` com o endereço absoluto, na origem da rota do `wrangler.json` (`test/descoberta.test.js` e `test/paginas.test.js`).
 
 > Cuidado: o `public/js/argon2-trabalhador.js` tem uma regra própria no `public/_headers`, presa ao caminho dele, que libera o WebAssembly (`'wasm-unsafe-eval'`) só ali. Se o arquivo mudar de nome ou de pasta sem a regra mudar junto, o navegador recusa compilar o Argon2id e o ataque do nível 4 para com erro.
 
