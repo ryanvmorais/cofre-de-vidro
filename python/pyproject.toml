@@ -17,7 +17,7 @@ description = "Os trechos de Python que as páginas do Cofre de Vidro mostram, e
 requires-python = ">=3.15"
 license = "Apache-2.0"
 dependencies = [
-    # O AES-GCM dos trechos corrigidos (e, nas próximas etapas, a geração dos cofres).
+    # O AES-GCM dos trechos corrigidos e a geração dos cofres (gerar_cofres.py).
     "cryptography>=51.0.1",
 ]
 

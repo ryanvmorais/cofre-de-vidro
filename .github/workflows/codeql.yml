@@ -6,8 +6,7 @@
 #
 # Um job por linguagem, cada um com a sua categoria, para os alertas ficarem separados:
 #   actions                  os próprios arquivos de workflow
-#   javascript-typescript    o código do navegador (public/, quando existir), os hooks, os
-#                            testes e as configs
+#   javascript-typescript    o código do navegador (public/), os hooks, os testes e as configs
 # Nenhuma precisa de build (`build-mode: none`): o CodeQL lê o código-fonte.
 name: CodeQL
 
