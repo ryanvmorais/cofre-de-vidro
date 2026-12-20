@@ -122,19 +122,30 @@ describe("atacar", () => {
   it("para no palpite que abre e diz o número dele, contado de 1", async () => {
     const falsa = tentativaFalsa("c");
     const resultado = await atacar(falsa.tentar, palpites, { agora: relogioFalso(1) });
-    assert.deepEqual(
-      { ...resultado, ms: 0 },
-      { abriu: true, posicao: 3, total: 5, ms: 0, estimado: false, conteudo: "aberto" },
-    );
+    // O relógio é lido no começo, depois de "a", depois de "b" e ao abrir: 3 ms entre a 1ª e a 4ª.
+    assert.deepEqual(resultado, {
+      abriu: true,
+      posicao: 3,
+      total: 5,
+      ms: 3,
+      estimado: false,
+      conteudo: "aberto",
+    });
     assert.equal(falsa.vezes(), 3);
   });
 
   it("tenta a lista inteira quando nenhum palpite abre", async () => {
     const falsa = tentativaFalsa("z");
     const resultado = await atacar(falsa.tentar, palpites, { agora: relogioFalso(1) });
-    assert.equal(resultado?.abriu, false);
-    assert.equal(resultado?.posicao, null);
-    assert.equal(resultado?.conteudo, null);
+    // Lido no começo, depois de cada um dos 5 palpites e no fim: 6 ms entre a 1ª e a 7ª leitura.
+    assert.deepEqual(resultado, {
+      abriu: false,
+      posicao: null,
+      total: 5,
+      ms: 6,
+      estimado: false,
+      conteudo: null,
+    });
     assert.equal(falsa.vezes(), 5);
   });
 
@@ -152,7 +163,9 @@ describe("atacar", () => {
     // Marco em 10; a cada palpite, a leitura que confere o quadro anda 10 ms e passa de 16 ms
     // a cada dois palpites: 2 cessões nos 5 palpites, e só o tempo de trabalho na conta.
     assert.equal(cessoes, 2);
-    assert.ok(resultado && resultado.ms < 100, `ms: ${resultado?.ms}`);
+    // Cada quadro soma 30 ms (dois palpites e a leitura que fecha a conta), e o último palpite,
+    // 20 ms: 30 + 30 + 20.
+    assert.equal(resultado?.ms, 80);
   });
 
   it("para e devolve null quando o ataque deixa de valer", async () => {
@@ -275,5 +288,18 @@ describe("atacarEmVelocidadeReal", () => {
     });
     assert.equal(resultado, null);
     assert.deepEqual(falsa.tentados, ["a", "b"]);
+  });
+
+  it("ao pular, não tenta a senha conhecida se o ataque deixou de valer", async () => {
+    // Vale nos 5 palpites medidos e na volta em que o pulo é atendido, e depois não vale mais.
+    let conferencias = MINIMO_MEDIDO + 1;
+    const falsa = medida([10]);
+    const resultado = await atacarEmVelocidadeReal(falsa.tentar, palpites, {
+      certo: "certa",
+      pular: () => true,
+      vale: () => conferencias-- > 0,
+    });
+    assert.equal(resultado, null);
+    assert.deepEqual(falsa.tentados, ["a", "b", "c", "d", "e"]);
   });
 });

@@ -106,6 +106,26 @@ const vistosNoVisor = async (page) => {
   return vistos.filter((texto) => texto !== "senha?");
 };
 
+/**
+ * Passa a anotar, na página, com quantas iterações cada chave é derivada pela Web Crypto.
+ *
+ * @param {import("@playwright/test").Page} page A página do nível 3, já carregada.
+ * @returns {Promise<() => Promise<number[]>>} Lê as iterações de cada derivação até agora.
+ */
+const anotarIteracoes = async (page) => {
+  await page.evaluate(() => {
+    /** @type {number[]} */
+    const iteracoes = [];
+    Object.assign(window, { iteracoes });
+    const original = crypto.subtle.deriveKey.bind(crypto.subtle);
+    crypto.subtle.deriveKey = (...argumentos) => {
+      iteracoes.push(/** @type {Pbkdf2Params} */ (argumentos[0]).iterations);
+      return original(...argumentos);
+    };
+  });
+  return () => page.evaluate(() => /** @type {number[]} */ (Reflect.get(window, "iteracoes")));
+};
+
 // ---------------------------------------------------------------------------
 // ETAPA 1: ATACAR
 // ---------------------------------------------------------------------------
@@ -213,16 +233,22 @@ test.describe("nível 3: trancar e deixar atacar", () => {
     await expect(page.locator("#contagem")).toHaveText(
       "100 palavras × (sem final + 9 finais) × 2 = 2.000 palpites",
     );
+    // Com os dois formulários à vista, a pessoa mexeria nas escolhas da etapa errada.
+    await expect(page.locator("#trancar")).toBeVisible();
+    await expect(page.locator("#atacar")).toBeHidden();
   });
 
   test("girassol123 com 1.000 iterações cai no palpite 237 e mostra as suas contas", async ({
     page,
   }) => {
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    const iteracoes = await anotarIteracoes(page);
     await page.getByRole("button", { name: "Trancar e deixar atacar" }).click();
     await expect(page.locator("#status")).toHaveText(
       statusDaCombinacao(/** @type {(typeof COMBINACOES)[number]} */ (COMBINACOES[0])),
     );
+    // Uma derivação para trancar e uma por palpite, todas com as iterações escolhidas.
+    expect(await iteracoes()).toEqual(Array.from({ length: 1 + 237 }, () => 1000));
     await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
     await expect(page.locator("#contagem")).toHaveText("Palpite 237 de 2.000");
     for (const senha of SUAS_SENHAS) await expect(folha).toContainText(senha);
@@ -232,12 +258,16 @@ test.describe("nível 3: trancar e deixar atacar", () => {
     page,
   }) => {
     const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    const iteracoes = await anotarIteracoes(page);
     await page.getByLabel("600.000", { exact: true }).check();
     await page.getByRole("button", { name: "Trancar e deixar atacar" }).click();
     await expect(page.locator("#status")).toHaveText(
       statusDaCombinacao(/** @type {(typeof COMBINACOES)[number]} */ (COMBINACOES[1])),
       { timeout: 30_000 },
     );
+    // Uma derivação para trancar, três palpites medidos e o certo, todas com o custo escolhido: o
+    // tempo da conta é o de 600.000 iterações, e não o de um cofre mais barato.
+    expect(await iteracoes()).toEqual(Array.from({ length: 1 + 3 + 1 }, () => 600_000));
     // As contas só aparecem se o palpite certo abriu o cofre trancado com 600.000 iterações.
     for (const senha of SUAS_SENHAS) await expect(folha).toContainText(senha);
   });

@@ -136,6 +136,11 @@ describe("a adulteração: cifrarArquivo, trocarBits e abrirArquivo", () => {
     assert.equal(senha, "Lua-cheia-47");
   });
 
+  it("posicaoDaSenha não confunde a senha com um pedaço igual noutro campo", () => {
+    // [["Banco","lua.dora","lua"]]: o usuário começa no byte 11, e a senha, no 22.
+    assert.equal(posicaoDaSenha([["Banco", "lua.dora", "lua"]]), 22);
+  });
+
   it("sem troca, os dois modos abrem as contas como estão", async () => {
     for (const modo of /** @type {const} */ (["AES-GCM", "AES-CTR"])) {
       const arquivo = await cifrarArquivo(bruta, modo, DORA);
@@ -175,9 +180,11 @@ describe("a adulteração: cifrarArquivo, trocarBits e abrirArquivo", () => {
 
   it("sorteia o IV do AES-GCM e o começo do contador do AES-CTR, com o fim zerado", async () => {
     const gcm = await cifrarArquivo(bruta, "AES-GCM", DORA);
+    const outroGcm = await cifrarArquivo(bruta, "AES-GCM", DORA);
     const ctr = await cifrarArquivo(bruta, "AES-CTR", DORA);
     const outro = await cifrarArquivo(bruta, "AES-CTR", DORA);
     assert.equal(gcm.vetor.length, 12);
+    assert.notDeepEqual(gcm.vetor, outroGcm.vetor);
     assert.equal(ctr.vetor.length, 16);
     assert.deepEqual(ctr.vetor.subarray(8), new Uint8Array(8));
     assert.notDeepEqual(ctr.vetor.subarray(0, 8), outro.vetor.subarray(0, 8));
