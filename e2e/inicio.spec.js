@@ -101,6 +101,56 @@ test.describe("menu abaixo de 900 px", () => {
     await expect(page.locator("#menu .niveis")).not.toHaveAttribute("open");
   });
 
+  // As duas páginas em que o painel cobre os botões do começo do conteúdo.
+  for (const [nome, endereco] of [
+    ["inicial", "/"],
+    ["de erro", "/um/endereco/que/nao/existe"],
+  ]) {
+    test(`na página ${nome}, o Tab que sai do painel o fecha, e o foco fica à vista`, async ({
+      page,
+    }) => {
+      await page.goto(endereco ?? "");
+      const painel = page.locator("#menu");
+      await page.getByRole("button", { name: "Menu de navegação" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(painel).toBeVisible();
+
+      // Controle: o Tab que anda pelos itens, até o último, mantém o painel aberto.
+      const itens = painel.locator("a, summary");
+      const quantos = await itens.count();
+      expect(quantos).toBeGreaterThan(5);
+      for (let i = 0; i < quantos; i += 1) {
+        await page.keyboard.press("Tab");
+        await expect(itens.nth(i)).toBeFocused();
+        await expect(painel).toBeVisible();
+      }
+
+      await page.keyboard.press("Tab");
+      const primeiro = page.getByRole("main").getByRole("link").first();
+      await expect(primeiro).toBeFocused();
+      await expect(painel).toBeHidden();
+      // O que se vê no meio do link é ele mesmo, e não algo por cima.
+      const aVista = await primeiro.evaluate((link) => {
+        const { left, top, width, height } = link.getBoundingClientRect();
+        return link.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      });
+      expect(aVista).toBe(true);
+    });
+  }
+
+  test("com o foco num item do painel, um clique no botão o fecha, sem o reabrir", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const botao = page.getByRole("button", { name: "Menu de navegação" });
+    const painel = page.locator("#menu");
+    await botao.click();
+    await page.keyboard.press("Tab");
+    await expect(painel.getByRole("link", { name: "Início" })).toBeFocused();
+    await botao.click();
+    await expect(painel).toBeHidden();
+  });
+
   test("ao passar para 900 px, o painel aberto fecha", async ({ page }) => {
     await page.goto("/");
     const painel = page.locator("#menu");
@@ -137,6 +187,42 @@ test.describe("menu a partir de 900 px", () => {
     await page.keyboard.press("Escape");
     await expect(niveis).not.toHaveAttribute("open");
     await expect(resumo).toBeFocused();
+  });
+
+  test('depois do Esc, o foco só volta ao "Níveis" com a lista já fechada para o leitor de tela', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/");
+    const niveis = page.locator("#menu .niveis");
+    const resumo = niveis.getByText("Níveis", { exact: true });
+    await resumo.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(niveis.getByRole("link", { name: "Texto puro" })).toBeFocused();
+    await page.clock.pauseAt(Date.now() + 60_000);
+
+    await page.keyboard.press("Escape");
+    await expect(niveis).not.toHaveAttribute("open");
+    await page.clock.runFor(149);
+    await expect(resumo).not.toBeFocused();
+    await page.clock.runFor(1);
+    await expect(resumo).toBeFocused();
+  });
+
+  test("depois do Esc, o foco que já foi a outro lugar fica onde está", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/");
+    const niveis = page.locator("#menu .niveis");
+    await niveis.getByText("Níveis", { exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.keyboard.press("Escape");
+    const outro = page.getByRole("link", { name: "Começar pelo nível 1" });
+    await outro.focus();
+    await page.clock.runFor(1000);
+    await expect(outro).toBeFocused();
   });
 
   test('o "Níveis" fecha com um clique fora, e não com um clique dentro', async ({ page }) => {

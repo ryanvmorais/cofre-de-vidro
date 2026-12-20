@@ -204,6 +204,9 @@ const escreverCelula = (nome, ms) => {
 /**
  * Mede o PBKDF2 do nível 3 neste aparelho e preenche a tabela com ele e com o Argon2id.
  *
+ * O "Medir neste aparelho" some junto. Se o foco estava nele, vai para a tabela: sumir com o
+ * elemento em foco deixaria quem usa o teclado sem lugar na página.
+ *
  * @param {number} argon2id O tempo medido de um palpite com Argon2id, em milissegundos.
  * @returns {Promise<void>} Resolve com a tabela preenchida.
  */
@@ -217,7 +220,14 @@ const anotarCustos = async (argon2id) => {
   escreverCelula("p237", pbkdf2 * PALPITES_ATE_A_DORA);
   escreverCelula("a1", argon2id);
   escreverCelula("a237", argon2id * PALPITES_ATE_A_DORA);
-  elemento("medir").hidden = true;
+  const botao = elemento("medir");
+  const tinhaFoco = document.activeElement === botao;
+  botao.hidden = true;
+  if (tinhaFoco) {
+    const tabela = /** @type {HTMLElement} */ (document.querySelector("#comparacao table"));
+    tabela.tabIndex = -1;
+    tabela.focus({ preventScroll: true });
+  }
 };
 
 /**
@@ -489,17 +499,35 @@ for (const tecla of teclas) {
 // O botão de medir só aparece com JavaScript, porque mede de verdade neste aparelho.
 const medir = /** @type {HTMLButtonElement} */ (elemento("medir"));
 medir.hidden = false;
+
+/**
+ * Muda o texto do botão de medir e o repete na região que o leitor de tela anuncia.
+ *
+ * @param {string} texto O texto do botão.
+ * @returns {void}
+ */
+const avisarNoBotao = (texto) => {
+  medir.textContent = texto;
+  elemento("medida").textContent = texto;
+};
+
 medir.addEventListener("click", async () => {
-  medir.disabled = true;
-  medir.textContent = "Medindo…";
+  // O `aria-disabled`, e não o `disabled`, que tiraria o foco do botão durante a medida.
+  if (medir.ariaDisabled === "true") return;
+  medir.ariaDisabled = "true";
+  avisarNoBotao("Medindo…");
   try {
     await anotarCustos(await medirArgon2id());
+    const tempo = (/** @type {string} */ nome) =>
+      document.querySelector(`[data-celula="${nome}"]`)?.textContent;
+    elemento("medida").textContent =
+      `Medido. Um palpite leva ${tempo("p1")} no nível 3 e ${tempo("a1")} no nível 4.`;
   } catch (erro) {
     // Sem resposta, um Worker novo pode funcionar: o botão volta a valer. Nos outros erros, não.
     const semResposta = erro instanceof FalhaExplicada;
-    medir.disabled = !semResposta;
-    medir.textContent = semResposta
-      ? "Sem resposta. Tentar de novo"
-      : "Não deu para medir neste navegador";
+    medir.ariaDisabled = String(!semResposta);
+    avisarNoBotao(
+      semResposta ? "Sem resposta. Tentar de novo" : "Não deu para medir neste navegador",
+    );
   }
 });

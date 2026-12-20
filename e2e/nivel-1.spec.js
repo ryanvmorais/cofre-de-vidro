@@ -78,6 +78,26 @@ test.describe("nível 1: levar um arquivo", () => {
     });
   }
 
+  test("o papel separa os campos para o leitor de tela, sem mostrar nada a mais", async ({
+    page,
+  }) => {
+    await page.goto("/nivel-1");
+    const linha = page.locator("#folha li").first();
+    await expect(linha).toHaveText("Farinha de trigo2 kg, corredor 3");
+    await page.getByLabel("contas.txt", { exact: true }).check();
+    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplosenha: Lua-cheia-47");
+    const escondidos = linha.locator(".oculto");
+    await expect(escondidos).toHaveCount(2);
+    for (const escondido of await escondidos.all()) {
+      await expect(escondido).toHaveCSS("position", "absolute");
+      await expect(escondido).toHaveCSS("width", "1px");
+      await expect(escondido).toHaveCSS("clip-path", "inset(50%)");
+    }
+    // A etapa "Esconder" mostra as mesmas contas.
+    await page.getByRole("button", { name: "2. Esconder" }).click();
+    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplosenha: Lua-cheia-47");
+  });
+
   test("trocar de arquivo depois de abrir fecha o cofre de novo", async ({ page }) => {
     await page.goto("/nivel-1");
     await page.getByRole("button", { name: "Levar este arquivo" }).click();
@@ -199,6 +219,13 @@ test("sem JavaScript, o botão fica desabilitado e o status avisa (RF-02)", asyn
   await expect(page.getByRole("list", { name: "Papel dentro do cofre" })).toContainText(
     "Farinha de trigo",
   );
+  // Também sem JavaScript os campos chegam separados ao leitor de tela.
+  await expect(page.locator("#folha li")).toHaveText([
+    "Farinha de trigo2 kg, corredor 3",
+    "Café torrado500 g, corredor 5",
+    "Banana-prata1 dúzia, na feira",
+    "Sabão em pó1 caixa, corredor 8",
+  ]);
   await expect(page.locator('[data-codigo="nivel-1/erro"]')).toBeVisible();
   await contexto.close();
 });

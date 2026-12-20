@@ -132,7 +132,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 
 > Cuidado: fora do CI, o Playwright reaproveita um servidor que já esteja na porta 4173. Um `node e2e/servidor.mjs` esquecido de outra cópia do repositório serve outra `public/`, e o teste passa ou falha sobre o arquivo errado: pare-o antes de rodar.
 
-> Cuidado: no Windows, o WebKit do Playwright atende a Web Crypto com um relógio de 15 ms, e o ataque do nível 3, que leva menos de 0,5 s no Linux, passa de 7 s: testes do `e2e/nivel-3.spec.js` falham por tempo só ali. Três testes de foco pelo Tab (um do `e2e/erro.spec.js` e dois do `e2e/inicio.spec.js`) também falham só no WebKit do Windows. Para o WebKit, vale o job `navegador` do CI.
+> Cuidado: no Windows, o WebKit do Playwright atende a Web Crypto com um relógio de 15 ms, e o ataque do nível 3, que leva menos de 0,5 s no Linux, passa de 7 s: testes do `e2e/nivel-3.spec.js` falham por tempo só ali. Sete testes de foco pelo Tab (um do `e2e/erro.spec.js` e seis do `e2e/inicio.spec.js`) também falham só no WebKit do Windows. Para o WebKit, vale o job `navegador` do CI.
 
 > Cuidado: um `toBeHidden` logo depois do `goto` passa antes de a página decidir, se o elemento já nasce escondido no HTML. Espere a decisão primeiro, como o `esperarDecisao` do `e2e/gerenciador.spec.js`.
 

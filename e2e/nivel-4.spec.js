@@ -321,6 +321,39 @@ test.describe("nível 4: a tabela de custos", () => {
     await expect(page.locator("#medir")).toBeHidden();
   });
 
+  test("medir pelo teclado leva o foco à tabela e conta os tempos ao leitor de tela", async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4");
+    const medida = page.locator("#medida");
+    await expect(medida).toHaveAttribute("aria-live", "polite");
+    await expect(medida).toHaveText("");
+    await page.getByRole("button", { name: "Medir neste aparelho" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#medir")).toBeHidden();
+    await expect(page.getByRole("table")).toBeFocused();
+    const tempos = await page.locator('[data-celula="p1"], [data-celula="a1"]').allTextContents();
+    expect(tempos).toHaveLength(2);
+    await expect(medida).toHaveText(
+      `Medido. Um palpite leva ${tempos[0]} no nível 3 e ${tempos[1]} no nível 4.`,
+    );
+  });
+
+  test("o fim de um ataque preenche a tabela sem tirar o foco de onde ele está", async ({
+    page,
+  }) => {
+    await page.goto("/nivel-4");
+    const acao = page.locator("#acao");
+    await acao.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+    await page.keyboard.press("Enter");
+    // O "Medir" some: a tabela foi preenchida, e o foco teve a chance de ir para ela.
+    await expect(page.locator("#medir")).toBeHidden();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    await expect(acao).toBeFocused();
+  });
+
   test("a tabela e a conta do status repetem os tempos medidos, sem o da compilação", async ({
     page,
   }) => {
@@ -399,7 +432,8 @@ test.describe("nível 4: adulterar o arquivo", () => {
       `Abriu sem reclamar, com a senha do banco trocada: era Lua-cheia-47 e virou ${BANCO_ADULTERADO}. Ninguém avisou a Dora. Repita com o AES-GCM.`,
     );
     const destaque = page.locator("#folha li").first().locator(".mudou");
-    await expect(destaque).toHaveText(BANCO_ADULTERADO);
+    // O "senha: " é só para o leitor de tela (nivel-1.spec.js).
+    await expect(destaque).toHaveText(`senha: ${BANCO_ADULTERADO}`);
     await expect(page.locator("#folha")).not.toContainText("Lua-cheia-47");
   });
 
@@ -465,6 +499,45 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
     await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
+  });
+
+  test("um erro que se repete some por um instante, para o leitor de tela o ler de novo", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "Worker", { value: undefined });
+    });
+    await abrirComRelogioParado(page);
+    const status = page.locator("#status");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    // Controle: o primeiro erro não espera nada.
+    await expect(status).toHaveText(ERRO);
+
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
+    await page.clock.runFor(149);
+    await expect(status).toHaveText("");
+    await page.clock.runFor(1);
+    await expect(status).toHaveText(ERRO);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
+  });
+
+  test("trocar de cofre no instante entre dois erros cancela a nova tentativa", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "Worker", { value: undefined });
+    });
+    await abrirComRelogioParado(page);
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.getByLabel("O do Caio").check();
+    await page.clock.runFor(1000);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "fechado");
+    // A tentativa cancelada escreveria "Velocidade real, um palpite por vez." por cima da dica.
+    await expect(page.locator("#status")).toHaveText(
+      "Desta vez não há câmera lenta: o que você vai ver é a velocidade real.",
+    );
   });
 
   test("se a biblioteca não carrega no Worker, o ataque para com o erro", async ({ page }) => {
@@ -564,11 +637,19 @@ test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
     const pedidos = await calarPrimeiroWorker(page);
     await abrirComRelogioParado(page);
     const medir = page.locator("#medir");
-    await medir.click();
+    const medida = page.locator("#medida");
+    await medir.focus();
+    await page.keyboard.press("Enter");
     await expect(medir).toHaveText("Medindo…");
+    await expect(medida).toHaveText("Medindo…");
+    // Enquanto mede, o botão não aceita outro clique, mas continua com o foco.
+    await expect(medir).toHaveAttribute("aria-disabled", "true");
+    await expect(medir).toBeFocused();
     await expect.poll(pedidos).toBe(1);
     await page.clock.runFor(PRAZO_MS);
     await expect(medir).toHaveText("Sem resposta. Tentar de novo");
+    await expect(medida).toHaveText("Sem resposta. Tentar de novo");
+    await expect(medir).toBeFocused();
     await page.clock.resume();
     await medir.click();
     await expect(medir).toBeHidden();

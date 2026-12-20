@@ -141,6 +141,10 @@ export const cameraLenta = async (
  */
 export class FalhaExplicada extends Error {}
 
+// Quanto o status fica vazio entre um erro e a nova tentativa, em milissegundos. Um erro igual que
+// voltasse no mesmo instante não mudaria o texto, e o leitor de tela não o anunciaria de novo.
+const PAUSA_DEPOIS_DO_ERRO_MS = 150;
+
 // O que o status diz quando o navegador não roda a criptografia da página (RF-03).
 const ERRO =
   "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
@@ -208,10 +212,17 @@ export const iniciarNivel = (lados) => {
   };
 
   const agir = async () => {
+    const depoisDeErro = document.body.dataset.fase === "erro";
     repouso();
     // Com movimento reduzido, a câmera lenta é pulada; o ataque em velocidade real, não.
     const meu = (sinal = { vale: true, pular: semMovimento() && !atual().velocidadeReal });
     fase("atacando", "Pular para o fim");
+    if (depoisDeErro) {
+      elemento("status").textContent = "";
+      await esperar(PAUSA_DEPOIS_DO_ERRO_MS);
+      if (!meu.vale) return;
+      elemento("status").textContent = atual().dica;
+    }
     try {
       const fim = await atual().agir(escolhas(), meu);
       if (!meu.vale || !fim) return;

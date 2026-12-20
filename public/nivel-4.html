@@ -902,6 +902,8 @@
             </tbody>
           </table>
           <button id="medir" class="botao" type="button" hidden>Medir neste aparelho</button>
+          <!-- Só para leitor de tela: o andamento e os tempos da medida (nivel-4.js). -->
+          <p id="medida" class="oculto" aria-live="polite"></p>
         </section>
         <section>
           <h2>Uma boa tranca não salva uma senha ruim</h2>
@@ -928,7 +930,8 @@
           </div>
         </section>
         <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
-             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). Sem o role="region", o
+             leitor de tela ignoraria o nome do <pre> (RNF-05). -->
         <section>
           <h2>O código do erro e o da correção</h2>
           <div class="dupla">
@@ -936,6 +939,7 @@
               <figcaption>Com o erro: AES-CTR, sem conferência</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código com o erro"
               ><code data-codigo="nivel-4/erro">from cryptography.hazmat.primitives.ciphers import Cipher
 from cryptography.hazmat.primitives.ciphers.algorithms import AES
@@ -949,6 +953,7 @@ contas = cifra.decryptor().update(arquivo)</code></pre>
               <figcaption>Corrigido: AES-GCM, com conferência</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código corrigido"
               ><code data-codigo="nivel-4/correcao">from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM

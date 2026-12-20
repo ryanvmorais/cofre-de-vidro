@@ -224,12 +224,25 @@
                 <div class="piso"></div>
                 <div class="prateleira"></div>
                 <div class="folha resto"></div>
-                <!-- O papel começa com o primeiro arquivo; o escreverPapel do cofre.js o troca. -->
+                <!-- O papel começa com o primeiro arquivo; o escreverPapel do cofre.js o troca. A
+                     vírgula escondida separa os campos para o leitor de tela. -->
                 <ul class="folha" id="folha" aria-label="Papel dentro do cofre">
-                  <li><b>Farinha de trigo</b><span>2 kg</span><span>corredor 3</span></li>
-                  <li><b>Café torrado</b><span>500 g</span><span>corredor 5</span></li>
-                  <li><b>Banana-prata</b><span>1 dúzia</span><span>na feira</span></li>
-                  <li><b>Sabão em pó</b><span>1 caixa</span><span>corredor 8</span></li>
+                  <li>
+                    <b>Farinha de trigo</b><span>2 kg</span
+                    ><span><span class="oculto">, </span>corredor 3</span>
+                  </li>
+                  <li>
+                    <b>Café torrado</b><span>500 g</span
+                    ><span><span class="oculto">, </span>corredor 5</span>
+                  </li>
+                  <li>
+                    <b>Banana-prata</b><span>1 dúzia</span
+                    ><span><span class="oculto">, </span>na feira</span>
+                  </li>
+                  <li>
+                    <b>Sabão em pó</b><span>1 caixa</span
+                    ><span><span class="oculto">, </span>corredor 8</span>
+                  </li>
                 </ul>
               </div>
               <div class="dir"></div>
@@ -282,7 +295,8 @@
           </div>
         </section>
         <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
-             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). Sem o role="region", o
+             leitor de tela ignoraria o nome do <pre> (RNF-05). -->
         <section>
           <h2>O código do erro e o da correção</h2>
           <div class="dupla">
@@ -290,6 +304,7 @@
               <figcaption>Com o erro: texto puro</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código com o erro"
               ><code data-codigo="nivel-1/erro">from pathlib import Path
 
@@ -300,6 +315,7 @@ Path("contas.txt").write_text(contas)</code></pre>
               <figcaption>Corrigido: cifrado com uma chave</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código corrigido"
               ><code data-codigo="nivel-1/correcao">import os
 from pathlib import Path

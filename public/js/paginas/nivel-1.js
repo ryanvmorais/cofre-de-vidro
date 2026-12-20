@@ -14,7 +14,7 @@
 import { ARQUIVOS, CONTAS_DA_DORA } from "../dados/arquivos.js";
 import { buscarSenha, montarPilha, relatarBusca } from "../logica/esconderijo.js";
 import { formatarTempo, numero } from "../logica/tempo.js";
-import { escreverPapel } from "./cofre.js";
+import { ANTES_DOS_CAMPOS, escreverPapel } from "./cofre.js";
 import { cameraLenta, elemento, iniciarNivel } from "./nivel.js";
 
 /** @typedef {keyof typeof ARQUIVOS} NomeDoArquivo */
@@ -53,7 +53,10 @@ iniciarNivel({
     repouso: (escolhas) => {
       const arquivo = arquivoEscolhido(escolhas);
       elemento("palpite").textContent = `${arquivo}.txt`;
-      escreverPapel(ARQUIVOS[arquivo]);
+      escreverPapel(
+        ARQUIVOS[arquivo],
+        ANTES_DOS_CAMPOS[arquivo === "contas" ? "contas" : "outros"],
+      );
     },
     agir: async (escolhas) => {
       const arquivo = arquivoEscolhido(escolhas);
@@ -78,7 +81,7 @@ iniciarNivel({
     dica: "Dá para marcar mais de uma opção. Qual delas segura a busca?",
     repouso: (escolhas) => {
       elemento("palpite").textContent = "nome" in escolhas ? "bolo.txt" : "contas.txt";
-      escreverPapel(CONTAS_DA_DORA);
+      escreverPapel(CONTAS_DA_DORA, ANTES_DOS_CAMPOS.contas);
     },
     agir: async (escolhas, sinal) => {
       const marcados = disfarces(escolhas);
