@@ -44,7 +44,7 @@ export const mudarFase = (fase) => {
  * @type {Readonly<Record<"contas" | "outros", readonly string[]>>}
  */
 export const ANTES_DOS_CAMPOS = Object.freeze({
-  contas: ["", "usuário: ", "senha: "],
+  contas: ["", "usuário: ", ", senha: "],
   outros: ["", "", ", "],
 });
 

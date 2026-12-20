@@ -85,17 +85,18 @@ test.describe("nível 1: levar um arquivo", () => {
     const linha = page.locator("#folha li").first();
     await expect(linha).toHaveText("Farinha de trigo2 kg, corredor 3");
     await page.getByLabel("contas.txt", { exact: true }).check();
-    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplosenha: Lua-cheia-47");
+    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplo, senha: Lua-cheia-47");
     const escondidos = linha.locator(".oculto");
     await expect(escondidos).toHaveCount(2);
     for (const escondido of await escondidos.all()) {
       await expect(escondido).toHaveCSS("position", "absolute");
       await expect(escondido).toHaveCSS("width", "1px");
+      await expect(escondido).toHaveCSS("white-space", "pre");
       await expect(escondido).toHaveCSS("clip-path", "inset(50%)");
     }
     // A etapa "Esconder" mostra as mesmas contas.
     await page.getByRole("button", { name: "2. Esconder" }).click();
-    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplosenha: Lua-cheia-47");
+    await expect(linha).toHaveText("Banco Girândolausuário: dora.exemplo, senha: Lua-cheia-47");
   });
 
   test("trocar de arquivo depois de abrir fecha o cofre de novo", async ({ page }) => {

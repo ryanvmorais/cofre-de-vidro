@@ -432,8 +432,8 @@ test.describe("nível 4: adulterar o arquivo", () => {
       `Abriu sem reclamar, com a senha do banco trocada: era Lua-cheia-47 e virou ${BANCO_ADULTERADO}. Ninguém avisou a Dora. Repita com o AES-GCM.`,
     );
     const destaque = page.locator("#folha li").first().locator(".mudou");
-    // O "senha: " é só para o leitor de tela (nivel-1.spec.js).
-    await expect(destaque).toHaveText(`senha: ${BANCO_ADULTERADO}`);
+    // O ", senha: " é só para o leitor de tela (nivel-1.spec.js).
+    await expect(destaque).toHaveText(`, senha: ${BANCO_ADULTERADO}`);
     await expect(page.locator("#folha")).not.toContainText("Lua-cheia-47");
   });
 
