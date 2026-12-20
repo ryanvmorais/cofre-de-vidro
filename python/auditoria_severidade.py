@@ -6,6 +6,7 @@ script lê o relatório JSON dele, consulta a severidade de cada aviso na API do
 alta ou crítica: é a severidade que justifica atualizar antes da espera de 7 dias das dependências.
 Baixa e moderada saem no log e esperam a atualização normal. Aviso sem severidade conhecida (nenhum
 registro GHSA, ou a consulta falhou) também reprova: sem o dado, o script não presume que é leve.
+Pelo mesmo motivo, reprova a dependência que o pip-audit pulou: ninguém a conferiu.
 
 A severidade é a do GitHub Advisory Database, o campo ``database_specific.severity`` do registro
 GHSA no OSV; um aviso PYSEC ou CVE é procurado pelos aliases. Usa só a biblioteca-padrão.
@@ -15,8 +16,8 @@ Uso::
     uvx pip-audit --requirement requisitos.txt --format json --output auditoria.json || true
     uv run --no-project auditoria_severidade.py auditoria.json
 
-Saída: 0 sem aviso alto, crítico ou desconhecido; 1 com algum; 2 quando o relatório falta ou não é
-o JSON do pip-audit.
+Saída: 0 sem aviso alto, crítico ou desconhecido; 1 com algum, ou com dependência pulada; 2 quando
+o relatório falta, não é o JSON do pip-audit ou não tem nenhuma dependência.
 """
 
 import argparse
@@ -91,26 +92,50 @@ class Aviso:
     correcoes: tuple[str, ...]
 
 
-def ler_relatorio(texto: str) -> list[Aviso]:
+@dataclass(frozen=True)
+class Pulada:
     """
-    Lê os avisos do relatório JSON do pip-audit (``--format json``).
+    Uma dependência que o pip-audit não conseguiu conferir.
+
+    Attributes:
+        pacote (str): O nome da dependência.
+        motivo (str): O ``skip_reason`` do relatório.
+    """
+
+    pacote: str
+    motivo: str
+
+
+def ler_relatorio(texto: str) -> tuple[list[Aviso], list[Pulada]]:
+    """
+    Lê os avisos e as dependências puladas do relatório JSON do pip-audit (``--format json``).
 
     Args:
         texto (str): O conteúdo do arquivo gerado pelo pip-audit.
 
     Returns:
-        list[Aviso]: Um item por aviso, na ordem do relatório; vazia se nada foi achado.
+        tuple[list[Aviso], list[Pulada]]: Um item por aviso e um por dependência pulada, na ordem
+        do relatório; cada lista fica vazia se não há nada dela.
 
     Raises:
-        ValueError: O texto não é JSON, ou não tem a lista ``dependencies`` do pip-audit.
+        ValueError: O texto não é JSON, não tem a lista ``dependencies`` do pip-audit, ou a lista
+            está vazia.
+        KeyError: Falta um campo obrigatório numa dependência ou num aviso.
     """
     dados = json.loads(texto)
     if not isinstance(dados, dict) or not isinstance(dados.get("dependencies"), list):
         raise ValueError("o JSON não tem a lista 'dependencies' do pip-audit")
+    if not dados["dependencies"]:
+        # O lock nunca é vazio: sem dependência, a auditoria não conferiu nada.
+        raise ValueError("a lista 'dependencies' está vazia: nada foi auditado")
     avisos: list[Aviso] = []
+    puladas: list[Pulada] = []
     for dependencia in dados["dependencies"]:
-        # Dependência que o pip-audit pulou (``skip_reason``) não traz ``vulns``.
-        for vuln in dependencia.get("vulns", []):
+        # A pulada traz ``skip_reason`` no lugar de ``vulns``.
+        if "skip_reason" in dependencia:
+            puladas.append(Pulada(str(dependencia["name"]), motivo=str(dependencia["skip_reason"])))
+            continue
+        for vuln in dependencia["vulns"]:
             avisos.append(
                 Aviso(
                     pacote=str(dependencia["name"]),
@@ -120,7 +145,7 @@ def ler_relatorio(texto: str) -> list[Aviso]:
                     correcoes=tuple(str(versao) for versao in vuln.get("fix_versions", [])),
                 )
             )
-    return avisos
+    return avisos, puladas
 
 
 # ---------------------------------------------------------------------------
@@ -221,19 +246,23 @@ def main(argv: Sequence[str] | None = None, *, consultar: Consulta = consultar_o
         consultar (Consulta): Quem busca o registro no OSV; os testes passam um OSV falso.
 
     Returns:
-        int: ``0`` sem aviso que reprova, ``1`` com algum, ``2`` com relatório ausente ou inválido.
+        int: ``0`` sem nada que reprove, ``1`` com aviso que reprova ou dependência pulada, ``2``
+        com relatório ausente ou inválido.
     """
     argumentos = _analisador().parse_args(argv)
     caminho: Path = argumentos.relatorio
     try:
-        avisos = ler_relatorio(caminho.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as erro:
+        avisos, puladas = ler_relatorio(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError) as erro:
         print(
             f"erro: relatório do pip-audit ausente ou inválido ({caminho}): {erro}", file=sys.stderr
         )
         return SAIDA_RELATORIO_INVALIDO
 
-    if not avisos:
+    for pulada in puladas:
+        print(f"{'REPROVA':<8}{pulada.pacote}  não auditado  ({pulada.motivo})")
+
+    if not avisos and not puladas:
         print("Nenhuma vulnerabilidade conhecida nas dependências.")
         return SAIDA_OK
 
@@ -250,6 +279,9 @@ def main(argv: Sequence[str] | None = None, *, consultar: Consulta = consultar_o
 
     if reprovados:
         print(f"{reprovados} aviso(s) de severidade alta, crítica ou desconhecida: atualize já.")
+    if puladas:
+        print(f"{len(puladas)} dependência(s) que o pip-audit não conferiu: veja o motivo acima.")
+    if reprovados or puladas:
         return SAIDA_REPROVADA
     print("Só avisos de severidade baixa ou moderada: esperam a atualização normal.")
     return SAIDA_OK

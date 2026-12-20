@@ -1,8 +1,9 @@
 """
 Testes do filtro de severidade da auditoria (``python/auditoria_severidade.py``).
 
-A promessa: só alta, crítica ou desconhecida reprovam; baixa e moderada passam, e o relatório
-ausente ou fora do formato do pip-audit é erro, nunca aprovação.
+A promessa: só alta, crítica ou desconhecida reprovam; baixa e moderada passam. O que não foi
+conferido nunca é aprovação: a dependência pulada reprova, e o relatório ausente, vazio ou fora do
+formato do pip-audit é erro.
 Isolamento: o OSV é um dicionário passado no lugar da consulta, e o relatório é um arquivo em
 ``tmp_path``. A consulta real só é exercitada com o ``urlopen`` trocado; nada fala com a rede.
 """
@@ -66,7 +67,7 @@ def _relatorio(tmp_path: Path, *vulns: dict[str, Any], pulada: bool = False) -> 
         {"name": "pacote", "version": "1.0", "vulns": list(vulns)}
     ]
     if pulada:
-        dependencias.append({"name": "local", "skip_reason": "não está no PyPI"})
+        dependencias.append({"name": "sumida", "skip_reason": "não está no PyPI"})
     caminho = tmp_path / "auditoria.json"
     caminho.write_text(json.dumps({"dependencies": dependencias, "fixes": []}), encoding="utf-8")
     return caminho
@@ -92,10 +93,34 @@ def _vuln(ident: str, *aliases: str) -> dict[str, Any]:
 
 
 def test_relatorio_sem_aviso_passa(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    caminho = _relatorio(tmp_path, pulada=True)
+    caminho = _relatorio(tmp_path)
 
     assert main([str(caminho)], consultar=_osv({})) == 0
-    assert "Nenhuma vulnerabilidade" in capsys.readouterr().out
+    assert capsys.readouterr().out == "Nenhuma vulnerabilidade conhecida nas dependências.\n"
+
+
+def test_dependencia_pulada_reprova_com_o_motivo(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    caminho = _relatorio(tmp_path, pulada=True)
+
+    assert main([str(caminho)], consultar=_osv({})) == 1
+    # A saída inteira: a frase de que não há vulnerabilidade não pode aparecer junto.
+    assert capsys.readouterr().out == (
+        "REPROVA sumida  não auditado  (não está no PyPI)\n"
+        "1 dependência(s) que o pip-audit não conferiu: veja o motivo acima.\n"
+    )
+
+
+def test_aviso_leve_nao_esconde_a_dependencia_pulada(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    caminho = _relatorio(tmp_path, _vuln("GHSA-baixa"), pulada=True)
+
+    assert main([str(caminho)], consultar=_osv({"GHSA-baixa": _ghsa("LOW")})) == 1
+    saida = capsys.readouterr().out
+    assert "REPROVA sumida  não auditado" in saida
+    assert "GHSA-baixa  severidade baixa" in saida
 
 
 def test_baixa_e_moderada_passam_e_aparecem_no_log(
@@ -177,7 +202,16 @@ def test_relatorio_ausente_e_erro(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "ausente ou inválido" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("texto", ["não é json", "[]", '{"fixes": []}'])
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "não é json",
+        "[]",
+        '{"fixes": []}',
+        '{"dependencies": [], "fixes": []}',
+        '{"dependencies": [{"name": "pacote", "version": "1.0"}], "fixes": []}',
+    ],
+)
 def test_relatorio_fora_do_formato_e_erro(tmp_path: Path, texto: str) -> None:
     caminho = tmp_path / "auditoria.json"
     caminho.write_text(texto, encoding="utf-8")

@@ -223,7 +223,7 @@ O CodeQL analisa o JavaScript e os próprios workflows em busca de padrões de v
 
 ### `pip-audit` semanal
 
-Toda segunda, 09:00 de São Paulo, o `pip-audit.yml` exporta o `python/uv.lock` e procura CVE conhecida em cada pacote. O `pip-audit` sai com erro em qualquer aviso e não informa a severidade; o `python/auditoria_severidade.py` lê o relatório, consulta a severidade de cada aviso no OSV e só reprova em alta, crítica ou desconhecida: a régua de alta e crítica do `pnpm audit` do job `seguranca`, com a desconhecida reprovando também.
+Toda segunda, 09:00 de São Paulo, o `pip-audit.yml` exporta o `python/uv.lock` e procura CVE conhecida em cada pacote. O `pip-audit` sai com erro em qualquer aviso e não informa a severidade; o `python/auditoria_severidade.py` lê o relatório, consulta a severidade de cada aviso no OSV e só reprova em alta, crítica ou desconhecida: a régua de alta e crítica do `pnpm audit` do job `seguranca`, com a desconhecida reprovando também. Um pacote que o `pip-audit` pula também reprova, porque ninguém o conferiu.
 
 **Por que este:** o CI só roda em PR e em push, e o Dependabot nem sempre abre o PR de correção; sem a agenda, uma CVE publicada depois do último PR passaria sem aviso. Roda por `uvx`, fora do lock, com a mesma espera de 7 dias das dependências. Alternativa descartada: o `uv audit`, ainda novo. Trade-off: o filtro depende da API do OSV, e uma consulta que falha vira severidade desconhecida, que reprova.
 
