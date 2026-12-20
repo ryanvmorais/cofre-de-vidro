@@ -162,6 +162,34 @@ test.describe("quebra do texto corrido", () => {
     });
   }
 
+  for (const modo of /** @type {const} */ (["AES-CTR", "AES-GCM"])) {
+    test(`no resultado da adulteração com ${modo}, "AES-GCM" não se parte no hífen`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/nivel-4");
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.getByRole("button", { name: "2. Adulterar" }).click();
+      await page.locator(`[name="modo"][value="${modo}"]`).check();
+      await expect(page.locator("#bytes button").first()).toHaveText(/^[0-9a-f]{2}$/);
+      await page.locator("#bytes button").first().click();
+      await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+      const status = page.locator("#status");
+      await expect(status).toContainText("AES-GCM");
+      const larguras = Array.from({ length: 99 }, (_, i) => 320 + i * 10);
+      expect((await procurarPartidas(page, larguras)).partidas).toEqual([]);
+
+      // Controle: a mesma mensagem, sem a classe e com a quebra comum, se parte.
+      await status.evaluate((el) => {
+        el.replaceChildren(el.textContent ?? "");
+        el.style.textWrap = "wrap";
+      });
+      const estreitas = Array.from({ length: 57 }, (_, i) => 320 + i * 5);
+      const { partidas } = await procurarPartidas(page, estreitas);
+      expect(partidas).toContainEqual(expect.stringContaining("AES-GCM"));
+    });
+  }
+
   test("sem a classe que as segura, as duas palavras se partem", async ({ page }) => {
     for (const [caminho, palavra] of /** @type {const} */ ([
       ["/gerenciador", "e-mail"],
