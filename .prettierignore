@@ -12,3 +12,7 @@ coverage
 test-results
 playwright-report
 .lighthouseci
+
+# --- 3. DEPLOY ---
+# Estado local do Wrangler (Cloudflare), recriado a cada execução.
+.wrangler
