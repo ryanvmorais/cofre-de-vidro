@@ -76,7 +76,7 @@ Bloqueada por: Etapa 2, Etapa 3, Etapa 4, Etapa 5.
 - [x] `CONTRIBUTING.md` (portão, ativação do hook, testes vistos falhando), `SECURITY.md` (relato privado de vulnerabilidade) e `CODE_OF_CONDUCT.md`. — RF-10
 - [x] `docs/stack.md`, `CLAUDE.md` e `specs/README.md` (convenções, fluxo e roadmap com a 001). — RF-10
 - [x] `.github/pull_request_template.md`. — RF-10
-- [x] Portão: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, com o teste de impessoalidade passando sobre a documentação nova. — 2026-12-18: Prettier, ESLint e `tsc` verdes; 98 testes, 98 passaram (5 novos do título e da linha de idioma, desvio 8); as 11 sabotagens do trecho novo derrubaram os casos esperados, e o teste de impessoalidade falhou com um nome posto de propósito em cada um dos quatro arquivos novos sondados (notas de implementação do design); selos conferidos pelo `conferir-badges.mjs`.
+- [x] Portão: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, com o teste de impessoalidade passando sobre a documentação nova. — 2026-12-18: Prettier, ESLint e `tsc` verdes; 98 testes, 98 passaram (5 novos do título e da linha de idioma, desvio 8); as 11 sabotagens do trecho novo derrubaram os casos esperados, e o teste de impessoalidade falhou com um nome posto de propósito em cada um dos quatro arquivos novos sondados (notas de implementação do design); selos conferidos.
 
 ## Etapa 7 — Revisão de segurança, primeiro push e checks exigidos
 

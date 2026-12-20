@@ -110,7 +110,7 @@ Cada nível tem `erro.py` e `correcao.py`, iguais caractere por caractere ao que
 
 ### Desenho
 
-O desenho de referência cobre 390 e 1280 px, os temas claro e escuro e o alto contraste, estado por estado. As decisões dele:
+O desenho de referência é um rascunho das páginas em HTML e CSS, feito antes do site, que cobre 390 e 1280 px, os temas claro e escuro e o alto contraste, estado por estado. Ele e o comparador, o script que mede cada página contra ele elemento por elemento, ficam fora do repositório. Para mudar uma página, valem as decisões abaixo e o CSS publicado em `public/css/`:
 
 - **Ideia.** A sala do cofre ocupa o topo de cada página, sempre escura; abaixo dela a página é clara e quieta. O coral aparece num lugar só: no cofre que caiu.
 - **Cofre.** De vidro, em 3D só com CSS: pinos redondos com guias, blocos de encaixe na lateral, dobradiças de barril, parafusos no visor e uma barra, vista pelo vidro, que liga os pinos e recua com eles antes de a porta girar. Os níveis 1 e 2 não têm tranca. Desktop: 584 × 412 px, 270 px de fundo, disco de 180 px. Abaixo de 1250 px: 316 × 404 px, 140 px de fundo, disco de 132 px.

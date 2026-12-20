@@ -1,7 +1,7 @@
 /* O padrão dos cinco níveis (spec 002, RNF-09): o painel de escolhas na sala (as etapas, as
    opções, a contagem, o botão de ação e a região de status), as tabelas de resultado e o código
-   Python. O comum a todas as páginas está no site.css, e o cofre, no cofre.css. Os valores vêm do
-   desenho de referência; mudar um deles é mudar o desenho.
+   Python. O comum a todas as páginas está no site.css, e o cofre, no cofre.css. Os valores seguem
+   a seção "Desenho" do design da spec 002; mudar um deles é mudar o desenho.
 
    Estrutura do arquivo:
      1. O painel: etapas, opções, contagem, botão e status

@@ -11,7 +11,7 @@
 
 /** @typedef {readonly [string, string, string]} Linha */
 
-// As quatro contas da Dora, iguais às do desenho de referência: o nível 1 as mostra em texto puro.
+// As quatro contas da Dora: o nível 1 as mostra em texto puro.
 /** @type {readonly Linha[]} */
 export const CONTAS_DA_DORA = Object.freeze([
   ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],

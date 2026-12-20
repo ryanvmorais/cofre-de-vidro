@@ -1,7 +1,7 @@
 /* As portas dos níveis 1, 2, 4 e 5 e as peças que só eles usam (spec 002, Desvio 3): o furo no
    vidro, o adesivo, a cinta de aço e o papel que vaza, mais os bytes do nível 4 e os bits do
    nível 2. O cofre em si está no cofre.css; cada página marca o nível em `body[data-nivel]`. Os
-   valores vêm do desenho de referência; mudar um deles é mudar o desenho.
+   valores seguem a seção "Desenho" do design da spec 002; mudar um deles é mudar o desenho.
 
    Estrutura do arquivo:
      1. As portas: furo, adesivo, cinta e o papel que vaza

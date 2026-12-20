@@ -1,7 +1,8 @@
 /* O cofre de vidro em 3D, só com CSS sobre HTML, sem imagem (spec 002, RNF-09). As medidas
    (--w, --h, --d…) vêm dos tokens do site.css, que as trocam na tela média e no celular. A fase
    da página, em `body[data-fase]`, decide o que se vê: a porta, os pinos, a barra, o visor e o
-   papel. Os valores vêm do desenho de referência; mudar um deles é mudar o desenho.
+   papel. Os valores seguem a seção "Desenho" do design da spec 002; mudar um deles é mudar o
+   desenho.
 
    Estrutura do arquivo:
      1. A caixa de vidro: faces de fora, de dentro e a boca
