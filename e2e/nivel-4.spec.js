@@ -119,6 +119,10 @@ const trocarBytes = async (page, numeros) => {
  * Troca o script do primeiro Worker por um que recebe os pedidos e nunca responde; os seguintes são
  * os de verdade.
  *
+ * Antes de andar com o relógio até o prazo, espere `pedidos()` chegar a 1. O Firefox mostra o Worker
+ * antes de pedir o script: encerrado nesse intervalo, o primeiro nunca pede, e o mudo vai para o
+ * segundo, que também não responde.
+ *
  * @param {import("@playwright/test").Page} page A página, antes de carregar.
  * @returns {Promise<() => number>} Diz quantos Workers a página já pediu.
  */
@@ -511,6 +515,7 @@ test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
     const pedidos = await calarPrimeiroWorker(page);
     await abrirComRelogioParado(page);
     await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await expect.poll(pedidos).toBe(1);
     await expect.poll(() => page.workers().length).toBe(1);
     // Um milissegundo antes do prazo, a página ainda espera.
     await page.clock.runFor(PRAZO_MS - 1);
@@ -556,11 +561,12 @@ test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
   });
 
   test('"Medir neste aparelho" avisa no botão, que mede no segundo clique', async ({ page }) => {
-    await calarPrimeiroWorker(page);
+    const pedidos = await calarPrimeiroWorker(page);
     await abrirComRelogioParado(page);
     const medir = page.locator("#medir");
     await medir.click();
     await expect(medir).toHaveText("Medindo…");
+    await expect.poll(pedidos).toBe(1);
     await page.clock.runFor(PRAZO_MS);
     await expect(medir).toHaveText("Sem resposta. Tentar de novo");
     await page.clock.resume();
@@ -572,12 +578,13 @@ test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
   test('"Deixar a Dora abrir" avisa no status, e a nova tentativa abre o arquivo', async ({
     page,
   }) => {
-    await calarPrimeiroWorker(page);
+    const pedidos = await calarPrimeiroWorker(page);
     await abrirComRelogioParado(page);
     // A etapa já pede a chave ao abrir, para mostrar os bytes: o clique espera o mesmo Worker.
     await page.getByRole("button", { name: "2. Adulterar" }).click();
     await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-fase", "atacando");
+    await expect.poll(pedidos).toBe(1);
     await page.clock.runFor(PRAZO_MS);
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(SEM_RESPOSTA);
