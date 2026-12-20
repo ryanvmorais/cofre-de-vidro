@@ -8,7 +8,8 @@
      2. As tabelas e o código
      3. Tela média: o painel encolhe ao lado do cofre
      4. Celular: o cofre primeiro, as escolhas abaixo e o botão preso no pé
-     5. Cores forçadas */
+     5. Cores forçadas
+     6. Mouse: o sublinhado do botão de ação também nas escolhas */
 
 /* 1. O painel, na sala, ao lado do cofre. As etapas são botões com aria-pressed, alternados pelo
    iniciarNivel do js/paginas/nivel.js */
@@ -261,5 +262,16 @@ pre {
   }
   td strong {
     text-decoration: underline;
+  }
+}
+
+/* 6. Mouse: o mesmo sinal do .botao e do menu, que não se confunde com o do escolhido (borda e
+   fundo). Só onde há mouse: no toque, o sublinhado ficaria preso depois do toque. */
+@media (hover: hover) {
+  .opcao:hover,
+  .etapas button:hover,
+  .testar:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 }

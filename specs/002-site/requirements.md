@@ -229,7 +229,7 @@ Todo tempo mostrado é medido no aparelho de quem visita ou calculado a partir d
 
 ### RNF-05 — Acessível
 
-As páginas atendem à WCAG 2.2 nível AA e se usam por inteiro pelo teclado, com foco visível. O resultado de cada ataque e o da medida neste aparelho são anunciados por região de status, também quando um erro se repete. Todo bloco de código e de licença tem nome para o leitor de tela, que lê separados os campos do papel do cofre. Com `prefers-reduced-motion`, a animação do cofre e a câmera lenta são puladas. Com `forced-colors`, o cofre e as fichas continuam legíveis.
+As páginas atendem à WCAG 2.2 nível AA e se usam por inteiro pelo teclado, com foco visível. O resultado de cada ataque e o da medida neste aparelho são anunciados por região de status, também quando um erro se repete. Todo bloco de código e de licença tem nome para o leitor de tela, que lê separados os campos do papel do cofre. Com `prefers-reduced-motion`, a animação do cofre e a câmera lenta são puladas. Com `forced-colors`, o cofre e as fichas continuam legíveis, a senha trocada do nível 4 continua marcada, e a borda do chão da sala não aparece por trás dos textos e dos botões.
 
 ### RNF-06 — Temas pelo sistema
 

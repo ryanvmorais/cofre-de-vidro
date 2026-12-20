@@ -8,7 +8,8 @@
      2. Nível 4: os bytes que a pessoa troca
      3. Nível 2: os 24 bits
      4. Tela média e celular
-     5. Cores forçadas */
+     5. Cores forçadas
+     6. Mouse: o sublinhado do botão de ação também nos bytes e nas palavras */
 
 /* 1. As portas. Sem tranca de verdade, não há trinco, nem a barra, as guias e os blocos que o
    recebem */
@@ -195,7 +196,8 @@ td[data-celula] {
   }
 }
 
-/* 5. Cores forçadas: o byte e o modo escolhidos se distinguem pela borda, não pelo fundo */
+/* 5. Cores forçadas: o byte e a palavra escolhidos e a senha trocada se distinguem pela borda ou
+   pelo contorno, não pelo fundo */
 @media (forced-colors: active) {
   .bytes button[aria-pressed="true"],
   .escolher button[aria-pressed="true"] {
@@ -203,5 +205,17 @@ td[data-celula] {
   }
   .fileira > div {
     border: 1px solid;
+  }
+  .folha .mudou {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* 6. Mouse: o sublinhado do .botao, como nas outras escolhas (nivel.css) */
+@media (hover: hover) {
+  .bytes button:hover,
+  .escolher button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 }
