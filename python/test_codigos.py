@@ -4,9 +4,10 @@ Executa os trechos de Python que as páginas mostram e confere o que cada um dei
 Cada nível tem um `erro.py` e um `correcao.py` em `codigos/`, iguais caractere por caractere ao
 que a página mostra (spec 002, RF-04). O trecho não confere nada sozinho (ADR-12): este teste o
 roda com `runpy`, numa pasta temporária, e inspeciona o que ele deixou: os arquivos que gravou
-(nível 1) ou as variáveis que criou (níveis 2 a 4). O erro tem de deixar a senha legível, ou
-legível sem chave nenhuma, ou aberta pela chave barata que o atacante deriva, ou aceitar o arquivo
-adulterado; a correção, não.
+(nível 1), as variáveis que criou (níveis 2 a 4) ou a função `preencher` que definiu (nível 5). O
+erro tem de deixar a senha legível, ou legível sem chave nenhuma, ou aberta pela chave barata que o
+atacante deriva, ou aceitar o arquivo adulterado, ou digitar a senha na página falsa; a correção,
+não.
 
 Isolamento: cada teste roda numa pasta temporária própria (`tmp_path`, com `chdir`), e os
 trechos recebem por `init_globals` as variáveis que a página já apresentou (`contas`, `chave`).

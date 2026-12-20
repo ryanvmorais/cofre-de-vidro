@@ -66,6 +66,8 @@ const rodarHook = (nome, evento) => {
 };
 
 /**
+ * Monta o evento de edição de um arquivo, como o Claude Code o manda aos hooks.
+ *
  * @param {string} caminho Caminho absoluto do arquivo editado.
  * @returns {Record<string, unknown>} O evento de uma edição desse arquivo.
  */

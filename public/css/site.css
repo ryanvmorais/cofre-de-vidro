@@ -2,6 +2,9 @@
    sala do cofre e rodapé (spec 002, RNF-06 e RNF-09). Os valores seguem a seção "Desenho"
    do design da spec 002; mudar um deles é mudar o desenho.
 
+   A CSP das páginas molda as folhas do site (`style-src 'self'`, `font-src 'self'`): nada depende
+   de `style=` no HTML, o estado é classe ou atributo, as fontes são locais e não há `@import`.
+
    Ideia: a sala do cofre ocupa o topo inteiro; abaixo dela, a página é clara e quieta. Cor: verde
    de vidro; o coral aparece num lugar só, no cofre que caiu. O tema segue o do sistema, pelo
    `light-dark()` dos tokens: não há botão nem preferência guardada.
@@ -54,7 +57,9 @@
   --fs-apoio: 14px;
   --corpo: "Familjen Grotesk", system-ui, sans-serif;
   --dado: "Martian Mono", monospace;
-  /* Cores da página abaixo da sala */
+  /* Cores da página abaixo da sala. Contraste no tema claro e no escuro (WCAG 2.2 AA, RNF-05): o
+     texto tem 15,1:1 e 15,3:1 sobre o fundo, e 10,5:1 ou mais sobre o vidro, o código e o
+     coral; o texto do botão, 9,3:1 e 11,5:1; o foco sobre o fundo, 5,2:1 e 11,4:1. */
   --fundo: light-dark(#fff, #061c1e);
   --texto: light-dark(#0a2b2c, #dff3ee);
   --linha: light-dark(#9fc9c0, #2b6664);

@@ -5,6 +5,7 @@
  * texto e não guarda nada no navegador. Cada regra tem um trecho que deve falhar, conferido pelo
  * nome da regra que disparou (e não só por "deu erro"), e o código permitido tem trechos que devem
  * passar sem mensagem nenhuma.
+ *
  * Os trechos passam pela API do ESLint com a configuração real do repositório, como se fossem
  * arquivos de `public/js/`; nada é gravado em disco.
  */

@@ -119,9 +119,9 @@ const trocarBytes = async (page, numeros) => {
  * Troca o script do primeiro Worker por um que recebe os pedidos e nunca responde; os seguintes são
  * os de verdade.
  *
- * Antes de andar com o relógio até o prazo, espere `pedidos()` chegar a 1. O Firefox mostra o Worker
- * antes de pedir o script: encerrado nesse intervalo, o primeiro nunca pede, e o mudo vai para o
- * segundo, que também não responde.
+ * Antes de andar com o relógio até o prazo, espere `pedidos()` chegar a 1. O Firefox mostra o
+ * Worker antes de pedir o script: encerrado nesse intervalo, o primeiro nunca pede, e o mudo vai
+ * para o segundo, que também não responde.
  *
  * @param {import("@playwright/test").Page} page A página, antes de carregar.
  * @returns {Promise<() => number>} Diz quantos Workers a página já pediu.
