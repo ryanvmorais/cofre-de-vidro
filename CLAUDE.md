@@ -84,7 +84,7 @@ O que vai ao navegador é o código de `public/`, carregado como está; nada é 
 | um cabeçalho de segurança (`public/_headers`)       | `scripts/hospedagem.mjs`, `test/cabecalhos.test.js` e os ADR-4 e 5 da spec 003                  |
 | o endereço público (`wrangler.json`)                | `test/hospedagem.test.js`, `test/descoberta.test.js` e os ADR-1, 2 e 9 da spec 003              |
 | a conferência do site no ar                         | `scripts/conferir-hospedagem.mjs`, `test/conferir-hospedagem.test.js` e o ADR-7 da spec 003     |
-| o CSS ou o desenho de uma página                    | a seção "Desenho" de `specs/002-site/design.md`: mudança passa antes pela spec                  |
+| o CSS ou o desenho de uma página                    | a seção "Desenho" do `design.md` da spec 002, que muda antes, e o `e2e/desenho.spec.js`         |
 | o logo ou o título dos README                       | `test/logo.test.js` e o ADR-10 de `specs/001-fundacao/design.md`                                |
 | um hook do Claude Code                              | `.claude/hooks/ferramentas.mjs` e `test/hooks.test.js`                                          |
 | o CI                                                | `.github/workflows/ci.yml` e a armadilha do nome do job em "Qualidade e automação"              |

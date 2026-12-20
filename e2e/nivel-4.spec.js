@@ -437,6 +437,30 @@ test.describe("nível 4: adulterar o arquivo", () => {
     await expect(page.locator("#folha")).not.toContainText("Lua-cheia-47");
   });
 
+  test("no alto contraste, que apaga o fundo, um contorno marca a senha trocada", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === "webkit", "o WebKit não tem forced-colors");
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/nivel-4");
+    await irParaAdulterar(page, "AES-CTR");
+    await trocarBytes(page, [1]);
+    await page.getByRole("button", { name: "Deixar a Dora abrir" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    const contornos = await page
+      .locator("#folha li > *")
+      .evaluateAll((campos) =>
+        campos.map((campo) => [
+          campo.classList.contains("mudou"),
+          getComputedStyle(campo).outlineStyle,
+          getComputedStyle(campo).outlineWidth,
+        ]),
+      );
+    expect(contornos.filter(([mudou]) => mudou)).toEqual([[true, "solid", "3px"]]);
+    expect(contornos.filter(([, estilo]) => estilo !== "none")).toHaveLength(1);
+  });
+
   test("com AES-GCM, o arquivo adulterado é recusado mesmo com a senha certa", async ({ page }) => {
     await page.goto("/nivel-4");
     await irParaAdulterar(page, "AES-GCM");
