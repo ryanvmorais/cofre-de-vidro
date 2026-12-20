@@ -186,12 +186,13 @@ a {
 .botao:active {
   transform: scale(0.97);
 }
-.botao:disabled {
+/* O aria-disabled é do botão que espera sem perder o foco, como o de medir do nível 4 */
+.botao:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: not-allowed;
 }
 @media (hover: hover) {
-  .botao:not(:disabled):hover {
+  .botao:not(:disabled, [aria-disabled="true"]):hover {
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }

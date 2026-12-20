@@ -52,6 +52,9 @@ Esta spec entrega o site: uma página inicial, cinco níveis de cofre fictício 
 - **Given** uma tela com menos de 900 px
   **When** se ativa o botão de menu
   **Then** os itens abrem num painel, e o ícone do botão passa de três linhas para um X.
+- **Given** o painel do menu aberto numa tela com menos de 900 px
+  **When** o Tab passa do último item para o conteúdo
+  **Then** o painel fecha, e o elemento em foco fica à vista.
 - **Given** uma tela com 900 px ou mais e o menu "Níveis" aberto
   **When** se tecla Esc ou se clica fora dele
   **Then** o menu fecha.
@@ -226,7 +229,7 @@ Todo tempo mostrado é medido no aparelho de quem visita ou calculado a partir d
 
 ### RNF-05 — Acessível
 
-As páginas atendem à WCAG 2.2 nível AA e se usam por inteiro pelo teclado, com foco visível. O resultado de cada ataque é anunciado por região de status. Com `prefers-reduced-motion`, a animação do cofre e a câmera lenta são puladas. Com `forced-colors`, o cofre e as fichas continuam legíveis.
+As páginas atendem à WCAG 2.2 nível AA e se usam por inteiro pelo teclado, com foco visível. O resultado de cada ataque e o da medida neste aparelho são anunciados por região de status, também quando um erro se repete. Todo bloco de código e de licença tem nome para o leitor de tela, que lê separados os campos do papel do cofre. Com `prefers-reduced-motion`, a animação do cofre e a câmera lenta são puladas. Com `forced-colors`, o cofre e as fichas continuam legíveis.
 
 ### RNF-06 — Temas pelo sistema
 

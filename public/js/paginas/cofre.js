@@ -10,6 +10,10 @@
  * Nos níveis com tranca, o papel fica embaralhado com as letras do próprio cofre, e ao abrir as
  * contas aparecem da esquerda para a direita, em pouco menos de um segundo e meio; com
  * `prefers-reduced-motion`, aparecem de uma vez (RNF-05).
+ *
+ * Os campos de uma linha ficam lado a lado, sem nada escrito entre eles, e o leitor de tela os
+ * juntaria numa palavra só. Por isso o papel legível leva, só para o leitor, o que separa um
+ * campo do outro (RNF-05): "usuário:" e "senha:" nas contas, uma vírgula nos outros arquivos.
  */
 
 // @ts-check
@@ -34,14 +38,27 @@ export const mudarFase = (fase) => {
 };
 
 /**
+ * O que o leitor de tela lê antes de cada campo, na ordem dos campos. O primeiro fica sem nada:
+ * ele ocupa a linha inteira e já é lido à parte.
+ *
+ * @type {Readonly<Record<"contas" | "outros", readonly string[]>>}
+ */
+export const ANTES_DOS_CAMPOS = Object.freeze({
+  contas: ["", "usuário: ", ", senha: "],
+  outros: ["", "", ", "],
+});
+
+/**
  * Escreve o papel dentro do cofre: uma linha por item, o primeiro campo em destaque.
  *
  * @param {readonly (readonly string[])[]} linhas As linhas, cada uma com os seus campos.
+ * @param {readonly string[]} [antes=[]] O que só o leitor de tela lê antes de cada campo
+ *   (`ANTES_DOS_CAMPOS`); sem nada no papel embaralhado, que não tem o que ler.
  * @param {string} [id="folha"] O `id` da lista que recebe as linhas: o papel dentro do cofre,
  *   ou o que escapa dele no nível 5 (`vazada`).
  * @returns {void}
  */
-export const escreverPapel = (linhas, id = "folha") => {
+export const escreverPapel = (linhas, antes = [], id = "folha") => {
   const folha = /** @type {HTMLElement} */ (document.getElementById(id));
   folha.replaceChildren(
     ...linhas.map((campos) => {
@@ -50,6 +67,12 @@ export const escreverPapel = (linhas, id = "folha") => {
         ...campos.map((valor, k) => {
           const campo = document.createElement(k === 0 ? "b" : "span");
           campo.textContent = valor;
+          if (antes[k]) {
+            const lido = document.createElement("span");
+            lido.className = "oculto";
+            lido.textContent = antes[k];
+            campo.prepend(lido);
+          }
           return campo;
         }),
       );
@@ -107,7 +130,7 @@ export const embaralharPapel = (letras) => {
  * Para se a página sai da fase `aberto` antes do fim (a pessoa mudou de escolha). Com
  * `prefers-reduced-motion`, escreve as linhas de uma vez.
  *
- * @param {readonly (readonly string[])[]} linhas As linhas que aparecem, cada uma com os campos.
+ * @param {readonly (readonly string[])[]} linhas As contas que aparecem, cada uma com os campos.
  * @param {string} letras As letras do cofre, que preenchem o que ainda não apareceu.
  * @param {() => void} [aoFim] O que fazer quando as linhas aparecem inteiras, como destacar um
  *   campo; não roda se a revelação para antes.
@@ -115,7 +138,7 @@ export const embaralharPapel = (letras) => {
  */
 export const revelarPapel = (linhas, letras, aoFim = () => {}) => {
   const fim = () => {
-    escreverPapel(linhas);
+    escreverPapel(linhas, ANTES_DOS_CAMPOS.contas);
     aoFim();
   };
   if (semMovimento()) {

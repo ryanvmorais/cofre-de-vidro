@@ -387,7 +387,8 @@
           </div>
         </section>
         <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
-             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). Sem o role="region", o
+             leitor de tela ignoraria o nome do <pre> (RNF-05). -->
         <section>
           <h2>O código do erro e o da correção</h2>
           <div class="dupla">
@@ -395,6 +396,7 @@
               <figcaption>Com o erro: Base64</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código com o erro"
               ><code data-codigo="nivel-2/erro">from base64 import b64decode, b64encode
 
@@ -407,6 +409,7 @@ lido = b64decode(guardado)</code></pre>
               <figcaption>Corrigido: AES-GCM</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código corrigido"
               ><code data-codigo="nivel-2/correcao">import os
 

@@ -100,6 +100,10 @@ test.describe("nível 2: abrir o cofre", () => {
     await expect(page.locator("#status")).toHaveText(VOLTOU);
     await expect(page.getByRole("button", { name: "Abrir de novo" })).toBeVisible();
     for (const senha of SENHAS) await expect(folha).toContainText(senha);
+    // O papel revelado diz ao leitor de tela o que é usuário e o que é senha.
+    await expect(folha.getByRole("listitem").first()).toHaveText(
+      "Banco Girândolausuário: dora.exemplo, senha: Lua-cheia-47",
+    );
   });
 
   test("o resultado sai na região de status do cofre, que o leitor de tela anuncia", async ({

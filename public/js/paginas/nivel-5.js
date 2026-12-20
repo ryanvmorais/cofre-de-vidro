@@ -39,7 +39,8 @@ const GRAUS_POR_LETRA = 24;
  * @returns {void}
  */
 const vazar = (linhas) => {
-  escreverPapel(linhas, "vazada");
+  // Sem o que separa os campos: este papel é desenho (aria-hidden), e o leitor não o lê.
+  escreverPapel(linhas, [], "vazada");
   document.body.dataset.vazou = "";
 };
 

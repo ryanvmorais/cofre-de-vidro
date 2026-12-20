@@ -627,6 +627,39 @@ describe("página licencas.html (RF-13)", () => {
   });
 });
 
+describe("páginas: blocos de código e de licença (RNF-05)", () => {
+  it("todo <pre> tem papel de região, nome próprio na página e entra no Tab", () => {
+    // Sem papel, o leitor de tela ignora o aria-label de um <pre> e lê o código sem dizer qual é.
+    const achados = Object.fromEntries(
+      [...HTML].map(([nome, html]) => [
+        nome,
+        marcas(html)
+          .filter((m) => m.nome === "pre")
+          .map(({ atributos }) =>
+            ["role", "tabindex", "aria-label"].map((a) => atributos.get(a)).join(" | "),
+          ),
+      ]),
+    );
+    const doNivel = ["region | 0 | Código com o erro", "region | 0 | Código corrigido"];
+    assert.deepEqual(achados, {
+      "404.html": [],
+      "gerenciador.html": [],
+      "index.html": [],
+      "licencas.html": [
+        "region | 0 | Licença MIT de hash-wasm",
+        "region | 0 | Licença BSD-3-Clause do Argon2 do Go",
+        "region | 0 | Licença OFL-1.1 de Familjen Grotesk",
+        "region | 0 | Licença OFL-1.1 de Martian Mono",
+      ],
+      "nivel-1.html": doNivel,
+      "nivel-2.html": doNivel,
+      "nivel-3.html": doNivel,
+      "nivel-4.html": doNivel,
+      "nivel-5.html": doNivel,
+    });
+  });
+});
+
 describe("páginas: título e descrição próprios (RF-13)", () => {
   it("nenhuma página repete o título ou a descrição de outra", () => {
     for (const extrair of [

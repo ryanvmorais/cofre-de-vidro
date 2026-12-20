@@ -165,6 +165,13 @@
 .folha * {
   position: static;
 }
+/* O que o escreverPapel (cofre.js) escreve só para o leitor de tela sai do fluxo, apesar da
+   regra acima: sem isto, ele apareceria no papel. O `pre` guarda o espaço do fim, que o `nowrap`
+   da classe tiraria, e o leitor juntaria o rótulo ao campo. */
+.folha .oculto {
+  position: absolute;
+  white-space: pre;
+}
 .folha li {
   display: grid;
   grid-template-columns: 134px 1fr;

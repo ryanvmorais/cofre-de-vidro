@@ -991,7 +991,8 @@
           </div>
         </section>
         <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
-             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). Sem o role="region", o
+             leitor de tela ignoraria o nome do <pre> (RNF-05). -->
         <section>
           <h2>O código do erro e o da correção</h2>
           <div class="dupla">
@@ -999,6 +1000,7 @@
               <figcaption>Com o erro: derivação rápida</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código com o erro"
               ><code data-codigo="nivel-3/erro">from hashlib import pbkdf2_hmac
 
@@ -1010,6 +1012,7 @@ cofre = AESGCM(chave).encrypt(iv, contas, None)</code></pre>
               <figcaption>Corrigido: Argon2id</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código corrigido"
               ><code data-codigo="nivel-3/correcao">from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 

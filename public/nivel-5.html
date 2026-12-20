@@ -933,7 +933,8 @@
           </div>
         </section>
         <!-- Cada trecho é igual, caractere por caractere, ao arquivo de python/codigos/ que o
-             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). -->
+             data-codigo aponta, e o CI executa esse arquivo (RF-04, ADR-12). Sem o role="region", o
+             leitor de tela ignoraria o nome do <pre> (RNF-05). -->
         <section>
           <h2>O código do erro e o da correção</h2>
           <div class="dupla">
@@ -941,6 +942,7 @@
               <figcaption>Com o erro: preenche em qualquer página</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código com o erro"
               ><code data-codigo="nivel-5/erro">def preencher(conta, pagina):
     # A página falsa também pede a senha
@@ -950,6 +952,7 @@
               <figcaption>Corrigido: confere o endereço antes</figcaption>
               <pre
                 tabindex="0"
+                role="region"
                 aria-label="Código corrigido"
               ><code data-codigo="nivel-5/correcao">def preencher(conta, pagina):
     # Endereço parecido não é o mesmo endereço
