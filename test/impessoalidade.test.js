@@ -110,6 +110,22 @@ const DETECTORES = [
   { nome: "nota da memória", padrao: LINK_MEMORIA, permitido: () => false },
 ];
 
+/**
+ * Passa todos os detectores num arquivo.
+ *
+ * @param {string} arquivo O caminho relativo à raiz.
+ * @param {string} texto O conteúdo.
+ * @returns {string[]} O que foi achado, com a linha, o detector e o trecho.
+ */
+const acusar = (arquivo, texto) =>
+  texto.split("\n").flatMap((linha, indice) =>
+    DETECTORES.flatMap(({ nome, padrao, permitido }) => {
+      const casou = padrao.exec(linha);
+      if (!casou || permitido(arquivo, linha)) return [];
+      return [`${arquivo}:${indice + 1} ${nome} (${casou[0]})`];
+    }),
+  );
+
 // ---------------------------------------------------------------------------
 // CONTROLE POSITIVO
 // Sem ele, uma lista vazia ou um padrão quebrado passariam o teste do repositório sem conferir
@@ -208,6 +224,7 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
       "https://claude.ai/artifact/AbC123",
       "https://claude.ai/code/artifacts/AbC123",
       "https://claude.ai/chat/0f1e",
+      "https://claude.ai/share/0f1e",
       "https://claude.ai/code/session/0f1e",
     ]) {
       assert.match(texto, LINK_SESSAO, texto);
@@ -232,20 +249,45 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
 // ---------------------------------------------------------------------------
 
 describe("impessoalidade: os arquivos versionados", () => {
+  it("a conferência passa todos os detectores, linha a linha, e respeita a exceção", () => {
+    const texto = [
+      "fale com o Ryan",
+      "nada aqui",
+      "rode /spec antes",
+      "em orientacoes-pessoais/",
+      "https://claude.ai/chat/0f1e",
+      "veja [[cofre-decisoes]]",
+    ].join("\n");
+    const semONome = [
+      "3 comando de skill pessoal (/spec)",
+      "4 caminho da máquina (orientacoes-pessoais)",
+      "5 link de sessão (claude.ai/chat/)",
+      "6 nota da memória ([[cofre-decisoes]])",
+    ];
+    assert.deepEqual(
+      acusar("docs/x.md", texto),
+      ["1 nome do mantenedor (Ryan)", ...semONome].map((achado) => `docs/x.md:${achado}`),
+    );
+    assert.deepEqual(
+      acusar("LICENSE", texto),
+      semONome.map((achado) => `LICENSE:${achado}`),
+    );
+  });
+
+  it("só fica sem conferir este arquivo e o que é binário", opcoes, async () => {
+    // Um texto nunca tem o byte zero; uma imagem e uma fonte sempre têm.
+    const pulados = (versionados ?? []).filter((arquivo) => EXTENSOES_BINARIAS.test(arquivo));
+    for (const arquivo of pulados) {
+      assert.ok((await readFile(new URL(arquivo, RAIZ))).includes(0), `${arquivo} é texto`);
+    }
+  });
+
   it("nenhum fala com uma pessoa nem aponta para fora do repositório", opcoes, async () => {
     /** @type {string[]} */
     const achados = [];
     for (const arquivo of versionados ?? []) {
       if (arquivo === ESTE_ARQUIVO || EXTENSOES_BINARIAS.test(arquivo)) continue;
-      const linhas = (await readFile(new URL(arquivo, RAIZ), "utf8")).split("\n");
-      linhas.forEach((linha, indice) => {
-        for (const { nome, padrao, permitido } of DETECTORES) {
-          const casou = padrao.exec(linha);
-          if (casou && !permitido(arquivo, linha)) {
-            achados.push(`${arquivo}:${indice + 1} ${nome} (${casou[0]})`);
-          }
-        }
-      });
+      achados.push(...acusar(arquivo, await readFile(new URL(arquivo, RAIZ), "utf8")));
     }
 
     assert.deepEqual(

@@ -679,21 +679,57 @@ describe("detectores das páginas", () => {
   });
 
   it("recusam a CSP ausente, fora do lugar, diferente ou repetida", () => {
+    // A lista inteira em cada caso: um defeito só, e só o aviso dele.
+    const foraDoLugar = ["a CSP não é o elemento logo depois do charset"];
     const semCsp = BOA.replace(/<meta http-equiv[^>]*>/, "");
-    assert.ok(problemasDaCsp(semCsp).some((p) => p.includes("logo depois do charset")));
+    assert.deepEqual(problemasDaCsp(semCsp), foraDoLugar);
     const depois = semCsp.replace(
       "</title>",
       `</title><meta http-equiv="Content-Security-Policy" content="${CSP}">`,
     );
-    assert.ok(problemasDaCsp(depois).some((p) => p.includes("logo depois do charset")));
-    const frouxa = BOA.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
-    assert.ok(problemasDaCsp(frouxa).some((p) => p.includes("difere")));
+    assert.deepEqual(problemasDaCsp(depois), foraDoLugar);
+    const cspFrouxa = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
+    assert.deepEqual(problemasDaCsp(BOA.replace(CSP, cspFrouxa)), [
+      `a CSP difere da do design: ${cspFrouxa}`,
+    ]);
     const dupla = BOA.replace(
       "<title>",
       `<meta http-equiv="content-security-policy" content="x"><title>`,
     );
-    assert.ok(problemasDaCsp(dupla).some((p) => p.includes("2 CSPs")));
+    assert.deepEqual(problemasDaCsp(dupla), ["há 2 CSPs na página"]);
   });
+
+  it("recusam outro charset e a página sem <head>", () => {
+    const foraDoPrimeiro = "o primeiro elemento do <head> não é o <meta charset=utf-8>";
+    assert.deepEqual(problemasDaCsp(BOA.replace('charset="utf-8"', 'charset="latin1"')), [
+      foraDoPrimeiro,
+    ]);
+    assert.deepEqual(problemasDaCsp(BOA.replace("<head>", "")), [
+      "a página não tem <head>",
+      foraDoPrimeiro,
+      "a CSP não é o elemento logo depois do charset",
+    ]);
+  });
+
+  // Um caso por atributo, em lista escrita aqui: tirar um de ATRIBUTOS_DE_RECURSO derruba o dele.
+  for (const atributo of [
+    "src",
+    "href",
+    "srcset",
+    "data",
+    "poster",
+    "action",
+    "formaction",
+    "xlink:href",
+    "manifest",
+  ]) {
+    it(`acham o endereço de outra origem no atributo ${atributo}`, () => {
+      const marca = `<x-exemplo ${atributo}="https://exemplo.invalid/a">`;
+      assert.deepEqual(recursosDeFora(BOA.replace("</body>", `${marca}</body>`), ENDERECO), [
+        marca,
+      ]);
+    });
+  }
 
   it("acham script, estilo, imagem, fonte e @import de outra origem", () => {
     const ruim = BOA.replace(

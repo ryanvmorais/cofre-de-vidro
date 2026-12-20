@@ -12,6 +12,8 @@
 // @ts-check
 
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
@@ -24,9 +26,19 @@ import { ESLint } from "eslint";
 // Relativo a este arquivo (e não ao diretório atual), para o teste rodar de qualquer pasta.
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 
-// Arquivos que não existem: o ESLint só usa o caminho para escolher a configuração.
-const ARQUIVO_SITE = "public/js/exemplo.js";
+// Arquivos que não existem: o ESLint só usa o caminho para escolher a configuração. O do site
+// fica numa subpasta, como quase todo o código de `public/js/`.
+const ARQUIVO_SITE = "public/js/paginas/exemplo.js";
 const ARQUIVO_TESTE = "test/exemplo.test.js";
+
+// A severidade que faz o `pnpm lint` falhar. Com 1 (aviso), a mensagem sai, e o lint passa.
+const ERRO = 2;
+
+// Todo o código do site, menos a cópia da biblioteca.
+const CODIGO_DO_SITE = readdirSync(join(RAIZ, "public"), { recursive: true, withFileTypes: true })
+  .filter((item) => item.isFile() && /\.m?js$/.test(item.name))
+  .map((item) => relative(RAIZ, join(item.parentPath, item.name)).replaceAll(sep, "/"))
+  .filter((nome) => !nome.startsWith("public/vendor/"));
 
 const eslint = new ESLint({ cwd: RAIZ });
 
@@ -224,8 +236,8 @@ for (const [grupo, casos] of /** @type {const} */ ([
       it(`recusa ${nome} com a regra ${regra}, na linha do uso`, async () => {
         const mensagens = await lintar(trecho);
         assert.deepEqual(
-          mensagens.map((m) => [m.ruleId, m.line]),
-          [[regra, 2]],
+          mensagens.map((m) => [m.ruleId, m.line, m.severity]),
+          [[regra, 2, ERRO]],
         );
         if (dica !== undefined) {
           assert.match(mensagens[0]?.message ?? "", new RegExp(dica));
@@ -252,6 +264,19 @@ describe("guardas do navegador: escopo", () => {
       ["no-restricted-globals"],
     );
     assert.deepEqual(await lintar(trecho, ARQUIVO_TESTE), []);
+  });
+
+  it("todo arquivo de código do site leva as mesmas regras do exemplo", async () => {
+    // Os casos acima usam um caminho só: uma pasta de fora do alcance, ou ignorada, passaria.
+    for (const nome of ["public/js/argon2-trabalhador.js", "public/js/logica/cifra.js"]) {
+      assert.ok(CODIGO_DO_SITE.includes(nome), nome);
+    }
+    const esperadas = (await eslint.calculateConfigForFile(ARQUIVO_SITE))?.rules;
+    assert.ok(esperadas, "o exemplo não tem regra nenhuma");
+    for (const nome of CODIGO_DO_SITE) {
+      assert.equal(await eslint.isPathIgnored(nome), false, `${nome} é ignorado`);
+      assert.deepEqual((await eslint.calculateConfigForFile(nome))?.rules, esperadas, nome);
+    }
   });
 
   it("ignora public/vendor/, a cópia da biblioteca, e só ela", async () => {

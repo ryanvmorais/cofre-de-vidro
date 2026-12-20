@@ -123,6 +123,28 @@ const scriptDe = (nome) =>
     .map((linha) => linha.trim());
 
 /**
+ * Lê os parâmetros de um passo que usa uma ação (`with:`).
+ *
+ * @param {string} nome O nome do passo.
+ * @returns {string[]} As linhas, sem recuo.
+ */
+const parametrosDe = (nome) =>
+  (/^ {8}with:\n((?: {10}.*\n?)+)/m.exec(passo(nome))?.[1] ?? "")
+    .trimEnd()
+    .split("\n")
+    .map((linha) => linha.trim());
+
+/**
+ * Lista as chaves que um texto tem num recuo.
+ *
+ * @param {string} texto O trecho do workflow.
+ * @param {number} recuo Quantos espaços vêm antes da chave.
+ * @returns {string[]} As chaves, na ordem do arquivo.
+ */
+const chavesDe = (texto, recuo) =>
+  [...texto.matchAll(new RegExp(`^ {${recuo}}([\\w-]+):`, "gm"))].map((achado) => achado[1] ?? "");
+
+/**
  * Lista todos os blocos `env:`, de qualquer nível.
  *
  * @param {string} texto O workflow sem comentários.
@@ -272,14 +294,20 @@ describe("deploy.yml: permissões e segredos", () => {
   });
 
   it("baixa o commit que o CI aprovou, sem deixar credencial no disco", () => {
-    const baixar = passo("Baixar o repositório");
-
-    assert.match(baixar, /^ {10}ref: \$\{\{ env\.COMMIT \}\}$/m);
-    assert.match(baixar, /^ {10}persist-credentials: false$/m);
+    // O bloco inteiro: um `repository:` a mais baixaria o código de outro lugar.
+    assert.deepEqual(parametrosDe("Baixar o repositório"), [
+      "ref: ${{ env.COMMIT }}",
+      "persist-credentials: false",
+    ]);
   });
 
-  it("não usa cache de outro run", () => {
-    assert.match(passo("Instalar o Node"), /^ {10}package-manager-cache: false$/m);
+  it("instala o Node 26, sem outro registro nem cache de outro run", () => {
+    // A versão importa: num Node sem o `import.meta.main`, a conferência do site no ar sairia com
+    // 0 sem conferir nada.
+    assert.deepEqual(parametrosDe("Instalar o Node"), [
+      "node-version: 26",
+      "package-manager-cache: false",
+    ]);
     assert.doesNotMatch(DEPLOY, /^\s+cache:|actions\/cache/m);
   });
 });
@@ -311,6 +339,36 @@ describe("deploy.yml: o que roda", () => {
     );
     assert.match(passo("Conferir a ponta da main"), /^ {8}id: ponta$/m);
     assert.match(passo("Publicar na Cloudflare"), /^ {8}id: publicar$/m);
+  });
+
+  it("o job e cada passo só têm as chaves previstas", () => {
+    // Uma chave a mais muda o que roda sem tocar no comando: um `container:` no job, um
+    // `working-directory:` num passo.
+    assert.deepEqual(chavesDe(DEPLOY.slice(DEPLOY.indexOf("\njobs:\n")), 4), [
+      "name",
+      "if",
+      "runs-on",
+      "timeout-minutes",
+      "environment",
+      "concurrency",
+      "env",
+      "steps",
+    ]);
+    assert.deepEqual(
+      PASSOS.map((texto) => chavesDe(texto, 8).join(" ")),
+      [
+        "uses with",
+        "id run env",
+        "if run env",
+        "if uses with",
+        "if run",
+        "if id run env",
+        "if run",
+        "if run",
+        "if run",
+        "if uses with",
+      ],
+    );
   });
 
   it("só segue quando o commit ainda é a ponta da main", () => {
@@ -373,11 +431,14 @@ describe("deploy.yml: o que roda", () => {
     assert.equal(variavel(DEPLOY, "WRANGLER_SEND_METRICS"), "false");
   });
 
-  it("toda ação vem fixada por SHA", () => {
+  it("só usa as ações do GitHub previstas, fixadas por SHA", () => {
     const usos = [...DEPLOY.matchAll(/^\s+(?:- )?uses: (\S+)/gm)].map((achado) => achado[1] ?? "");
 
-    assert.equal(usos.length, 3);
-    for (const uso of usos) assert.match(uso, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+    // Uma ação sem SHA fica com o `@` e reprova junto com a de outro dono.
+    assert.deepEqual(
+      usos.map((uso) => uso.replace(/@[0-9a-f]{40}$/, "")),
+      ["actions/checkout", "actions/setup-node", "actions/upload-artifact"],
+    );
   });
 
   it("roda no ubuntu-26.04, com limite de tempo", () => {
@@ -395,12 +456,13 @@ describe("deploy.yml: o que roda", () => {
   });
 
   it("guarda os relatórios das duas formas por 14 dias, e falha se não houver nenhum", () => {
-    const guardar = passo("Guardar os relatórios");
-
-    assert.match(guardar, /^ {10}path: \.lighthouseci\/relatorio-\*$/m);
-    assert.match(guardar, /^ {10}include-hidden-files: true$/m);
-    assert.match(guardar, /^ {10}if-no-files-found: error$/m);
-    assert.match(guardar, /^ {10}retention-days: 14$/m);
+    assert.deepEqual(parametrosDe("Guardar os relatórios"), [
+      "name: lighthouse",
+      "path: .lighthouseci/relatorio-*",
+      "include-hidden-files: true",
+      "if-no-files-found: error",
+      "retention-days: 14",
+    ]);
   });
 });
 
