@@ -10,6 +10,9 @@ Isolamento: o OSV é um dicionário passado no lugar da consulta, e o relatório
 
 import io
 import json
+import os
+import subprocess
+import sys
 import urllib.error
 from pathlib import Path
 from typing import Any
@@ -130,10 +133,11 @@ def test_baixa_e_moderada_passam_e_aparecem_no_log(
     osv = _osv({"GHSA-baixa": _ghsa("LOW"), "GHSA-moderada": _ghsa("MODERATE")})
 
     assert main([str(caminho)], consultar=osv) == 0
-    saida = capsys.readouterr().out
-    assert "GHSA-baixa  severidade baixa" in saida
-    assert "GHSA-moderada  severidade moderada" in saida
-    assert "REPROVA" not in saida
+    assert capsys.readouterr().out == (
+        "aviso   pacote 1.0  GHSA-baixa  severidade baixa  (correção: 1.1)\n"
+        "aviso   pacote 1.0  GHSA-moderada  severidade moderada  (correção: 1.1)\n"
+        "Só avisos de severidade baixa ou moderada: esperam a atualização normal.\n"
+    )
 
 
 @pytest.mark.parametrize(("rotulo", "nome"), [("HIGH", "alta"), ("CRITICAL", "crítica")])
@@ -145,7 +149,11 @@ def test_alta_e_critica_reprovam(
     osv = _osv({"GHSA-baixa": _ghsa("LOW"), "GHSA-grave": _ghsa(rotulo)})
 
     assert main([str(caminho)], consultar=osv) == 1
-    assert f"REPROVA pacote 1.0  GHSA-grave  severidade {nome}" in capsys.readouterr().out
+    assert capsys.readouterr().out == (
+        "aviso   pacote 1.0  GHSA-baixa  severidade baixa  (correção: 1.1)\n"
+        f"REPROVA pacote 1.0  GHSA-grave  severidade {nome}  (correção: 1.1)\n"
+        "1 aviso(s) de severidade alta, crítica ou desconhecida: atualize já.\n"
+    )
 
 
 def test_aviso_pysec_usa_a_severidade_do_alias_ghsa(tmp_path: Path) -> None:
@@ -173,6 +181,35 @@ def test_registro_pysec_leva_ao_ghsa_que_o_pip_audit_nao_listou() -> None:
     assert severidade(aviso, osv) == "CRITICAL"
 
 
+@pytest.mark.parametrize(
+    ("rotulo", "esperada"), [("high", "HIGH"), ("SEVERE", "DESCONHECIDA"), ("", "DESCONHECIDA")]
+)
+def test_rotulo_em_outra_caixa_vale_e_rotulo_novo_e_desconhecido(
+    rotulo: str, esperada: str
+) -> None:
+    aviso = Aviso("pacote", "1.0", "GHSA-rotulo", (), ("1.1",))
+
+    assert severidade(aviso, _osv({"GHSA-rotulo": _ghsa(rotulo)})) == esperada
+
+
+def test_registros_que_apontam_um_para_o_outro_sao_consultados_uma_vez() -> None:
+    aviso = Aviso("pacote", "1.0", "GHSA-a", (), ("1.1",))
+    registros: dict[str, dict[str, Any]] = {
+        "GHSA-a": {"aliases": ["GHSA-b", "CVE-2026-4"]},
+        "GHSA-b": {"aliases": ["GHSA-a"]},
+    }
+    consultados: list[str] = []
+
+    def osv(ident: str) -> dict[str, Any] | None:
+        consultados.append(ident)
+        # Sem a memória do que já foi visto, a busca não terminaria: o teste falha em vez de travar.
+        assert len(consultados) < 10, "a busca entrou em laço"
+        return registros.get(ident)
+
+    assert severidade(aviso, osv) == "DESCONHECIDA"
+    assert consultados == ["GHSA-a", "GHSA-b"]
+
+
 def test_sem_severidade_em_nenhum_registro_reprova(tmp_path: Path) -> None:
     caminho = _relatorio(tmp_path, _vuln("PYSEC-2026-3", "CVE-2026-3"))
     osv = _osv({"PYSEC-2026-3": {"aliases": ["CVE-2026-3"], "database_specific": {}}})
@@ -180,13 +217,16 @@ def test_sem_severidade_em_nenhum_registro_reprova(tmp_path: Path) -> None:
     assert main([str(caminho)], consultar=osv) == 1
 
 
+@pytest.mark.parametrize(
+    "falha", [OSError("sem rede"), ValueError("resposta que não é JSON")], ids=["rede", "resposta"]
+)
 def test_consulta_que_falha_vira_desconhecida_e_reprova(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], falha: Exception
 ) -> None:
     caminho = _relatorio(tmp_path, _vuln("GHSA-rede"))
 
     def osv(ident: str) -> dict[str, Any] | None:
-        raise OSError("sem rede")
+        raise falha
 
     assert main([str(caminho)], consultar=osv) == 1
     assert "severidade desconhecida" in capsys.readouterr().out
@@ -208,6 +248,7 @@ def test_relatorio_ausente_e_erro(tmp_path: Path, capsys: pytest.CaptureFixture[
         "não é json",
         "[]",
         '{"fixes": []}',
+        '{"dependencies": 3}',
         '{"dependencies": [], "fixes": []}',
         '{"dependencies": [{"name": "pacote", "version": "1.0"}], "fixes": []}',
     ],
@@ -220,21 +261,49 @@ def test_relatorio_fora_do_formato_e_erro(tmp_path: Path, texto: str) -> None:
 
 
 # ---------------------------------------------------------------------------
+# A linha de comando, num processo à parte, como o CI a roda
+# ---------------------------------------------------------------------------
+
+
+def test_linha_de_comando_sai_com_o_codigo_e_troca_o_acento_que_o_console_nao_tem(
+    tmp_path: Path,
+) -> None:
+    # Só a dependência pulada: sem aviso, o script não consulta o OSV, e nada sai da máquina.
+    caminho = _relatorio(tmp_path, pulada=True)
+    resultado = subprocess.run(  # noqa: S603  # o próprio script, com um arquivo do teste
+        [sys.executable, str(Path(auditoria_severidade.__file__)), str(caminho)],
+        capture_output=True,
+        text=True,
+        encoding="ascii",
+        env={**os.environ, "PYTHONIOENCODING": "ascii"},
+        check=False,
+    )
+
+    assert resultado.stderr == ""
+    assert resultado.stdout.splitlines() == [
+        "REPROVA sumida  n?o auditado  (n?o est? no PyPI)",
+        "1 depend?ncia(s) que o pip-audit n?o conferiu: veja o motivo acima.",
+    ]
+    assert resultado.returncode == 1
+
+
+# ---------------------------------------------------------------------------
 # A consulta ao OSV, com o urlopen trocado
 # ---------------------------------------------------------------------------
 
 
 def test_consulta_monta_a_url_e_le_o_registro(monkeypatch: pytest.MonkeyPatch) -> None:
-    pedidos: list[str] = []
+    pedidos: list[tuple[str, int]] = []
 
     def urlopen(url: str, timeout: int) -> io.BytesIO:
-        pedidos.append(url)
+        pedidos.append((url, timeout))
         return io.BytesIO(json.dumps(_ghsa("HIGH")).encode())
 
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
 
     assert consultar_osv("GHSA-a/b") == _ghsa("HIGH")
-    assert pedidos == ["https://api.osv.dev/v1/vulns/GHSA-a%2Fb"]
+    # Com o limite de 30 s: sem ele, uma consulta sem resposta prenderia o job.
+    assert pedidos == [("https://api.osv.dev/v1/vulns/GHSA-a%2Fb", 30)]
 
 
 @pytest.mark.parametrize(("codigo", "esperado"), [(404, None), (500, OSError)])

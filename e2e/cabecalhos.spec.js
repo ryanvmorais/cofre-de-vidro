@@ -38,7 +38,9 @@ for (const [caso, caminho, status, csp] of /** @type {const} */ ([
       "strict-transport-security": "max-age=31536000",
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
-      "permissions-policy": expect.stringContaining("camera=()"),
+      "permissions-policy":
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), " +
+        "accelerometer=(), gyroscope=(), magnetometer=()",
       "cross-origin-resource-policy": "same-origin",
     });
   });

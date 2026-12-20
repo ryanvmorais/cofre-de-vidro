@@ -155,17 +155,19 @@ const em = (endereco, mudar) => (resposta, pedido) => {
   if (pedido === endereco) mudar(resposta);
 };
 
+// O bloco gerenciado, no formato da plataforma.
+const BLOCO =
+  "# Um aviso da plataforma\n\n# BEGIN Cloudflare Managed content\n\nUser-agent: *\n" +
+  "Allow: /\n\n# END Cloudflare Managed Content\n\n";
+
 /**
- * Põe na frente do corpo o bloco gerenciado, no formato da plataforma.
+ * Põe o bloco gerenciado na frente do corpo.
  *
- * @param {Montada} resposta A resposta do `robots.txt`.
+ * @param {Montada} resposta A resposta a mudar.
  * @returns {void}
  */
 const comBloco = (resposta) => {
-  const bloco =
-    "# Um aviso da plataforma\n\n# BEGIN Cloudflare Managed content\n\nUser-agent: *\n" +
-    "Allow: /\n\n# END Cloudflare Managed Content\n\n";
-  resposta.corpo = Buffer.concat([Buffer.from(bloco), resposta.corpo]);
+  resposta.corpo = Buffer.concat([Buffer.from(BLOCO), resposta.corpo]);
 };
 
 /**
@@ -393,6 +395,13 @@ describe("conferir: cada defeito reprova, e só ele", () => {
       `corpo diferente (${ROBOTS + "Disallow: /\n".length} bytes, esperados ${ROBOTS})`,
     ],
     [
+      "o bloco gerenciado num arquivo que não é o robots.txt",
+      "/css/site.css",
+      comBloco,
+      "Cada arquivo",
+      `corpo diferente (${SITE_CSS + BLOCO.length} bytes, esperados ${SITE_CSS})`,
+    ],
+    [
       "um arquivo que não responde",
       "/sitemap.xml",
       cair,
@@ -414,6 +423,13 @@ describe("conferir: cada defeito reprova, e só ele", () => {
       comStatus(200),
       "Endereço com .html",
       "status 200, sem redirecionar",
+    ],
+    [
+      "o .html que dá erro, mesmo dizendo para onde ir",
+      "/nivel-1.html",
+      comStatus(400),
+      "Endereço com .html",
+      "status 400, sem redirecionar",
     ],
     [
       "o .html que redireciona sem dizer para onde",

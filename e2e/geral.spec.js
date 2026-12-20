@@ -246,6 +246,12 @@ for (const caminho of PAGINAS) {
       await expect(page.locator("main h1")).toBeVisible();
       await expect(page.locator("header .marca")).toBeVisible();
       await expect(page.locator("footer")).toContainText("Código aberto · Apache-2.0");
+      // Nenhum título de seção espera o JavaScript para aparecer, menos o da tabela de ataques do
+      // nível 3, em que cada botão dispara um.
+      const escondidos = page.locator("main :is(h2, h3)").filter({ visible: false });
+      expect(await escondidos.allTextContents()).toEqual(
+        caminho === "/nivel-3" ? ["O que segura o cofre?"] : [],
+      );
       await contexto.close();
     });
   });
@@ -276,9 +282,33 @@ test.describe("detectores no navegador", () => {
     ).toEqual(["https://exemplo.invalid/estilo.css"]);
   });
 
-  test("o axe aponta a imagem sem alt", async ({ page }) => {
-    await servirExemplo(page, "/exemplo-sem-alt.html", '<img src="/favicon.svg">');
-    await page.goto("/exemplo-sem-alt.html");
-    expect(await violacoesDoAxe(page)).toEqual([expect.stringMatching(/^image-alt:/)]);
-  });
+  // Um defeito por nível da WCAG pedido: tirar um da lista derruba o caso dele. O 2.1 A fica de
+  // fora porque a única regra dele no axe é experimental. Sem a CSP, que recusaria o `style`.
+  for (const [nivel, defeito, corpo, regra] of /** @type {const} */ ([
+    ["2.0 A", "a imagem sem alt", '<img src="/favicon.svg">', /^image-alt:/],
+    [
+      "2.0 AA",
+      "o texto sem contraste",
+      '<p style="color:#aaa;background:#fff">texto</p>',
+      /^color-contrast:/,
+    ],
+    [
+      "2.1 AA",
+      "o espaço entre letras travado",
+      '<p style="letter-spacing:0.1em !important">texto</p>',
+      /^avoid-inline-spacing:/,
+    ],
+    [
+      "2.2 AA",
+      "os alvos pequenos e colados",
+      '<button style="width:10px;height:10px;padding:0" aria-label="a"></button>'.repeat(2),
+      /^target-size:/,
+    ],
+  ])) {
+    test(`o axe aponta ${defeito} (WCAG ${nivel})`, async ({ page }) => {
+      await servirExemplo(page, "/exemplo-axe.html", corpo, { comCsp: false });
+      await page.goto("/exemplo-axe.html");
+      expect(await violacoesDoAxe(page)).toEqual([expect.stringMatching(regra)]);
+    });
+  }
 });
