@@ -150,6 +150,22 @@ const ERRO =
   "O ataque não rodou: este navegador não oferece a criptografia que a página usa. Abra a página num navegador atualizado.";
 
 /**
+ * Prepara um texto para a página sem deixar o "AES-GCM" se partir no hífen, como no texto corrido.
+ *
+ * @param {string} texto O texto.
+ * @returns {(string | HTMLElement)[]} Os pedaços, na ordem, com cada "AES-GCM" num `<span>` da
+ *   classe `inteira`.
+ */
+const semPartir = (texto) =>
+  texto.split(/(AES-GCM)/).map((parte) => {
+    if (parte !== "AES-GCM") return parte;
+    const palavra = document.createElement("span");
+    palavra.className = "inteira";
+    palavra.textContent = parte;
+    return palavra;
+  });
+
+/**
  * @typedef {object} Controle O que a página do nível pode pedir de fora do botão de ação.
  * @property {(nome: string) => void} irPara Mostra uma etapa, em repouso.
  * @property {() => Promise<void>} agir Dispara o ataque da etapa atual, com as escolhas do
@@ -229,7 +245,7 @@ export const iniciarNivel = (lados) => {
       fase(fim.fase, atual().deNovo);
       elemento("palpite").textContent = fim.visor;
       if (fim.contagem) elemento("contagem").textContent = fim.contagem;
-      elemento("status").textContent = fim.status;
+      elemento("status").replaceChildren(...semPartir(fim.status));
       fim.depois?.();
       sinal = null;
     } catch (erro) {
