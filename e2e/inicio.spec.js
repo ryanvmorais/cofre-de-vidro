@@ -144,7 +144,9 @@ test.describe("menu abaixo de 900 px", () => {
     await page.goto("/");
     const botao = page.getByRole("button", { name: "Menu de navegação" });
     const painel = page.locator("#menu");
-    await botao.click();
+    // Pelo teclado: no WebKit, um clique não dá foco ao botão, e o Tab não partiria dele.
+    await botao.focus();
+    await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(painel.getByRole("link", { name: "Início" })).toBeFocused();
     await botao.click();
