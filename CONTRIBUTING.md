@@ -8,7 +8,7 @@ Contribuições são bem-vindas: correções de erros, textos que podem ficar ma
 
 O projeto usa [pnpm](https://pnpm.io/pt/). `pnpm install` instala as ferramentas de desenvolvimento (ESLint, Prettier, TypeScript como verificador de JSDoc, `@types/node` e o Playwright com o axe, para os testes no navegador) e a `hash-wasm`, a única biblioteca que vai ao navegador, da qual o site usa só o Argon2id. O site **não tem build**: o que vai ao navegador são os arquivos de `public/` como estão no repositório, e a cópia da `hash-wasm` em `public/vendor/` sai do pacote pelo `pnpm vendor`, que se roda de novo depois de cada atualização dela (o `test/vendor.test.js` reprova a cópia velha). O código Python que as páginas mostram fica em `python/`, gerenciado pelo [uv](https://docs.astral.sh/uv/); ele só roda nos testes, nunca no navegador.
 
-Para ver o site enquanto mexe nele, use o servidor do repositório, `node e2e/servidor.mjs`, e abra http://127.0.0.1:4173/. O endereço de cada página não tem `.html` (`/nivel-1`), e todo link interno é escrito assim: o `e2e/links.spec.js` reprova o que tem `.html`, porque ele redireciona.
+Para ver o site enquanto mexe nele, use o servidor do repositório, `node e2e/servidor.mjs`, e abra [http://127.0.0.1:4173/](http://127.0.0.1:4173/). O endereço de cada página não tem `.html` (`/nivel-1`), e todo link interno é escrito assim: o `e2e/links.spec.js` reprova o que tem `.html`, porque ele redireciona.
 
 O preparo do ambiente e os comandos do portão de qualidade estão na seção [Desenvolvimento](README.md#desenvolvimento) do README.
 

@@ -191,7 +191,7 @@ O CI tem o job `qualidade` (Prettier, ESLint, `tsc` e testes: a mesma sequência
 
 ### Cloudflare Workers Static Assets e `wrangler`
 
-A hospedagem: a Cloudflare serve a pasta `public/` como está, sem código de servidor, em https://cofre-de-vidro.ryanmorais.com.br. O `wrangler.json` diz o endereço, a pasta e a página de erro, e o `public/_headers`, os cabeçalhos. O `deploy.yml` publica com o `wrangler`, a ferramenta de linha de comando da plataforma, depois que o CI termina verde na `main`, e em seguida compara o site no ar com o repositório (`scripts/conferir-hospedagem.mjs`). Os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` ficam no ambiente `producao` do GitHub, restrito à `main`, e entram só no passo que publica.
+A hospedagem: a Cloudflare serve a pasta `public/` como está, sem código de servidor, em [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br). O `wrangler.json` diz o endereço, a pasta e a página de erro, e o `public/_headers`, os cabeçalhos. O `deploy.yml` publica com o `wrangler`, a ferramenta de linha de comando da plataforma, depois que o CI termina verde na `main`, e em seguida compara o site no ar com o repositório (`scripts/conferir-hospedagem.mjs`). Os segredos `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` ficam no ambiente `producao` do GitHub, restrito à `main`, e entram só no passo que publica.
 
 A plataforma acrescenta os cabeçalhos `NEL` e `Report-To`: quando um pedido ao site falha na rede, o navegador de quem visita avisa a Cloudflare. Esse relatório fica ligado, para perceber quando quem visita não consegue chegar ao site, e não leva nada do que a pessoa faz nos níveis (ADR-11 da spec 003).
 
