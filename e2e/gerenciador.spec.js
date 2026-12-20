@@ -94,6 +94,17 @@ test.describe("gerenciador: as perguntas", () => {
     await expect(page.getByRole("button", { name: "Limpar as respostas" })).toBeHidden();
   });
 
+  test("o que procurar no site do gerenciador vem entre aspas tipográficas", async ({ page }) => {
+    await page.goto("/gerenciador");
+    // As aspas curvas são a tipografia escolhida para o texto da página; aqui, por escape.
+    for (const frase of [
+      "Procure \u{201c}auditoria\u{201d} ou \u{201c}relatório de segurança\u{201d} no site dele.",
+      "Procure \u{201c}criptografia de ponta a ponta\u{201d} ou \u{201c}conhecimento zero\u{201d}.",
+    ]) {
+      await expect(page.locator(".garantias").getByText(frase)).toBeVisible();
+    }
+  });
+
   test("cada resposta muda a ficha dela e o visor conta os sim", async ({ page }) => {
     await page.goto("/gerenciador");
 
