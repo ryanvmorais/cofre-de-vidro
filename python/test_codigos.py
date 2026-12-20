@@ -14,6 +14,7 @@ Contas e senhas são as inventadas do site.
 """
 
 import os
+import re
 import runpy
 from base64 import b64decode
 from hashlib import pbkdf2_hmac
@@ -135,6 +136,25 @@ def test_nivel_1_correcao_guarda_as_contas_que_a_chave_abre(
     assert AESGCM(chave).decrypt(iv, cofre, None).decode() == TEXTO_DAS_CONTAS
 
 
+def test_nivel_1_correcao_sorteia_um_iv_por_arquivo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Com a mesma chave, o AES-GCM só protege se o IV nunca se repete.
+    chave = AESGCM.generate_key(bit_length=256)
+    ivs = []
+    for _ in range(2):
+        executar(
+            CODIGOS / "nivel_1" / "correcao.py",
+            tmp_path,
+            monkeypatch,
+            contas=TEXTO_DAS_CONTAS,
+            chave=chave,
+        )
+        ivs.append((tmp_path / "contas.cofre").read_bytes()[:12])
+
+    assert ivs[0] != ivs[1]
+
+
 # ---------------------------------------------------------------------------
 # Nível 2: Base64 e AES-GCM
 # ---------------------------------------------------------------------------
@@ -214,6 +234,25 @@ def test_nivel_2_correcao_abre_com_a_chave_e_recusa_outra(
     outra = AESGCM.generate_key(bit_length=256)
     with pytest.raises(InvalidTag):
         AESGCM(outra).decrypt(globais["iv"], globais["guardado"], None)
+
+
+def test_nivel_2_correcao_sorteia_um_iv_por_arquivo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chave = AESGCM.generate_key(bit_length=256)
+    um, outro = (
+        executar(
+            CODIGOS / "nivel_2" / "correcao.py",
+            tmp_path,
+            monkeypatch,
+            contas=BYTES_DAS_CONTAS,
+            chave=chave,
+        )["iv"]
+        for _ in range(2)
+    )
+
+    assert len(um) == 12
+    assert um != outro
 
 
 # ---------------------------------------------------------------------------
@@ -486,13 +525,23 @@ def test_nivel_5_erro_digita_a_senha_na_pagina_falsa(
     assert falsa.digitado == [SENHA_DO_BANCO]
 
 
+@pytest.mark.parametrize(
+    "endereco",
+    [
+        pytest.param(ENDERECO_FALSO, id="outro"),
+        pytest.param(f"{ENDERECO_DO_BANCO}.golpe.exemplo", id="comeca-igual"),
+        pytest.param(f"golpe-{ENDERECO_DO_BANCO}", id="termina-igual"),
+        pytest.param(ENDERECO_DO_BANCO.removeprefix("banco-"), id="pedaco"),
+    ],
+)
 def test_nivel_5_correcao_recusa_a_pagina_falsa(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, endereco: str
 ) -> None:
+    # Endereço parecido não é o mesmo: só o endereço inteiro, igual, vale.
     preencher = preencher_do_trecho(CODIGOS / "nivel_5" / "correcao.py", tmp_path, monkeypatch)
-    falsa = Pagina(ENDERECO_FALSO)
+    falsa = Pagina(endereco)
 
-    with pytest.raises(EnderecoDiferente, match=ENDERECO_FALSO):
+    with pytest.raises(EnderecoDiferente, match=f"^{re.escape(endereco)}$"):
         preencher(Conta(ENDERECO_DO_BANCO, SENHA_DO_BANCO), falsa)
 
     # A recusa vem antes de digitar: a página falsa não recebe nada.

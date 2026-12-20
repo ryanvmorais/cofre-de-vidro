@@ -157,7 +157,13 @@ describe("medirBase64", () => {
     assert.equal(REPETICOES, 2000);
   });
 
-  it("desfaz o Base64 de verdade a cada repetição", () => {
+  it("desfaz o Base64 de verdade a cada repetição", (t) => {
+    const { mock } = t.mock.method(globalThis, "atob");
+    medirBase64("U29s", relogio(1), 8);
+    assert.deepEqual(
+      mock.calls.map((chamada) => chamada.arguments),
+      Array.from({ length: 8 }, () => ["U29s"]),
+    );
     assert.throws(() => medirBase64("não é", relogio(1), 1), { name: "InvalidCharacterError" });
   });
 });

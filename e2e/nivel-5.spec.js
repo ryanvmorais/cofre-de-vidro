@@ -30,6 +30,44 @@ const PROTECOES = {
   papel: "Guardar a senha mestra em papel, em casa",
 };
 
+// O que a tabela mostra com uma proteção só, na ordem das linhas: vírus, página falsa e senha
+// esquecida. A senha mais longa, que não muda nada, tem um teste próprio.
+/** @type {[keyof typeof PROTECOES, [string, string, string]][]} */
+const SOZINHAS = [
+  [
+    "atualizar",
+    [
+      "AjudaO vírus tem menos chance de entrar",
+      "FalhaVaza a senha do banco",
+      "FalhaPerde todas as contas",
+    ],
+  ],
+  [
+    "endereco",
+    [
+      "FalhaVazam todas as senhas",
+      "ResolveO gerenciador não preenche no endereço errado",
+      "FalhaPerde todas as contas",
+    ],
+  ],
+  [
+    "duas",
+    [
+      "AjudaAs senhas vazam, mas as contas pedem mais um passo",
+      "AjudaA senha vaza, mas o banco pede mais um passo",
+      "FalhaPerde todas as contas",
+    ],
+  ],
+  [
+    "papel",
+    [
+      "FalhaVazam todas as senhas",
+      "FalhaVaza a senha do banco",
+      "ResolveA Dora lê o papel e abre o cofre",
+    ],
+  ],
+];
+
 // A linha de cada problema na tabela, pelo cabeçalho da linha.
 const LINHAS = { virus: "Vírus", phishing: "Página falsa", esquecida: "Senha esquecida" };
 
@@ -174,6 +212,15 @@ test.describe("nível 5: as proteções", () => {
     );
   });
 
+  for (const [nome, [virus, phishing, esquecida]] of SOZINHAS) {
+    test(`só com "${PROTECOES[nome]}", a tabela mostra o efeito dela`, async ({ page }) => {
+      await repetir(page, [nome]);
+      await expect(celula(page, "virus")).toHaveText(virus);
+      await expect(celula(page, "phishing")).toHaveText(phishing);
+      await expect(celula(page, "esquecida")).toHaveText(esquecida);
+    });
+  }
+
   test("com todas, a tabela e o visor batem com as regras de protecoes.js", async ({ page }) => {
     await repetir(page, ["longa", "atualizar", "endereco", "duas", "papel"]);
     const { efeitos, resolvidos, status } = avaliarProtecoes({
@@ -225,6 +272,30 @@ test.describe("nível 5: sem movimento reduzido", () => {
     // A encenação inteira leva uns 2 s; o pulo termina na pausa da tentativa em curso.
     await expect(page.locator("body")).toHaveAttribute("data-fase", "resistiu", { timeout: 1000 });
     await expect(page.locator("#palpite")).toHaveText("não abriu");
+  });
+
+  test("trocar de problema no meio da encenação descarta o resultado dela", async ({ page }) => {
+    // Com o relógio da página parado, a encenação só anda quando o teste manda.
+    await page.clock.install();
+    await page.goto("/nivel-5");
+    await expect(page.locator("#acao")).toBeEnabled();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.getByRole("button", { name: "Ver o que acontece" }).click();
+    await expect(page.locator("#palpite")).toHaveText("senha certa");
+
+    await page.getByLabel("Senha mestra esquecida").check();
+    await page.clock.runFor(5000);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "fechado");
+    await expect(page.locator("body")).not.toHaveAttribute("data-vazou");
+    await expect(page.locator("#palpite")).toHaveText("senha?");
+    await expect(page.locator("#status")).toHaveText("Em qual deles a criptografia falha?");
+
+    // Controle: sem a troca, o mesmo tempo leva a encenação do vírus até o fim.
+    await page.getByLabel("Vírus no computador").check();
+    await page.getByRole("button", { name: "Ver o que acontece" }).click();
+    await expect(page.locator("#palpite")).toHaveText("senha certa");
+    await page.clock.runFor(5000);
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
   });
 });
 

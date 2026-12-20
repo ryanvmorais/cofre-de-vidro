@@ -68,6 +68,27 @@ describe("aplicarProtecoes", () => {
     }
   });
 
+  it("diz o que acontece com cada proteção que muda o problema", () => {
+    /** @type {[import("../public/js/logica/protecoes.js").Problema, Protecoes, string][]} */
+    const casos = [
+      ["virus", { atualizar: true }, "O vírus tem menos chance de entrar"],
+      ["virus", { duas: true }, "As senhas vazam, mas as contas pedem mais um passo"],
+      [
+        "virus",
+        { atualizar: true, duas: true },
+        "Menos chance de entrar, e as contas pedem mais um passo",
+      ],
+      ["phishing", { duas: true }, "A senha vaza, mas o banco pede mais um passo"],
+      ["phishing", { endereco: true }, "O gerenciador não preenche no endereço errado"],
+      ["phishing", { endereco: true, duas: true }, "O gerenciador não preenche no endereço errado"],
+      ["esquecida", { papel: true }, "A Dora lê o papel e abre o cofre"],
+    ];
+    for (const [problema, protecoes, texto] of casos) {
+      const quais = `${problema} com ${JSON.stringify(protecoes)}`;
+      assert.equal(aplicarProtecoes(problema, protecoes).texto, texto, quais);
+    }
+  });
+
   it("não deixa a senha mais longa mudar nenhum problema", () => {
     for (const protecoes of COMBINACOES.filter((p) => !p.longa)) {
       for (const problema of PROBLEMAS) {

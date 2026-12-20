@@ -258,6 +258,35 @@ test.describe("nível 2: animação", () => {
     await expect(folha).not.toContainText(SENHAS[0] ?? "");
     for (const senha of SENHAS) await expect(folha).toContainText(senha);
   });
+
+  test("trocar de escolha no meio da revelação fecha o cofre sem mostrar as senhas", async ({
+    page,
+  }) => {
+    // Com o relógio da página parado, a revelação só anda quando o teste manda.
+    await page.clock.install();
+    await page.goto("/nivel-2");
+    await expect(page.locator("#acao")).toBeEnabled();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    const folha = page.getByRole("list", { name: "Papel dentro do cofre" });
+    const embaralhado = await folha.innerText();
+    await page.getByLabel("Desfazer o Base64").check();
+    await page.getByRole("button", { name: "Abrir o cofre" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    // A revelação já começou: metade das letras apareceu.
+    await page.clock.runFor(950);
+    await expect(folha).toContainText("Banco G");
+
+    await page.getByLabel("Testar senhas, uma a uma").check();
+    await page.clock.runFor(3000);
+    expect(await folha.innerText()).toBe(embaralhado);
+
+    // Controle: sem a troca, o mesmo tempo revela as contas inteiras.
+    await page.getByLabel("Desfazer o Base64").check();
+    await page.getByRole("button", { name: "Abrir o cofre" }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+    await page.clock.runFor(3000);
+    for (const senha of SENHAS) await expect(folha).toContainText(senha);
+  });
 });
 
 test("sem JavaScript, o botão fica desabilitado e o resto se lê (RF-02)", async ({ browser }) => {

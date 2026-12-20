@@ -133,6 +133,32 @@ const calarPrimeiroWorker = async (page) => {
 };
 
 /**
+ * Faz cada resposta do Worker passar por um código do teste antes de chegar à página. O Argon2id
+ * roda de verdade.
+ *
+ * @param {import("@playwright/test").Page} page A página, antes de carregar.
+ * @param {string} corpo O corpo de uma função que recebe a `resposta` e o `enviar` original.
+ * @returns {Promise<void>} Resolve com a troca ligada.
+ */
+const passarRespostasPor = async (page, corpo) => {
+  await page.route(TRABALHADOR, async (rota) => {
+    const resposta = await rota.fetch();
+    const script = await resposta.text();
+    await rota.fulfill({
+      response: resposta,
+      body: `${script}
+{
+  const enviar = self.postMessage.bind(self);
+  self.postMessage = (resposta) => {
+    ${corpo}
+  };
+}
+`,
+    });
+  });
+};
+
+/**
  * Abre o nível 4 com o relógio da página parado: o prazo só anda quando o teste manda, sem espera
  * real. O relógio do Worker não muda.
  *
@@ -290,6 +316,46 @@ test.describe("nível 4: a tabela de custos", () => {
     await expect(tabela).not.toContainText("a medir");
     await expect(page.locator("#medir")).toBeHidden();
   });
+
+  test("a tabela e a conta do status repetem os tempos medidos, sem o da compilação", async ({
+    page,
+  }) => {
+    // A primeira derivação, que também compila o WebAssembly, diz ter levado 5 s; as outras, 10 ms.
+    await passarRespostasPor(page, "enviar({ ...resposta, ms: resposta.id === 1 ? 5000 : 10 });");
+    // O relógio da página anda 120 ms a cada leitura, e a medida do PBKDF2 o lê no começo e no
+    // fim: 60 derivações em 120 ms dão 2 ms cada.
+    await page.addInitScript(() => {
+      let agora = 0;
+      performance.now = () => (agora += 120);
+      /** @type {number[]} */
+      const iteracoes = [];
+      Object.assign(window, { iteracoes });
+      const original = crypto.subtle.deriveKey.bind(crypto.subtle);
+      crypto.subtle.deriveKey = (...argumentos) => {
+        iteracoes.push(/** @type {Pbkdf2Params} */ (argumentos[0]).iterations);
+        return original(...argumentos);
+      };
+    });
+    await page.goto("/nivel-4");
+    await page.getByRole("button", { name: "Atacar o cofre" }).click();
+    await page.getByRole("button", { name: "Pular para o fim" }).click();
+    // 237 × 10 ms = 2.370 ms, e 237 × 2 ms = 474 ms.
+    await expect(page.locator("#status")).toContainText(
+      "Pela conta, 237 palpites × 10\xa0ms = 2,4\xa0s neste aparelho.",
+    );
+    for (const [celula, tempo] of [
+      ["p1", "2,0\xa0ms"],
+      ["p237", "0,5\xa0s"],
+      ["a1", "10\xa0ms"],
+      ["a237", "2,4\xa0s"],
+    ]) {
+      await expect(page.locator(`[data-celula="${celula}"]`)).toHaveText(tempo ?? "");
+    }
+    // O PBKDF2 da tabela é o do cofre do nível 3, com 1.000 iterações.
+    expect(await page.evaluate(() => Reflect.get(window, "iteracoes"))).toEqual(
+      Array.from({ length: 60 }, () => 1000),
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -420,6 +486,20 @@ test.describe("nível 4: quando o navegador não roda o Argon2id (RF-03)", () =>
     await expect(page.locator("body")).toHaveAttribute("data-fase", "erro");
     await expect(page.locator("#status")).toHaveText(ERRO);
   });
+});
+
+test("a página ignora a resposta de um pedido que não é o atual", async ({ page }) => {
+  // Antes de cada resposta, chega um erro com o id do pedido anterior.
+  await passarRespostasPor(
+    page,
+    'enviar({ id: resposta.id - 1, erro: "de outro pedido" }); enviar(resposta);',
+  );
+  await page.goto("/nivel-4");
+  await page.getByRole("button", { name: "Atacar o cofre" }).click();
+  await expect(page.locator("#contagem")).toHaveText(/^Palpite \d+ de 500$/);
+  await page.getByRole("button", { name: "Pular para o fim" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-fase", "aberto");
+  await expect(page.locator("#palpite")).toHaveText("girassol123");
 });
 
 test.describe("nível 4: quando o Worker não responde (RF-03)", () => {
