@@ -31,14 +31,14 @@ import { montarPalpites } from "../public/js/logica/palpites.js";
 const SENHA_DA_DORA = "girassol123";
 const CONTAS_DA_DORA = [
   ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],
-  ["Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"],
+  ["Correio Pombal", "dora@example.com", "cafe.com.bolo"],
   ["Loja Tamanduá", "dora.exemplo", "Meia9furada"],
   ["Rede Varanda", "doradoexemplo", "rede&sombra22"],
 ];
 const SENHA_DO_CAIO = "varanda-tijolo-neblina-garfo-apito";
 const CONTAS_DO_CAIO = [
   ["Banco Girândola", "caio.exemplo", "Trem&bala-19"],
-  ["Correio Pombal", "caio@exemplo.com", "pao.na.chapa"],
+  ["Correio Pombal", "caio@example.com", "pao.na.chapa"],
   ["Loja Tamanduá", "caio.exemplo", "Bota7molhada"],
   ["Rede Varanda", "caiodoexemplo", "vento#sul31"],
 ];

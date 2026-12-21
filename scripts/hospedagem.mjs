@@ -49,7 +49,7 @@ export const enderecoDe = (arquivo) => `/${arquivo}`.replace(/(?<=\/)index\.html
  * `enderecoDe` no fim, é o endereço absoluto de um arquivo.
  *
  * @param {{ routes: [{ pattern: string }] }} configuracao O `wrangler.json` lido.
- * @returns {string} A origem, sem a barra final, como `https://exemplo.com`.
+ * @returns {string} A origem, sem a barra final, como `https://example.com`.
  */
 export const origemPublica = (configuracao) => `https://${configuracao.routes[0].pattern}`;
 

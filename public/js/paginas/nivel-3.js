@@ -47,7 +47,7 @@ const SENHAS = Object.freeze({
 /** @type {Contas} */
 const SUAS_CONTAS = Object.freeze([
   ["Banco Jangada", "voce.exemplo", "Rio&pedra-88"],
-  ["Correio Arara", "voce@exemplo.com", "bule.de.louca"],
+  ["Correio Arara", "voce@example.com", "bule.de.louca"],
   ["Loja Caju", "voce.exemplo", "Pano7verde"],
   ["Rede Coreto", "voceexemplo", "som&praca41"],
 ]);

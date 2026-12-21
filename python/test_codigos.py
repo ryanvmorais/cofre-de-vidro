@@ -40,7 +40,7 @@ CODIGOS = Path(__file__).parent / "codigos"
 # As quatro contas da Dora, as mesmas da página: conta, usuário e senha.
 CONTAS = [
     ("Banco Girândola", "dora.exemplo", "Lua-cheia-47"),
-    ("Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"),
+    ("Correio Pombal", "dora@example.com", "cafe.com.bolo"),
     ("Loja Tamanduá", "dora.exemplo", "Meia9furada"),
     ("Rede Varanda", "doradoexemplo", "rede&sombra22"),
 ]

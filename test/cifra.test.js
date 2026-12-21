@@ -29,7 +29,7 @@ import {
 // Contas inventadas para os testes, com acento, para a volta do UTF-8 aparecer.
 const CONTAS = [
   ["Banco Teste", "pessoa.exemplo", "Senha-de-teste-1"],
-  ["Loja Saúva", "pessoa@exemplo.com", "outra.senha"],
+  ["Loja Saúva", "pessoa@example.com", "outra.senha"],
 ];
 
 describe("deBase64 e paraBase64", () => {
@@ -125,7 +125,7 @@ describe("a adulteração: cifrarArquivo, trocarBits e abrirArquivo", () => {
   // As contas da Dora, com acento antes da senha do banco: a posição é contada em bytes.
   const DORA = [
     ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],
-    ["Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"],
+    ["Correio Pombal", "dora@example.com", "cafe.com.bolo"],
   ];
   const bruta = crypto.getRandomValues(new Uint8Array(32));
 
