@@ -57,13 +57,13 @@ ARGON2ID = {"memoria": 19_456, "passadas": 2, "vias": 1, "bytes": 32}
 # As quatro contas de cada um, as mesmas da página: conta, usuário e senha. Todas inventadas.
 CONTAS_DA_DORA = [
     ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],
-    ["Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"],
+    ["Correio Pombal", "dora@example.com", "cafe.com.bolo"],
     ["Loja Tamanduá", "dora.exemplo", "Meia9furada"],
     ["Rede Varanda", "doradoexemplo", "rede&sombra22"],
 ]
 CONTAS_DO_CAIO = [
     ["Banco Girândola", "caio.exemplo", "Trem&bala-19"],
-    ["Correio Pombal", "caio@exemplo.com", "pao.na.chapa"],
+    ["Correio Pombal", "caio@example.com", "pao.na.chapa"],
     ["Loja Tamanduá", "caio.exemplo", "Bota7molhada"],
     ["Rede Varanda", "caiodoexemplo", "vento#sul31"],
 ]

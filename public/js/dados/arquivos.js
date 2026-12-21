@@ -15,7 +15,7 @@
 /** @type {readonly Linha[]} */
 export const CONTAS_DA_DORA = Object.freeze([
   ["Banco Girândola", "dora.exemplo", "Lua-cheia-47"],
-  ["Correio Pombal", "dora@exemplo.com", "cafe.com.bolo"],
+  ["Correio Pombal", "dora@example.com", "cafe.com.bolo"],
   ["Loja Tamanduá", "dora.exemplo", "Meia9furada"],
   ["Rede Varanda", "doradoexemplo", "rede&sombra22"],
 ]);

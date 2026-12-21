@@ -187,7 +187,7 @@ describe("impessoalidade: os detectores acusam o que procuram", () => {
       "docs/stack.md",
       "specs/README.md",
       "veja /specs/001",
-      "https://exemplo.com/spec",
+      "https://example.com/spec",
       "./spec",
       "/spec-nova",
       "/auditoria-",

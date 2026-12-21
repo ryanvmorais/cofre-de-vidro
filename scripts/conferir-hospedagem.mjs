@@ -35,7 +35,7 @@ import {
 
 /**
  * @typedef {object} Site O que conferir, e contra o quê.
- * @property {string} origem A origem pública, sem a barra final, como `https://exemplo.com`.
+ * @property {string} origem A origem pública, sem a barra final, como `https://example.com`.
  * @property {string} pasta A pasta `public/`.
  * @property {Buscar} buscar Faz os pedidos.
  */
