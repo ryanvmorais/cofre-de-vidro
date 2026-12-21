@@ -11,8 +11,8 @@
 **Use it now:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br) (in Brazilian Portuguese). Nothing to install and no account to create.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-parada.png">
-  <img alt="Five steps of level 3 of Cofre de Vidro: the locked glass safe with its accounts scrambled, the list of 100 words that fails to open it, the choice to add 1, 12, 123 and 1234 to each word, the guesses running through the display while the dial turns, and the door open at guess 237, with the password girassol123 (sunflower123) and the four fictional accounts in view" src="docs/images/cofre-de-vidro-ataque-de-dicionario-demo.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-senha-mestra-parada.png">
+  <img alt="Five steps of level 3 of Cofre de Vidro: the locked glass safe with its accounts scrambled, the list of 100 words that fails to open it, the choice to add 1, 12, 123 and 1234 to each word, the guesses running through the display while the dial turns, and the door open at guess 237, with the password girassol123 (sunflower123) and the four fictional accounts in view" src="docs/images/cofre-de-vidro-ataque-de-dicionario-senha-mestra-demo.gif">
 </picture>
 
 _Real screenshots of level 3 on the live site, in Portuguese. The attack runs for real, then replays in slow motion._

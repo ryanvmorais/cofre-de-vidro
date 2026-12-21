@@ -11,8 +11,8 @@
 **Use agora:** [cofre-de-vidro.ryanmorais.com.br](https://cofre-de-vidro.ryanmorais.com.br). Não precisa instalar nada nem criar conta.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-parada.png">
-  <img alt="Cinco passos do nível 3 do Cofre de Vidro: o cofre de vidro trancado com as contas embaralhadas, a lista de 100 palavras que não abre, a escolha de juntar 1, 12, 123 e 1234 a cada palavra, os palpites passando no visor enquanto o disco gira e a porta aberta no palpite 237, com a senha girassol123 e as quatro contas fictícias à vista" src="docs/images/cofre-de-vidro-ataque-de-dicionario-demo.gif">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/cofre-de-vidro-ataque-de-dicionario-senha-mestra-parada.png">
+  <img alt="Cinco passos do nível 3 do Cofre de Vidro: o cofre de vidro trancado com as contas embaralhadas, a lista de 100 palavras que não abre, a escolha de juntar 1, 12, 123 e 1234 a cada palavra, os palpites passando no visor enquanto o disco gira e a porta aberta no palpite 237, com a senha girassol123 e as quatro contas fictícias à vista" src="docs/images/cofre-de-vidro-ataque-de-dicionario-senha-mestra-demo.gif">
 </picture>
 
 _Prints reais do nível 3 no site no ar. O ataque roda de verdade e depois se repete em câmera lenta._
